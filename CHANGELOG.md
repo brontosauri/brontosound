@@ -2,6 +2,46 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.3.0](https://github.com/brontosauri/brontosound/compare/v0.2.0...v0.3.0) (2026-11-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **backline:** link Backline to the account, band picked when sharing
+* band pages at /@handle/… without /app
+* **herd:** data is scoped per band under /@<handle>; .env and
+herdSettings.json are replaced by config/config.json.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Features
+
+* **auth:** add OpenGraph metadata to invite links to improve link previews when shared ([ffef8e3](https://github.com/brontosauri/brontosound/commit/ffef8e3477064d3f832fc8e9edb551535eb81b36))
+* **backline:** Backline section in the band, live session at /@handle/backline ([cf31d50](https://github.com/brontosauri/brontosound/commit/cf31d50eef9f489f0847a6db60e5febe60201528))
+* **backline:** link Backline to the account, band picked when sharing ([f60adc9](https://github.com/brontosauri/brontosound/commit/f60adc920d7e29c901a34f8e441ddf5c1ce20288))
+* BRONTOSOUND_DATA_DIR and BRONTOSOUND_CONFIG_DIR move the instance's folders ([a94e86c](https://github.com/brontosauri/brontosound/commit/a94e86c3152856f952c565d97d58e5d890869c15))
+* **herd:** convert Brontosound from a single-band service to a multi-band platform ([81d9126](https://github.com/brontosauri/brontosound/commit/81d912667c9b1f6ce6388f0d651c23341f6b5f36))
+* Home at /home and one navigation map for signed-in people ([2bda84e](https://github.com/brontosauri/brontosound/commit/2bda84e4113c1582deb570fa150548f06d5d7015))
+* **ireal:** clearer iReal chart rendering, with repeats and jumps in playback ([06430f0](https://github.com/brontosauri/brontosound/commit/06430f0e3ac70053623f2883c2c2a25f7233eb17))
+* **legal:** download your data, export a band, anonymise removed accounts ([ab1d878](https://github.com/brontosauri/brontosound/commit/ab1d8786c8afcf85bc453995451ae9168daa7920))
+* **legal:** suspensions say why ([38cbcb0](https://github.com/brontosauri/brontosound/commit/38cbcb0b2ca6437a76781a9ba43b25ae56500b9f))
+* **legal:** Terms and Privacy Policy, versioned, accepted at sign-up ([90d2829](https://github.com/brontosauri/brontosound/commit/90d2829e8e48bf7b1f07e97a1a4439ada33b7400))
+* **player:** one source at a time, options behind a toggle, edge to edge on phones ([60d10e0](https://github.com/brontosauri/brontosound/commit/60d10e05ae9c695abc9c5c5076a741bbe5169f9c))
+* **player:** Snap to beats, bars or sections ([49ea9fd](https://github.com/brontosauri/brontosound/commit/49ea9fd144da29c1c35b69e3358780b4cecb1b04))
+* **song:** back link, quieter artist and tag placeholders in the header ([35230a0](https://github.com/brontosauri/brontosound/commit/35230a01a7c2c864ee15bc494c4037cd682d5d64))
+
+
+### Bug Fixes
+
+* fix build warnings ([189a70a](https://github.com/brontosauri/brontosound/commit/189a70a541fb88a66f3720ebb000b06922881686))
+* **forms:** stop browsers filling settings as logins; give fields mobile keyboard hints ([cec275a](https://github.com/brontosauri/brontosound/commit/cec275af0d5f9e3ede014e2130a35f8c61e74da1))
+* make `npm run check` pass under one strict tsconfig ([808798b](https://github.com/brontosauri/brontosound/commit/808798bb659d870283aab967b126646de2c7befd))
+
+
+### Refactors
+
+* band pages at /@handle/… without /app ([fc8f7b7](https://github.com/brontosauri/brontosound/commit/fc8f7b78e6503987d49335ab0c1402e8c1d97107))
+
 ## [0.2.0](https://github.com/dariowho/brontosound/compare/v0.1.0...v0.2.0) (2026-11-21)
 
 
