@@ -17,7 +17,8 @@ interface Host {
     band: number;      // the id of the band it plays for
     instance: string;  // names one run of the Backline app
     tokenHash: string; // of the link it signed in with
-    by: string;        // the name of who linked it
+    user: number;      // the id of who linked it
+    by: string;        // their name
     since: Date;       // when it went live
     public: boolean;   // anyone with the PIN gets in; else band members only
     pin: string;
@@ -71,6 +72,7 @@ export interface Announcement {
     band: number;
     instance: string;
     tokenHash: string;
+    user: number;
     by: string;
     public: boolean;
     pin: string;
@@ -129,6 +131,12 @@ export function endBandSession(band: number): void {
 /** A link was removed: its Backline is no longer welcome */
 export function dropHost(tokenHash: string): void {
     hosts.forEach(host => host.tokenHash === tokenHash && end(host));
+}
+
+/** Who linked the band's live Backline left the band: it goes offline */
+export function dropHostOf(band: number, user: number): void {
+    const host = hosts.get(band);
+    if (host?.user === user) end(host);
 }
 
 // ---- The browsers' side ----

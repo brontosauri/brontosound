@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../herdSettings', () => ({ herdSettings: () => ({ backlineStunServers: ['stun:stun.example:3478'] }) }));
 
-import { admitGuest, announce, clientFor, dropHost, hostFor, join, liveBackline, mayEnter, toClients, toHost } from './liveSession';
+import { admitGuest, announce, clientFor, dropHost, dropHostOf, hostFor, join, liveBackline, mayEnter, toClients, toHost } from './liveSession';
 import { Mailbox } from './mailbox';
 
 const BAND = 1, OTHER_BAND = 2;
-const backline = { band: BAND, instance: 'a', tokenHash: 'hash', by: 'Anna', public: true, pin: '123456', page: '<p>remote</p>' };
-const otherBackline = { band: OTHER_BAND, instance: 'z', tokenHash: 'other', by: 'Zoe', public: true, pin: '999999', page: '<p>other</p>' };
+const backline = { band: BAND, instance: 'a', tokenHash: 'hash', user: 1, by: 'Anna', public: true, pin: '123456', page: '<p>remote</p>' };
+const otherBackline = { band: OTHER_BAND, instance: 'z', tokenHash: 'other', user: 2, by: 'Zoe', public: true, pin: '999999', page: '<p>other</p>' };
 
 describe('mailbox', () => {
     it('keeps messages until a later pull confirms them', async () => {
@@ -145,5 +145,13 @@ describe("bands' live sessions", () => {
         dropHost('hash');
         expect(liveBackline(BAND)).toBeNull();
         expect(liveBackline(OTHER_BAND)).not.toBeNull();
+    });
+
+    it('end when who linked it leaves the band', () => {
+        announce(backline);
+        dropHostOf(BAND, 2);
+        expect(liveBackline(BAND)).not.toBeNull();
+        dropHostOf(BAND, 1);
+        expect(liveBackline(BAND)).toBeNull();
     });
 });

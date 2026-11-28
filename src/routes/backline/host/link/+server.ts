@@ -1,14 +1,26 @@
 import { error, json, type RequestHandler } from '@sveltejs/kit';
-import { claimLink, findLink, isLinkRequest } from '$lib/server/backline/links';
+import { accountOf, claimLink, findLink, isLinkRequest, linkRequestState, newLinkRequest, requireLink } from '$lib/server/backline/links';
 
-// Backline asks whether its link request was confirmed at /backline/link: 404 until then, the token and the band's
-// handle once after
+// Linking, from Backline (docs/backline.md). Without `request`: a new one, to open /backline/link with; it also tells
+// Backline a Brontosound herd is at this address. With it: 202 until the user confirms, then the token and the account,
+// once; 404 when it expired or was used
 export const POST: RequestHandler = async ({ request }) => {
-    const { request: linkRequest } = await request.json();
-    const token = isLinkRequest(linkRequest) ? claimLink(linkRequest) : null;
-    const link = token ? await findLink(token) : null;
-    if (!token || !link) {
-        error(404, 'Not confirmed');
+    const { request: linkRequest } = await request.json().catch(() => ({}));
+    if (linkRequest === undefined) {
+        return json({ request: newLinkRequest() }, { status: 201 });
     }
-    return json({ token, band: link.band.handle });
+    const state = isLinkRequest(linkRequest) ? linkRequestState(linkRequest) : null;
+    if (!state || state === 'linked') {
+        error(404, 'No such request');
+    }
+    const token = await claimLink(linkRequest);
+    if (!token) {
+        return json({}, { status: 202 });
+    }
+    return json({ token, account: await accountOf((await findLink(token))!.user) });
+};
+
+// The account a token belongs to, with the bands Backline may share with
+export const GET: RequestHandler = async ({ request }) => {
+    return json(await accountOf((await requireLink(request)).user));
 };

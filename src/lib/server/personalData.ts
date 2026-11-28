@@ -16,7 +16,7 @@ export async function personalData(userId: number) {
         db.getRepository(User).findOneOrFail({ where: { id: userId }, relations: { accounts: true } }),
         db.getRepository(Membership).find({ where: { user: { id: userId } }, relations: { band: true } }),
         db.getRepository(Invite).find({ where: { user: { id: userId } }, relations: { band: true } }),
-        db.getRepository(BacklineLink).find(byUser),
+        db.getRepository(BacklineLink).findBy({ createdBy: { id: userId } }),
         db.getRepository(LiveVenue).find(byUser),
         db.getRepository(LiveGig).find(byUser),
         db.getRepository(LiveGigInteraction).find({ where: { createdBy: { id: userId } }, relations: { gig: { band: true } } }),
@@ -37,7 +37,7 @@ export async function personalData(userId: number) {
         signInWith: (user.accounts ?? []).map(({ provider, email, linkedDate }) => ({ provider, email, linked: linkedDate })),
         bands: memberships.map(({ band, role, joinedDate }) => ({ band: band.name, handle: band.handle, role, joined: joinedDate })),
         invites: invites.map(({ band, role, creationDate }) => ({ band: band.name, role, sent: creationDate })),
-        backlineLinks: backlineLinks.map(({ band, creationDate }) => ({ band: band.name, linked: creationDate })),
+        backlineLinks: backlineLinks.map(({ creationDate }) => ({ linked: creationDate })),
         youAdded: {
             venues: venues.map(({ band, name, creationDate }) => ({ band: band.name, name, added: creationDate })),
             gigs: gigs.map(({ band, name, date, creationDate }) => ({ band: band.name, name, date, added: creationDate })),

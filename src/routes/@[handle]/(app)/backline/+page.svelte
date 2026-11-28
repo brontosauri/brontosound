@@ -32,6 +32,6 @@
     <LivePageSketch />
     <h2 class="mt-2 text-xl font-bold text-gray-900">Nothing is live right now</h2>
     <p class="max-w-md text-gray-600">{howToGet}</p>
-    <Button href={repository} color="light" class="mt-2 gap-2 max-sm:w-full"><GithubSolid class="h-5 w-5" />Backline on GitHub</Button>
+    <Button href={repository} target="_blank" rel="noopener" color="light" class="mt-2 gap-2 max-sm:w-full"><GithubSolid class="h-5 w-5" />Backline on GitHub</Button>
   </section>
 {/if}

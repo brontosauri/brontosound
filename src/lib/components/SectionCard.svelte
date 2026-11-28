@@ -5,6 +5,7 @@
     /**
      * One subsection of an app area (docs/design-system/components/SectionCard).
      * Without `href` the card shows as "Coming soon" and `footer` says where to find the thing today.
+     * An `href` to another site opens in a new tab.
      */
     let { title, description, icon, href, footer, action }: {
         title: string,
@@ -14,9 +15,10 @@
         footer: string,
         action?: string,
     } = $props();
+    const external = $derived(/^https?:/.test(href ?? ''));
 </script>
 
-<svelte:element this={href ? 'a' : 'div'} {href}
+<svelte:element this={href ? 'a' : 'div'} {href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}
     class="flex flex-col gap-4 rounded-lg border bg-white p-6 text-gray-900 {href ? 'border-gray-200 hover:border-primary-300' : 'border-dashed border-gray-300'}">
     <span class="flex h-11 w-11 items-center justify-center rounded-lg {href ? 'bg-primary-100 text-primary-700' : 'bg-gray-100 text-gray-500'}">
         {#if icon}{@const Icon = icon}<Icon class="h-6 w-6" />{/if}

@@ -4,7 +4,7 @@ import TypeOrm from '$lib/db';
 import { Band, BandRole, Invite, Membership } from '$lib/dbEntities/band';
 import { User } from '$lib/dbEntities/user';
 import { validHandle } from './handles';
-import { removeLinksOf } from './backline/links';
+import { dropHostOf } from './backline/liveSession';
 import { checkMemberSeat, seatsTaken } from './quotas';
 
 // Who is in a band, with which role, and who is invited by handle (links: inviteLinks.ts). A band always keeps an owner.
@@ -47,12 +47,12 @@ export async function setRole(band: Band, memberId: number, role: BandRole): Pro
     await (await memberships()).update(member.id, { role });
 }
 
-/** Takes a member out of the band, with their Backline links for it. What they added stays with the band */
+/** Takes a member out of the band, and their Backline off its live session. What they added stays with the band */
 export async function removeMember(band: Band, memberId: number): Promise<void> {
     const member = await findMember(band, memberId);
     await keepAnOwner(band, member);
     await (await memberships()).delete(member.id);
-    await removeLinksOf(member.user.id, band.id);
+    dropHostOf(band.id, member.user.id);
 }
 
 /** Invites the user at `handle`, who finds the invite in their profile. Returns their name */
