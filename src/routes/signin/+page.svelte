@@ -15,7 +15,7 @@
   // Back to where sign-in was asked for, like an invite link: a path on this site only
   const invite = page.url.searchParams.get('invite');
   const asked = page.data.joining ? `/join/${invite}` : page.url.searchParams.get('redirectTo') ?? '';
-  const redirectTo = /^\/(?![/\\])/.test(asked) ? asked : '/app';
+  const redirectTo = /^\/(?![/\\])/.test(asked) ? asked : '/home';
   // The password was right; two-step verification asks for the code too (the form keeps email and password)
   let asksCode = $derived(['two_step_required', 'two_step_invalid'].includes(page.form?.credentialsError));
   let infoMessage = $derived(
@@ -54,7 +54,7 @@
                 <h5 class="mb-1 text-xl font-medium text-gray-900 dark:text-white">{page.data.brontoSession.user?.name ?? "User"}</h5>
                 <!-- <span class="text-sm text-gray-500 dark:text-gray-400">Visual Designer</span> -->
                 <div class="flex mt-4 space-x-3 rtl:space-x-reverse lg:mt-6">
-                    <Button href={redirectTo}>Go to app</Button>
+                    <Button href={redirectTo}>Go to Home</Button>
                     <SignOut options={{ redirectTo: '/signin' }}>Sign out</SignOut>
                 </div>
             </div>

@@ -34,9 +34,9 @@ The app is built with SvelteKit, Tailwind and Flowbite. The orange scale is Tail
 - No italic, no light weights.
 
 **Layout.**
-- A fixed shell: the header bar (`header-height`, 64px), then a row holding the sidebar (`sidebar-width`, 224px), the content and a `space-8` gap between them, then a footer.
+- A fixed shell: the header bar (`header-height`, 64px), then a row holding the sidebar (`sidebar-width`, 224px), the content and a `space-8` gap between them, then a footer. Only areas (a band, Herd admin) have a sidebar; Home and Your profile are one centred column.
 - The page gutter is `space-6`.
-- Content order: breadcrumb (Home › Section), then a title row (the `page-title` on the left, page actions on the right, wrapping on narrow screens), then content.
+- Content order: breadcrumb (Home › Band › Section; Home is always `/home`), then a title row (the `page-title` on the left, page actions on the right, wrapping on narrow screens), then content.
 - On phones the sidebar stacks above the content (it is a drawer in the app).
 
 **Shape and depth.**
@@ -53,7 +53,7 @@ The app is built with SvelteKit, Tailwind and Flowbite. The orange scale is Tail
 - Saving: settings come in cards (`SettingsCard`), each with its own Save button (`SaveForm`). What happened shows beside the button ("Saved", "Not saved: …"), never in a banner at the top of the page.
 - Banners: only for a change the person must know about, and closable. Never a reminder, a tip or a warning that isn't one.
 
-**Imagery.** None inside the app. The only images are the band logo in the header and the Brontosound mark in the footer.
+**Imagery.** None inside the app. The only images are band logos (band switcher, band lists) and the Brontosound mark (header, footer).
 
 ## Iconography
 
@@ -69,7 +69,8 @@ The app is built with SvelteKit, Tailwind and Flowbite. The orange scale is Tail
 
 ## Logos
 
-- **The band's own logo** goes in the header, at 36px, inverted to white on `header`. It comes from `Band.logo`; outside a band, the header shows the herd's name and the mark.
+- **The header** always shows the mark and the herd's name, linking to Home: it never changes inside a band.
+- **The band's own logo** (`Band.logo`, inverted to white on a `header` tile) goes in the band switcher and in band lists.
 - **The Brontosound mark** (`static/bronto.png`) is the default band logo. It also appears in "Powered by Brontosound" at 20px and 60% opacity, in the app footer and on the public site.
 
 ## Components

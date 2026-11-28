@@ -29,7 +29,7 @@ function cameBackToJoin(cookies: Cookies, token: string): boolean {
 
 async function joinAndGo(token: string, user: User): Promise<never> {
     const band = await joinWithLink(token, user);
-    redirect(303, `/me?joined=${band.handle}`);
+    redirect(303, `/home?joined=${band.handle}`);
 }
 
 export const actions = {

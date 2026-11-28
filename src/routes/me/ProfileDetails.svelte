@@ -9,7 +9,7 @@
     import SettingsCard from "$lib/components/settings/SettingsCard.svelte";
 
     let { profile }: {
-        profile: { name: string, handle: string | null, avatar: string | null, about: string, instruments: string, city: string, website: string, visibility: Visibility, showBands: boolean, locale: string | null },
+        profile: { name: string, handle: string | null, email: string | null, avatar: string | null, about: string, instruments: string, city: string, website: string, visibility: Visibility, showBands: boolean, locale: string | null },
     } = $props();
 </script>
 
@@ -20,7 +20,6 @@
     </div>
     <SaveForm action="?/saveDetails">
         <div class="grid gap-4 md:grid-cols-2">
-            <Label>Display name<Input name="name" class="mt-2" autocomplete="name" value={profile.name} maxlength={100} required /></Label>
             <Label>Handle
                 {#if profile.handle}
                     <Input class="mt-2" value="@{profile.handle}" disabled />
@@ -28,6 +27,10 @@
                     <Input name="handle" class="mt-2" autocomplete="off" {...verbatim} placeholder="Pick yours: it can't change later" maxlength={30} />
                 {/if}
             </Label>
+            {#if profile.email}
+                <Label>Email<Input class="mt-2" value={profile.email} disabled /></Label>
+            {/if}
+            <Label>Display name<Input name="name" class="mt-2" autocomplete="name" value={profile.name} maxlength={100} required /></Label>
             <Label>Language and dates<Select name="locale" class="mt-2" items={[{ value: '', name: "The herd's" }, ...LOCALES]} value={profile.locale ?? ''} placeholder="" /></Label>
         </div>
     </SaveForm>

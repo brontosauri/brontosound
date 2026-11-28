@@ -1,5 +1,6 @@
 <script lang="ts">
-    // The signed-in pages' frame: header, sidebar with `items`, breadcrumb from `home`, title, footer
+    // The signed-in pages' frame: header, the area's sidebar `items` (none: one centred column), breadcrumb, title, footer.
+    // The breadcrumb, when the page has one, is Home, the area's `trail`, then the page's own
     import { Alert, Breadcrumb, BreadcrumbItem } from 'flowbite-svelte'
     import { page } from '$app/stores';
     import ResponsiveSidebar, { type NavItem } from './ResponsiveSidebar.svelte';
@@ -9,29 +10,34 @@
     import LegalBanners from './LegalBanners.svelte';
     import versionInfo from '$lib/version.json';
 
-    export let items: NavItem[];
-    export let home: string;
+    type Crumb = { title: string, href?: string };
+
+    export let items: NavItem[] = [];
+    export let trail: Crumb[] = [];
 
     let isMobile: boolean;
     let sidebarComponent: ResponsiveSidebar | undefined;
+    $: crumbs = $page.data.breadcrumb ? [...trail, ...($page.data.breadcrumb as Crumb[])] : [];
 </script>
 
+<div class="flex min-h-dvh flex-col">
 <BrontoHeader bind:isMobile bind:sidebarComponent />
 
-<section id="content">
-    <ResponsiveSidebar {items} bind:isMobile bind:this={sidebarComponent}>
-        <slot name="sidebarTop" />
-    </ResponsiveSidebar>
+<section id="content" class:mx-auto={!items.length} class:max-w-3xl={!items.length}>
+    {#if items.length}
+        <ResponsiveSidebar {items} bind:isMobile bind:this={sidebarComponent}>
+            <slot name="sidebarTop" />
+        </ResponsiveSidebar>
+    {/if}
 
-
-    {#if $page.data.breadcrumb && $page.data.breadcrumb.length > 0 }
+    {#if crumbs.length}
         <div id="breadcrumb">
             <Breadcrumb aria-label="Breadcrumb">
-                <BreadcrumbItem href={home} home>Home</BreadcrumbItem>
-                {#each $page.data.breadcrumb.slice(0, $page.data.breadcrumb.length-1) as item}
-                    <BreadcrumbItem href={item.href || null}>{item.title}</BreadcrumbItem>
+                <BreadcrumbItem href="/home" home>Home</BreadcrumbItem>
+                {#each crumbs.slice(0, -1) as item}
+                    <BreadcrumbItem href={item.href}>{item.title}</BreadcrumbItem>
                 {/each}
-                <BreadcrumbItem>{$page.data.breadcrumb[$page.data.breadcrumb.length-1].title}</BreadcrumbItem>
+                <BreadcrumbItem>{crumbs[crumbs.length - 1].title}</BreadcrumbItem>
             </Breadcrumb>
         </div>
     {/if}
@@ -61,12 +67,14 @@
         {#if $page.data.herdContact}<a href="mailto:{$page.data.herdContact}" class="hover:text-gray-700">Contact the admin</a>{/if}
     </div>
 </footer>
+</div>
 
 <style>
     #content {
         display: flow-root; /* contains the floating sidebar */
+        width: 100%;
+        flex: 1 0 auto;
         padding: 1.5rem 1.5rem 4rem;
-        min-height: calc( 100vh - 4rem - 65px ); /* header and footer */
     }
 
     #breadcrumb {

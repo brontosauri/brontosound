@@ -8,7 +8,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 // Joining the herd: open to visitors, as registrations allow. `?invite=<token>`: with a band's invite link
 export const load = (async ({ url, cookies, locals }) => {
-    if (locals.brontoSession) redirect(303, '/me');
+    if (locals.brontoSession) redirect(303, '/home');
     const token = url.searchParams.get('invite');
     const link = await rememberInvite(cookies, token);
     const { registrations, contactEmail, googleSignUp } = herdSettings();

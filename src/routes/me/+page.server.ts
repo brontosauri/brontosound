@@ -2,25 +2,17 @@ import { changePassword, countLoginAttempt, verifyCurrentPassword, getProfile, M
 import { confirmTwoStep, resetTwoStep, startTwoStepSetup, twoStepSetupUri, useTwoStepCode } from '$lib/server/twoStep';
 import QRCode from 'qrcode';
 import { listLinks, removeLink } from '$lib/server/backline/links';
-import { listMemberships } from '$lib/server/bands';
-import { acceptUserInvite, bandsOnlyOwnedBy, declineInvite, invitesFor, removeMember } from '$lib/server/members';
 import { pickHandle, saveAvatar, saveDetails, saveProfile } from '$lib/server/profile';
 import { deleteOwnAccount } from '$lib/server/userAdmin';
-import { bandAppUrl } from '$lib/misc';
 import { fail, isHttpError, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals }) => {
     const profile = await getProfile(locals.brontoSession!.user.id);
-    const onlyOwned = new Set((await bandsOnlyOwnedBy(locals.brontoSession!.user.id)).map(band => band.id));
     return {
         pageTitle: "Your profile",
         breadcrumb: [{title: "Your profile"}],
         profile,
-        // the layout's bands, with whether the user may leave them
-        onlyOwnedBandIds: [...onlyOwned],
-        invites: (await invitesFor(locals.brontoSession!.user)).map(({ id, role, expiresDate, band, createdBy }) =>
-            ({ id, role, expiresDate, bandName: band.name, by: createdBy?.name ?? null })),
         twoStepSetup: await twoStepSetupView(locals.brontoSession!.user.id, profile.login),
         backlineLinks: await listLinks(locals.brontoSession!.user.id),
     };
@@ -36,23 +28,6 @@ const WRONG_CODE = 'Wrong code. Enter the one your app shows now.';
 const tooManyCodes = (userId: number) => countLoginAttempt(`two-step:${userId}`) > MAX_LOGIN_ATTEMPTS;
 
 export const actions = {
-    leaveBand: async ({ request, locals }) => {
-        const bandId = Number((await request.formData()).get('band'));
-        const membership = (await listMemberships(locals.brontoSession!.user.id)).find(({ band }) => band.id === bandId);
-        if (!membership) {
-            return fail(404, { bandError: "You're not in this band" });
-        }
-        await removeMember(membership.band, membership.id);
-        return { leftBand: membership.band.name };
-    },
-    acceptInvite: async ({ request, locals }) => {
-        const band = await acceptUserInvite(locals.brontoSession!.user, Number((await request.formData()).get('invite')));
-        redirect(303, bandAppUrl(band.handle));
-    },
-    declineInvite: async ({ request, locals }) => {
-        await declineInvite(locals.brontoSession!.user, Number((await request.formData()).get('invite')));
-        return {};
-    },
     saveDetails: async ({ request, locals }) => asSelf(async () => {
         const form = await request.formData();
         if (form.get('handle')) await pickHandle(locals.brontoSession!.user, form.get('handle'));

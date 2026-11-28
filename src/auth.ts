@@ -10,6 +10,13 @@ declare module "@auth/core/jwt" {
         // Brontosound User.id and User.sessionVersion, set at sign-in
         userId?: number
         sessionVersion?: number
+        provider?: string // how they signed in: 'credentials' or 'google'
+    }
+}
+
+declare module "@auth/core/types" {
+    interface Session {
+        provider?: string
     }
 }
 
@@ -55,10 +62,12 @@ export const { handle, signIn, signOut } = SvelteKitAuth(async () => ({
             }
             token.userId = brontoUser.id;
             token.sessionVersion = brontoUser.sessionVersion;
+            if (account) token.provider = account.provider;
             return token;
         },
         session({ session, token }) {
             session.user.id = token.userId?.toString() ?? '';
+            session.provider = token.provider;
             return session;
         },
     },

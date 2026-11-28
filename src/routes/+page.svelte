@@ -11,7 +11,7 @@
     const features = [
         { icon: faMusic, title: "Songbook", text: "Charts, tracks and notes, in your own storage." },
         { icon: faHeartPulse, title: "Live", text: "Venues, gigs, and the ones you're chasing." },
-        { icon: faTowerBroadcast, title: "Backline", text: "Play the show; the band follows on their phones." },
+        { icon: faTowerBroadcast, title: "Backline", text: "Brontosound's own DAW that plays your show." },
     ];
 </script>
 

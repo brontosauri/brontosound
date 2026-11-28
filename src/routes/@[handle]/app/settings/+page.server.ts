@@ -67,6 +67,6 @@ export const actions = {
             if (isHttpError(e)) return fail(e.status, { deleteError: e.body.message });
             throw e;
         }
-        redirect(303, '/me');
+        redirect(303, '/home');
     },
 } satisfies Actions;

@@ -63,7 +63,7 @@ export function isUniqueViolation(e: unknown): boolean {
 /** The user who signs in as `login`: their email, their handle (with or without @), or `admin` */
 /** What the user signs in with, as shown to them */
 export function loginOf(user: User): string {
-    return user.email ?? (user.handle ? `@${user.handle}` : user.username);
+    return user.handle ? `@${user.handle}` : user.email ?? user.username;
 }
 
 export async function findUserByLogin(login: string, withPasswordHash = false): Promise<User | null> {
@@ -249,9 +249,9 @@ export async function getProfile(id: number) {
         .addSelect('user.passwordHash')
         .where('user.id = :id', { id })
         .getOneOrFail();
-    const { name, handle, herdRole, about, instruments, city, website, visibility, showBands, locale, avatar } = user;
+    const { name, handle, email, herdRole, about, instruments, city, website, visibility, showBands, locale, avatar } = user;
     return {
-        name, handle, herdRole, about, instruments, city, website, visibility, showBands, locale, avatar,
+        name, handle, email, herdRole, about, instruments, city, website, visibility, showBands, locale, avatar,
         login: loginOf(user),
         hasPassword: !!user.passwordHash,
         twoStepEnabled: user.totpEnabled,

@@ -13,6 +13,7 @@
     const roles = Object.values(BandRole).map(role => ({ value: role, name: role }));
     const submitOnChange = (e: Event) => (e.currentTarget as HTMLSelectElement).form?.requestSubmit();
     let revoking = $state<number | null>(null);
+    let onlyOwner = $derived(members.filter(member => member.role === BandRole.OWNER).length === 1);
 </script>
 
 {#snippet who(name: string, handle: string | null)}
@@ -32,7 +33,7 @@
         <TableHeadCell>Member</TableHeadCell>
         <TableHeadCell>Role</TableHeadCell>
         <TableHeadCell>Joined</TableHeadCell>
-        {#if manages}<TableHeadCell class="w-px"><span class="sr-only">Actions</span></TableHeadCell>{/if}
+        <TableHeadCell class="w-px"><span class="sr-only">Actions</span></TableHeadCell>
     </TableHead>
     <TableBody>
         {#each members as member (member.id)}
@@ -45,14 +46,22 @@
                     {#if manages}{@render roleSelect('?/setRole', 'member', member.id, member.role, member.name)}{:else}<Badge>{member.role}</Badge>{/if}
                 </TableBodyCell>
                 <TableBodyCell>{formatDate(member.joinedDate)}</TableBodyCell>
-                {#if manages}
-                    <TableBodyCell>
+                <TableBodyCell class="whitespace-nowrap">
+                    {#if member.userId === userId}
+                        {#if member.role === BandRole.OWNER && onlyOwner}
+                            <span class="text-sm font-normal text-gray-500">Only owner: hand over to leave</span>
+                        {:else}
+                            <form method="POST" action="?/leave" use:enhance={({ cancel }) => { if (!confirm(`Leave the band? You lose the songbook, gigs and contacts; what you added stays.`)) cancel(); }}>
+                                <Button type="submit" size="xs" color="red" outline>Leave band</Button>
+                            </form>
+                        {/if}
+                    {:else if manages}
                         <form method="POST" action="?/remove" use:enhance={({ cancel }) => { if (!confirm(`Remove ${member.name} from the band? They lose the songbook, gigs and contacts; what they added stays.`)) cancel(); }}>
                             <input type="hidden" name="member" value={member.id} />
                             <Button type="submit" size="xs" color="red" outline>Remove</Button>
                         </form>
-                    </TableBodyCell>
-                {/if}
+                    {/if}
+                </TableBodyCell>
             </TableBodyRow>
         {/each}
         {#each invites as invite (invite.id)}

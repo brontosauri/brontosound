@@ -1,9 +1,10 @@
 <script lang="ts">
+  // The same everywhere: the herd, to Home; your avatar, to your profile
   import { Button } from 'flowbite-svelte'
   import { page } from '$app/state';
   import Fa from 'svelte-fa';
-  import { faBars, faUser } from '@fortawesome/free-solid-svg-icons';
-  import { bandAppUrl } from '$lib/misc';
+  import { faBars } from '@fortawesome/free-solid-svg-icons';
+  import UserAvatar from '$lib/components/UserAvatar.svelte';
 
   export let isMobile: boolean = false;
   export let sidebarComponent: { toggleDrawer: () => void } | undefined = undefined;
@@ -17,23 +18,13 @@
         <Fa icon={faBars} />
       </button>
     {/if}
-    <!-- Inside a band, the band; elsewhere, the herd -->
-    <a href={page.data.band ? bandAppUrl(page.data.band.handle) : '/'} class="inline-flex items-center gap-3 whitespace-nowrap text-xl font-medium text-white">
-      <img src={page.data.band?.logo ?? '/bronto.png'} class="h-9 w-9 invert" alt="" />
-      {page.data.band?.name ?? page.data.herdName}
+    <a href={page.data.brontoSession ? '/home' : '/'} class="inline-flex items-center gap-3 whitespace-nowrap text-xl font-medium text-white">
+      <img src="/bronto.png" class="h-9 w-9 invert" alt="" />
+      {page.data.herdName}
     </a>
-    {#if page.url.pathname.startsWith('/admin')}
-      <span class="rounded bg-charcoal-raised px-2.5 py-0.5 text-xs font-medium text-stone-200">Herd admin</span>
-    {/if}
   </div>
   {#if page.data.brontoSession}
-    <a href="/me" aria-label="Your profile" class="flex h-9 w-9 items-end justify-center overflow-hidden rounded-full bg-charcoal-raised text-2xl text-stone-200">
-      {#if page.data.brontoSession.user.avatar ?? page.data.brontoSession.auth?.user.image}
-        <img src={page.data.brontoSession.user.avatar ?? page.data.brontoSession.auth.user.image} class="h-full w-full object-cover" alt="" />
-      {:else}
-        <Fa icon={faUser} />
-      {/if}
-    </a>
+    <a href="/me" aria-label="Your profile"><UserAvatar /></a>
   {:else}
     <Button size="sm" href="/signin">Sign in</Button>
   {/if}

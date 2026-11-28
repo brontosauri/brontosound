@@ -1,4 +1,4 @@
-import { fail, isHttpError } from '@sveltejs/kit';
+import { fail, isHttpError, redirect } from '@sveltejs/kit';
 import { BandRole, type Band } from '$lib/dbEntities/band';
 import { bandAppUrl } from '$lib/misc';
 import { herdSettings, Registrations } from '$lib/server/herdSettings';
@@ -61,4 +61,15 @@ export const actions = {
     updateLink: async ({ request, locals }) => asOwner(locals, request, (band, form) =>
         updateLink(band, linkInput(form))),
     revokeLink: async ({ request, locals }) => asOwner(locals, request, band => revokeLink(band)),
+    // Anyone may leave, but the band keeps an owner
+    leave: async ({ locals }) => {
+        const { band } = requireBandPermission(locals, 'band.read');
+        try {
+            await removeMember(band, locals.membership!.id);
+        } catch (e) {
+            if (isHttpError(e)) return fail(e.status, { error: e.body.message }); // its only owner
+            throw e;
+        }
+        redirect(303, '/home');
+    },
 } satisfies Actions;

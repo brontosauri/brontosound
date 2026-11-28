@@ -25,13 +25,13 @@ Users and bands share one namespace of handles (`/@lucia`, `/@the-ammonites`), c
 
 ## Band routes
 
-A band's pages are at `/@<handle>/app/…` and its API at `/@<handle>/api/…`. [hooks.server.ts](../src/hooks.server.ts) finds the user's membership (404 for anyone else, herd admins included) and adds its permissions to the session; endpoints get the band from `requireBandPermission()` and scope every query to it. `/app` sends you to your band, or to `/me` if you have several.
+A band's pages are at `/@<handle>/app/…` and its API at `/@<handle>/api/…`. [hooks.server.ts](../src/hooks.server.ts) finds the user's membership (404 for anyone else, herd admins included) and adds its permissions to the session; endpoints get the band from `requireBandPermission()` and scope every query to it. `/app` sends you to your band, or to your Home (`/home`: your bands and invites; signing in lands there, and on `/`) if you have several.
 
 Every band-owned row (songs, tags, song folders, venues, gigs, contacts, Backline links) has a `band`; deleting a band cascades.
 
 ## Members and invites
 
-Owners invite by @handle: the invite waits in that person's `/me` and in the band's members table ([members.ts](../src/lib/server/members.ts)). Or with the band's one invite link, `/join/<token>`, for viewers ([inviteLinks.ts](../src/lib/server/inviteLinks.ts)): its places and day (14 days ahead at most) can change while it works; it ends when full, expired or revoked, and then says why. Its token is kept as is, so owners can copy it again. Whoever opens it signs up or in (a cookie remembers the link) and joins, landing on `/me`. Seats against the members quota: members, pending invites and the link's places left.
+Owners invite by @handle: the invite waits on that person's Home and in the band's members table ([members.ts](../src/lib/server/members.ts)). Or with the band's one invite link, `/join/<token>`, for viewers ([inviteLinks.ts](../src/lib/server/inviteLinks.ts)): its places and day (14 days ahead at most) can change while it works; it ends when full, expired or revoked, and then says why. Its token is kept as is, so owners can copy it again. Whoever opens it signs up or in (a cookie remembers the link) and joins, landing on Home. Seats against the members quota: members, pending invites and the link's places left.
 
 ## Public pages
 

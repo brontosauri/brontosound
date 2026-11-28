@@ -1,40 +1,18 @@
 <script lang="ts">
-    import { onMount } from "svelte";
-    import { replaceState } from "$app/navigation";
-    import { page } from "$app/state";
     import { Button, Input, Label } from "flowbite-svelte";
     import SignOut from "../signin/SignOut.svelte";
     import BacklineLinks from "./BacklineLinks.svelte";
     import TwoStepSettings from "./TwoStepSettings.svelte";
     import { MIN_PASSWORD_LENGTH } from "$lib/passwordPolicy";
-    import YourBands from "./YourBands.svelte";
-    import YourInvites from "./YourInvites.svelte";
     import ProfileDetails from "./ProfileDetails.svelte";
     import DeleteAccount from "./DeleteAccount.svelte";
     import SaveForm from "$lib/components/settings/SaveForm.svelte";
     import SettingsCard from "$lib/components/settings/SettingsCard.svelte";
 
     let { data, form } = $props();
-
-    // Just joined with an invite link (/join/<token>): said once, then the address forgets it
-    // svelte-ignore state_referenced_locally
-    const joined = data.bands.find(band => band.handle === page.url.searchParams.get('joined'));
-    onMount(() => { if (joined) replaceState(page.url.pathname, {}); });
 </script>
 
-<p class="mb-6 text-gray-700">Signed in as {data.profile.login} ({data.profile.herdRole})</p>
-
-<div class="max-w-3xl space-y-6">
-    {#if joined}
-        <p class="flex items-start gap-3 rounded-lg border border-primary-300 bg-primary-50 px-4 py-3 text-sm text-gray-900">
-            <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary-700"></span><span>You joined <strong>{joined.name}</strong>.</span>
-        </p>
-    {/if}
-
-    <YourInvites invites={data.invites} />
-
-    <YourBands bands={data.bands} onlyOwnedBandIds={data.onlyOwnedBandIds} {form} />
-
+<div class="space-y-6">
     <ProfileDetails profile={data.profile} />
 
     <SettingsCard title="Password">

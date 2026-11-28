@@ -4,6 +4,7 @@
     import { faChevronDown, faPlus, faUser } from '@fortawesome/free-solid-svg-icons';
     import type { BandSummary } from '$lib/dbEntities/band';
     import { bandAppUrl } from '$lib/misc';
+    import BandLogo from '$lib/components/BandLogo.svelte';
 
     let { band, bands }: { band: BandSummary, bands: BandSummary[] } = $props();
     let open = $state(false);
@@ -13,6 +14,7 @@
 <div class="mb-4">
     <button type="button" aria-expanded={open} onclick={() => open = !open}
         class="flex w-full items-center gap-3 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-left hover:bg-gray-100">
+        <BandLogo src={band.logo} size="sm" />
         <span class="flex min-w-0 flex-col">
             <span class="truncate font-medium text-gray-900">{band.name}</span>
             <span class="text-[13px] text-gray-500">{band.role}</span>

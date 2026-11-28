@@ -1,4 +1,5 @@
 import { IsNull } from 'typeorm';
+import { redirect } from '@sveltejs/kit';
 import TypeOrm from '$lib/db';
 import { Band } from '$lib/dbEntities/band';
 import { User, Visibility } from '$lib/dbEntities/user';
@@ -7,8 +8,9 @@ import type { PageServerLoad } from './$types';
 
 const BANDS_SHOWN = 8;
 
-// The herd's home page: what it is, how to join, and its public bands
-export const load = (async () => {
+// The herd's home page: what it is, how to join, and its public bands. Signed in, your Home
+export const load = (async ({ locals }) => {
+    if (locals.brontoSession) redirect(303, '/home');
     const db = await TypeOrm.getDb();
     const [publicBands, bandCount, peopleCount] = await Promise.all([
         db.getRepository(Band).find({ where: { visibility: Visibility.PUBLIC, suspendedDate: IsNull() }, order: { name: 'ASC' } }),

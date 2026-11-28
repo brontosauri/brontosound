@@ -27,7 +27,7 @@
     {:else}
         <P class="text-gray-700">One account for every band you play in.</P>
         {#if data.googleSignUp}
-            <SignIn provider="google" options={{ redirectTo: token ? `/join/${token}` : '/me' }} className="flex flex-col"><span slot="submitButton">Continue with Google</span></SignIn>
+            <SignIn provider="google" options={{ redirectTo: token ? `/join/${token}` : '/home' }} className="flex flex-col"><span slot="submitButton">Continue with Google</span></SignIn>
             <p class="text-center text-sm text-gray-500">or with a password</p>
         {/if}
         {#if form?.error}

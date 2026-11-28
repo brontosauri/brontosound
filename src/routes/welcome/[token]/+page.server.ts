@@ -27,6 +27,6 @@ export const actions = {
             if (isHttpError(e)) return fail(e.status, { error: e.body.message });
             throw e;
         }
-        redirect(303, '/signin?joined&redirectTo=%2Fme');
+        redirect(303, '/signin?joined&redirectTo=%2Fhome');
     },
 } satisfies Actions;

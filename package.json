@@ -4,7 +4,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dariowho/brontosound.git"
+    "url": "git+https://github.com/brontosauri/brontosound.git"
   },
   "scripts": {
     "dev": "NODE_OPTIONS=--no-network-family-autoselection vite dev",

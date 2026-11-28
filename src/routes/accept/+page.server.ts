@@ -6,12 +6,12 @@ import type { Actions, PageServerLoad } from './$types';
 
 // After joining with Google, which asks for nothing: the Terms, before anything else (hooks.server.ts)
 export const load = (async ({ locals }) => {
-    if (!locals.brontoSession?.user.mustAcceptTerms) redirect(303, '/me');
+    if (!locals.brontoSession?.user.mustAcceptTerms) redirect(303, '/home');
     return { pageTitle: `Welcome to ${herdSettings().herdName}`, terms: termsCheckboxes() };
 }) satisfies PageServerLoad;
 
 /** Where they were going: a path on this site, else their profile */
-const destination = (then: string | null) => then?.startsWith('/') && !then.startsWith('//') ? then : '/me';
+const destination = (then: string | null) => then?.startsWith('/') && !then.startsWith('//') ? then : '/home';
 
 export const actions = {
     accept: async ({ request, locals, url }) => {

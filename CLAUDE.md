@@ -22,7 +22,7 @@ Docker build/run instructions: see [README.md](README.md).
 
 ## Writing (this matters)
 
-**The user reads at most 2 lines unless they ask for more**: no essays, no clearly suboptimal alternatives, no useless caveats, no pointless warnings, no false alarms. If anything is critical, stop and ask.
+**The user reads at most 2 lines unless they ask for more. The user doesn't remember the whole content of the chat session**: no essays, no clearly suboptimal alternatives, no useless caveats, no pointless warnings, no false alarms. If anything is critical, stop and ask. Short, focused, contextualized responses only.
 
 **Be as concise as you can be.** Every extra word costs the reader time. Say the thing
 once, then stop — no restating the task back, no summarising what the diff already shows,
