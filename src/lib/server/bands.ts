@@ -34,6 +34,10 @@ export async function findMembership(handle: string, userId: number): Promise<Me
     });
 }
 
+export async function findBand(handle: string): Promise<Band | null> {
+    return (await TypeOrm.getRepository(Band)).findOneBy({ handle });
+}
+
 /** The bands the user is in, with their role, by band name */
 export async function listMemberships(userId: number): Promise<Membership[]> {
     return (await TypeOrm.getRepository(Membership)).find({

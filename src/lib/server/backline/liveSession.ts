@@ -1,6 +1,6 @@
 // The bands' live sessions: for each band, the one Backline app that announced its Live page, and the browsers
-// watching it on /backline. Kept in memory. This server only decides who gets in and passes messages along: it never
-// reads them, and the page the browsers show is the one Backline sent (see docs/backline.md).
+// watching it on /@<handle>/backline. Kept in memory. This server only decides who gets in and passes messages along:
+// it never reads them, and the page the browsers show is the one Backline sent (see docs/backline.md).
 
 import { error } from '@sveltejs/kit';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -8,6 +8,7 @@ import { Mailbox } from './mailbox';
 import { herdSettings } from '../herdSettings';
 
 const GONE_MS = 45_000; // without a pull for this long, Backline or a browser is gone
+const REPLACED_MS = 12 * 60 * 60_000; // how long a seat taken over by its person's other window stays told so
 
 /** What Backline receives: a browser joined, left, or sent message `m` */
 type HostItem = { c: string, join?: string, leave?: true, m?: string };
@@ -16,6 +17,8 @@ interface Host {
     band: number;      // the id of the band it plays for
     instance: string;  // names one run of the Backline app
     tokenHash: string; // of the link it signed in with
+    by: string;        // the name of who linked it
+    since: Date;       // when it went live
     public: boolean;   // anyone with the PIN gets in; else band members only
     pin: string;
     page: string;      // the HTML of its remote
@@ -25,6 +28,7 @@ interface Host {
 
 interface Client {
     band: number;
+    person: string; // `user:<id>` or `guest:<token>`: one seat each, across bands
     name: string;
     guest: boolean; // not a band member: let in by PIN, and counted against the band's guest seats
     inbox: Mailbox<string>;
@@ -32,6 +36,7 @@ interface Client {
 
 const hosts = new Map<number, Host>(); // by band id
 const clients = new Map<string, Client>();
+const replaced = new Map<string, number>(); // seats whose person took another one, and when
 
 /** Ends a band's live session: its Backline and its browsers */
 function end(host: Host): void {
@@ -45,16 +50,19 @@ function end(host: Host): void {
     });
 }
 
+/** A browser leaves, and Backline is told */
+function leave(id: string, client: Client): void {
+    clients.delete(id);
+    client.inbox.release();
+    hosts.get(client.band)?.inbox.push({ c: id, leave: true });
+}
+
 // Forgets whoever stopped pulling
 function sweep(): void {
     const now = Date.now();
     hosts.forEach(host => now - host.inbox.lastPull > GONE_MS && end(host));
-    clients.forEach((client, id) => {
-        if (now - client.inbox.lastPull > GONE_MS) {
-            clients.delete(id);
-            hosts.get(client.band)?.inbox.push({ c: id, leave: true });
-        }
-    });
+    clients.forEach((client, id) => now - client.inbox.lastPull > GONE_MS && leave(id, client));
+    replaced.forEach((at, id) => now - at > REPLACED_MS && replaced.delete(id));
 }
 
 // ---- Backline's side ----
@@ -63,24 +71,19 @@ export interface Announcement {
     band: number;
     instance: string;
     tokenHash: string;
+    by: string;
     public: boolean;
     pin: string;
     page: string;
 }
 
-/**
- * Makes a Backline its band's live one. Another Backline that was live for the band is kicked out, and so are its
- * browsers. Guests' PINs pick the session they join, so a PIN live in another band's public session is refused
- */
+/** Makes a Backline its band's live one. Another Backline that was live for the band is kicked out, and so are its browsers */
 export function announce(a: Announcement): { next: number, ice: string[] } {
     sweep();
-    if (a.public && [...hosts.values()].some(host => host.band !== a.band && host.public && host.pin === a.pin)) {
-        error(409, 'Another band is live with this PIN: choose another one');
-    }
     let host = hosts.get(a.band);
     if (host?.instance !== a.instance) {
         if (host) end(host);
-        host = { ...a, inbox: new Mailbox(), guests: new Set() };
+        host = { ...a, since: new Date(), inbox: new Mailbox(), guests: new Set() };
         hosts.set(a.band, host);
     } else {
         if (a.pin !== host.pin) {
@@ -130,39 +133,40 @@ export function dropHost(tokenHash: string): void {
 
 // ---- The browsers' side ----
 
-/** The band's live session as a visitor may know it, or null when its Backline isn't live */
-export function liveBackline(band: number): { public: boolean, page: string } | null {
+export interface LiveBackline {
+    by: string;
+    since: Date;
+    public: boolean;
+    joined: number; // browsers seated
+    page: string;
+}
+
+/** The band's live session, or null when its Backline isn't live */
+export function liveBackline(band: number): LiveBackline | null {
     sweep();
     const host = hosts.get(band);
-    return host ? { public: host.public, page: host.page } : null;
-}
-
-/** Whether some band shares its live session publicly: visitors are then asked for a PIN */
-export function anyPublicSession(): boolean {
-    sweep();
-    return [...hosts.values()].some(host => host.public);
-}
-
-/** The band a guest token lets in, while its Backline shares publicly */
-export function guestBand(guestToken: string | undefined): number | null {
-    const host = [...hosts.values()].find(host => host.public && !!guestToken && host.guests.has(guestToken));
-    return host?.band ?? null;
-}
-
-/** Band members always get in; others with a guest token, when Backline shares publicly */
-export function mayEnter(band: number, member: boolean, guestToken: string | undefined): boolean {
-    return hosts.has(band) && (member || guestBand(guestToken) === band);
-}
-
-/** A guest token for the public session with this PIN, and its band; else null */
-export function admitGuest(pin: string): { band: number, token: string } | null {
-    const host = [...hosts.values()].find(host => host.public && isPin(pin, host.pin));
     if (!host) {
+        return null;
+    }
+    const joined = [...clients.values()].filter(client => client.band === band).length;
+    return { by: host.by, since: host.since, public: host.public, joined, page: host.page };
+}
+
+/** Band members always get in; others with a guest token for the band, while its Backline shares publicly */
+export function mayEnter(band: number, member: boolean, guestToken: string | undefined): boolean {
+    const host = hosts.get(band);
+    return !!host && (member || (host.public && !!guestToken && host.guests.has(guestToken)));
+}
+
+/** A guest token for the band's public session, if `pin` is its PIN; else null */
+export function admitGuest(band: number, pin: string): string | null {
+    const host = hosts.get(band);
+    if (!host?.public || !isPin(pin, host.pin)) {
         return null;
     }
     const token = randomBytes(24).toString('base64url');
     host.guests.add(token);
-    return { band: host.band, token };
+    return token;
 }
 
 function isPin(pin: string, expectedPin: string): boolean {
@@ -172,23 +176,35 @@ function isPin(pin: string, expectedPin: string): boolean {
 
 /**
  * Seats a browser and tells Backline. Returns its id, or null when all `guestSeats` are taken (null: no limit).
- * Members always get in
+ * Members always get in. A person has one seat, across bands: the one they had is taken from its window
  */
-export function join(band: number, name: string, guest: boolean, guestSeats: number | null): string | null {
+export function join(band: number, person: string, name: string, guest: boolean, guestSeats: number | null): string | null {
     sweep();
+    clients.forEach((client, id) => {
+        if (client.person === person) {
+            leave(id, client);
+            replaced.set(id, Date.now());
+        }
+    });
     const guests = [...clients.values()].filter(client => client.band === band && client.guest).length;
     if (guest && guestSeats !== null && guests >= guestSeats) {
         return null;
     }
     const id = randomBytes(8).toString('hex');
-    clients.set(id, { band, name, guest, inbox: new Mailbox() });
+    clients.set(id, { band, person, name, guest, inbox: new Mailbox() });
     hosts.get(band)?.inbox.push({ c: id, join: name });
     return id;
 }
 
-/** A browser's mailbox: 410 when it is not seated (any more), so it joins again */
+/**
+ * A browser's mailbox: 409 when its person took a seat in another window, so it stops; 410 when it is not seated
+ * (any more), so it joins again
+ */
 export function clientFor(id: string): Client {
     sweep();
+    if (replaced.has(id)) {
+        error(409, 'Open in another window');
+    }
     const client = clients.get(id);
     if (!client) {
         error(410, 'Join again');

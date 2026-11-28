@@ -33,9 +33,11 @@ describe('authorization guard', () => {
     });
 
     it('lets visitors into public routes and 404s', async () => {
-        for (const route of ['/', '/signin', '/signout', '/backline', '/backline/client']) {
+        for (const route of ['/', '/signin', '/signout', '/backline/host', '/backline/link']) {
             expect(await visit(route, route)).toBe(200);
         }
+        expect(await visit('/@band/backline', '/@[handle]/backline')).toBe(200);
+        expect(await visit('/@band/backline/client', '/@[handle]/backline/client')).toBe(200);
         expect(await visit('/nowhere', null)).toBe(200);
     });
 

@@ -10,15 +10,16 @@ export interface BrontoSession {
     permissions: string[], // the herd role's; inside a band, its member's too
 }
 
-// Routes open to visitors: every other route needs a signed-in user. `/backline` checks access itself.
-const PUBLIC_ROUTES = ['/', '/rules', '/[document=legal]/[[date]]', '/@[handle]', '/signin', '/signout', '/join', '/join/[token]', '/set-password/[token]', '/forgot', '/confirm/[token]', '/welcome/[token]'];
+// Routes open to visitors: every other route needs a signed-in user. A band's live session and Backline's routes
+// (`/backline/…`) check access themselves.
+const PUBLIC_ROUTES = ['/', '/rules', '/[document=legal]/[[date]]', '/@[handle]', '/@[handle]/backline', '/@[handle]/backline/client', '/signin', '/signout', '/join', '/join/[token]', '/set-password/[token]', '/forgot', '/confirm/[token]', '/welcome/[token]'];
 
 /**
  * Whether visitors may reach a route, by its id: the route SvelteKit matched, not the URL, which may be
  * percent-encoded (`/%61pi/…` matches `/api/…`). No route (a 404) has nothing to guard.
  */
 export function isPublicRoute(routeId: string | null): boolean {
-    return routeId === null || PUBLIC_ROUTES.includes(routeId) || routeId === '/pictures/[id]' || routeId === '/backline' || routeId.startsWith('/backline/');
+    return routeId === null || PUBLIC_ROUTES.includes(routeId) || routeId === '/pictures/[id]' || routeId.startsWith('/backline/');
 }
 
 export const isApiRoute = (routeId: string | null) => !!routeId?.startsWith('/api/') || !!routeId?.startsWith('/@[handle]/api/');

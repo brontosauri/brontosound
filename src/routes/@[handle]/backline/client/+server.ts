@@ -1,7 +1,5 @@
 import { error, json, type Cookies, type RequestHandler } from '@sveltejs/kit';
-import TypeOrm from '$lib/db';
-import { Band } from '$lib/dbEntities/band';
-import { isMember } from '$lib/server/bands';
+import { findBand, isMember } from '$lib/server/bands';
 import { quotaFor } from '$lib/server/quotas';
 import { clientFor, join, mayEnter, toHost } from '$lib/server/backline/liveSession';
 import { GUEST_COOKIE } from '../guestCookie';
@@ -17,14 +15,18 @@ async function enter(band: number, locals: App.Locals, cookies: Cookies): Promis
     return member;
 }
 
-// Pull: without `id`, takes a seat in the session of band `band`; with it, waits for Backline's messages after number `after`
-export const GET: RequestHandler = async ({ url, locals, cookies }) => {
+// Pull: without `id`, takes a seat in the band's session; with it, waits for Backline's messages after number `after`
+export const GET: RequestHandler = async ({ url, params, locals, cookies }) => {
     const id = url.searchParams.get('id');
     if (!id) {
-        const band = Number(url.searchParams.get('band'));
-        const member = await enter(band, locals, cookies);
-        const guestSeats = quotaFor('backlineGuests', await (await TypeOrm.getRepository(Band)).findOneByOrFail({ id: band }));
-        const seat = join(band, locals.brontoSession?.user.name ?? 'Guest', !member, guestSeats);
+        const band = await findBand(params.handle ?? '');
+        if (!band) {
+            error(403, 'Not allowed');
+        }
+        const member = await enter(band.id, locals, cookies);
+        const user = locals.brontoSession?.user;
+        const person = user ? `user:${user.id}` : `guest:${cookies.get(GUEST_COOKIE)}`;
+        const seat = join(band.id, person, user?.name ?? 'Guest', !member, quotaFor('backlineGuests', band));
         if (!seat) {
             error(503, 'The live session is full');
         }

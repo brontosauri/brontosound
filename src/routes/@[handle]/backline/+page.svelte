@@ -14,12 +14,13 @@
     let page: string | null = null;
     $: if (data.page) {
         page = data.page;
-    } else if (data.asksPin || data.liveBands.length > 0) {
+    } else if (data.asksPin) {
         page = null;
     }
 
     let pinForm: HTMLFormElement | undefined;
     let full = false; // all guest seats are taken: waiting for one
+    let elsewhere = false; // the same person took a seat in another window: this one stays out until asked
     let pin = '';
 
     // The remote runs in a sandboxed frame: it is Backline's code, kept away from this site's session. This page
@@ -27,7 +28,7 @@
     function relay(frame: HTMLIFrameElement) {
         const toFrame = (text: string) => frame.contentWindow?.postMessage(text, '*');
         let seated = false;
-        const mailbox = openMailbox(`/backline/client?band=${data.band}`, {
+        const mailbox = openMailbox(data.mailbox, {
             opened() {
                 full = false;
                 toFrame('{"t":"open"}');
@@ -41,6 +42,9 @@
             refused: invalidateAll,
             full() {
                 full = true;
+            },
+            replaced() {
+                elsewhere = true;
             },
         });
         const fromFrame = (event: MessageEvent) => {
@@ -73,7 +77,13 @@
     <title>Backline</title>
 </svelte:head>
 
-{#if page}
+{#if elsewhere}
+    <main class="mx-auto max-w-xs space-y-6 p-8 pt-24 text-center">
+        <img src="/bronto.png" alt="" class="mx-auto h-20" />
+        <P class="text-gray-500">The live session is open in another window.</P>
+        <Button class="w-full" on:click={() => (elsewhere = false)}>Use it here</Button>
+    </main>
+{:else if page}
     <iframe use:relay srcdoc={page} sandbox="allow-scripts" allow="local-network-access" title="Backline"></iframe>
     {#if full}
         <p role="status" class="fixed inset-x-0 top-0 bg-gray-900 px-4 py-3 text-center text-sm text-white">The live session is full. Waiting for a free seat…</p>
@@ -82,12 +92,7 @@
     <main class="mx-auto max-w-xs space-y-6 p-8 pt-24 text-center">
         <img src="/bronto.png" alt="" class="mx-auto h-20" />
         <Heading tag="h1" class="text-2xl">{data.herdName}</Heading>
-        {#if data.liveBands.length > 1}
-            <P class="text-gray-500">Live now:</P>
-            {#each data.liveBands as band}
-                <Button href="?band={band.handle}" color="light" class="w-full">{band.name}</Button>
-            {/each}
-        {:else if !data.asksPin}
+        {#if !data.asksPin}
             <P class="text-gray-500">Nothing is live right now.</P>
         {/if}
         {#if data.asksPin}

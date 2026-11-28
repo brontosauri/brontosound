@@ -19,7 +19,7 @@ export const load = (async ({ params, locals }) => {
   const venues = bandAppUrl(band.handle, "/live/venues");
   return {
     pageTitle: "Venue: " + venue.name,
-    breadcrumb: [{title: "Live", href: bandAppUrl(band.handle, "/live")}, {title: "Venues", href: venues}, {title: venue.name, href: `${venues}/${params.venueId}/${params.venueSlug}`}],
+    breadcrumb: [{title: "Gigs", href: bandAppUrl(band.handle, "/live")}, {title: "Venues", href: venues}, {title: venue.name, href: `${venues}/${params.venueId}/${params.venueSlug}`}],
     venue: instanceToPlain(venue),
   }
 }) satisfies PageServerLoad;

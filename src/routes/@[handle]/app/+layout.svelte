@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { faGauge, faGears, faHeartPulse, faMusic, faUsers } from '@fortawesome/free-solid-svg-icons';
+    import { faCalendarDays, faGauge, faGears, faHeartPulse, faMusic, faUsers } from '@fortawesome/free-solid-svg-icons';
     import AppShell from '$lib/components/shell/AppShell.svelte';
     import BandSwitcher from '$lib/components/shell/BandSwitcher.svelte';
     import { bandAppUrl } from '$lib/misc';
@@ -9,7 +9,8 @@
     let items = $derived([
         { name: "Dashboard", path: home, icon: faGauge },
         { name: "Songbook", path: `${home}/songbook`, icon: faMusic },
-        { name: "Live", path: `${home}/live`, icon: faHeartPulse },
+        { name: "Gigs", path: `${home}/live`, icon: faCalendarDays },
+        { name: "Backline", path: `${home}/backline`, icon: faHeartPulse, live: data.backlineLive },
         { name: "Members", path: `${home}/members`, icon: faUsers },
         { name: "Settings", path: `${home}/settings`, icon: faGears },
     ]);

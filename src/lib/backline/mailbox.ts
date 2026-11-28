@@ -8,6 +8,8 @@ export interface MailboxEvents {
     refused(): void;
     /** All seats are taken. The mailbox keeps asking */
     full(): void;
+    /** The same person took a seat in another window. The mailbox stops */
+    replaced(): void;
 }
 
 export function openMailbox(url: string, on: MailboxEvents): { send(text: string): void, close(): void } {
@@ -26,6 +28,11 @@ export function openMailbox(url: string, on: MailboxEvents): { send(text: string
                 if (res.status === 410) {
                     id = null;
                     continue;
+                }
+                if (res.status === 409) {
+                    open = false;
+                    on.replaced();
+                    return;
                 }
                 if (res.status === 403) {
                     id = null;

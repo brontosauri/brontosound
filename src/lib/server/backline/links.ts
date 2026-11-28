@@ -32,9 +32,9 @@ export function claimLink(request: string): string | null {
     return link?.token ?? null;
 }
 
-export async function listLinks(userId: number): Promise<{ id: number, creationDate?: Date, bandName: string }[]> {
+export async function listLinks(userId: number): Promise<{ id: number, creationDate?: Date, bandName: string, bandHandle: string }[]> {
     const links = await (await TypeOrm.getRepository(BacklineLink)).findBy({ createdBy: { id: userId } });
-    return links.map(({ id, creationDate, band }) => ({ id, creationDate, bandName: band.name }));
+    return links.map(({ id, creationDate, band }) => ({ id, creationDate, bandName: band.name, bandHandle: band.handle }));
 }
 
 export async function removeLink(userId: number, id: number): Promise<void> {

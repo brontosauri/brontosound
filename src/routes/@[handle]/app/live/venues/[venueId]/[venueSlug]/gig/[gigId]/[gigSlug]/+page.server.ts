@@ -20,7 +20,7 @@ export const load = (async ({ params, locals }) => {
   return {
     pageTitle: "Gig: " + gig.name,
     breadcrumb: [
-      {title: "Live", href: bandAppUrl(band.handle, "/live")},
+      {title: "Gigs", href: bandAppUrl(band.handle, "/live")},
       {title: "Venues", href: bandAppUrl(band.handle, "/live/venues")},
       {title: gig.venue.name, href: venue},
       {title: `Gig: ${gig.name}`, href: venue}

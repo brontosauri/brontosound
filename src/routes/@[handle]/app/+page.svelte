@@ -1,6 +1,6 @@
 <script lang="ts">
     import { formatDate } from '$lib/dates';
-    import { faHeartPulse, faMusic } from '@fortawesome/free-solid-svg-icons';
+    import { faCalendarDays, faMusic } from '@fortawesome/free-solid-svg-icons';
     import StatPanel from '$lib/components/StatPanel.svelte';
     import { bandAppUrl } from '$lib/misc';
 
@@ -27,7 +27,7 @@
         {/if}
     </StatPanel>
 
-    <StatPanel title="Live" icon={faHeartPulse} href="{home}/live" stats={[
+    <StatPanel title="Gigs" icon={faCalendarDays} href="{home}/live" stats={[
         { label: "Venues", value: data.live.venueCount },
         { label: "Gigs in pursuit", value: data.live.pursuitCount },
         { label: "Upcoming gigs", value: data.live.upcomingGigCount },

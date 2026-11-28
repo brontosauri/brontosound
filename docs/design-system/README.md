@@ -58,7 +58,7 @@ The app is built with SvelteKit, Tailwind and Flowbite. The orange scale is Tail
 ## Iconography
 
 - **Font Awesome 6 Solid** (`@fortawesome/free-solid-svg-icons` through `svelte-fa`) for the sidebar and inline actions:
-  - nav: `faHouse`, `faMusic`, `faHeartPulse`, `faGears`
+  - nav: `faHouse`, `faMusic`, `faCalendarDays`, `faHeartPulse`, `faGears`
   - actions: `faPlus`, `faRotate`, `faFolderPlus`, `faTrashCan`
   - chevrons: `faChevronRight` / `faChevronDown` / `faChevronUp`
   - avatar: `faUser`
@@ -84,7 +84,7 @@ The app is built with SvelteKit, Tailwind and Flowbite. The orange scale is Tail
 | Tag | Song tags, sign-in methods, "Coming soon". |
 | Field | Labelled text input and select. |
 | Table | Every list of records. |
-| SectionCard | A subsection of an area (Live → Venues, Gigs, Gig pursuit). |
+| SectionCard | A subsection of an area (Gigs → Venues, Gigs, Gig pursuit). |
 | StatPanel | A dashboard summary of one area, linking to it. |
 | EmptyState | A table or area with nothing in it yet. |
 | ConfirmRow | Inline confirmation of a destructive row action. |

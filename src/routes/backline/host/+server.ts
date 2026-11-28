@@ -22,18 +22,21 @@ async function linkOf(request: Request) {
 
 const instanceOf = (url: URL) => url.searchParams.get('instance') ?? '';
 
-// Announce: become the band's live Backline, say who gets in and hand over the page browsers will show
+// Announce: become the band's live Backline, say who gets in and hand over the page browsers will show. The answer
+// names the band, whose handle may have changed: browsers join at /@<handle>/backline
 export const PUT: RequestHandler = async ({ request, url }) => {
-    const { band, tokenHash } = await linkOf(request);
+    const { user, band, tokenHash } = await linkOf(request);
     const body = await request.json();
-    return json(announce({
+    const live = announce({
         band: band.id,
         instance: instanceOf(url),
         tokenHash,
+        by: user.name,
         public: body.public === true,
         pin: String(body.pin ?? ''),
         page: String(body.page ?? ''),
-    }));
+    });
+    return json({ ...live, band: band.handle });
 };
 
 // Pull: what browsers did since message `after`. Waits until there is something

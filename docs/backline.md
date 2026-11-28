@@ -1,13 +1,13 @@
 # Backline
 
-Brontosound Backline is the band's companion app for playing live. Brontosound integrates with it; the code is in `src/lib/server/backline/` and `src/routes/backline/`.
+Brontosound Backline is the band's companion app for playing live. Brontosound integrates with it; the code is in `src/lib/server/backline/`, `src/routes/backline/` (Backline's side), `src/routes/@[handle]/backline/` (the browsers') and the band's Backline section, `src/routes/@[handle]/app/backline/`.
 
-`/backline` shows the Live page of the band's [Backline](https://github.com/brontosauri/brontosound-backline), the app that plays the show, on any phone or tablet: who is there sees the song as it plays and can drive it (play, cue a song, jump to a scene).
+`/@<handle>/backline` shows the Live page of the band's [Backline](https://github.com/brontosauri/brontosound-backline), the app that plays the show, on any phone or tablet: who is there sees the song as it plays and can drive it (play, cue a song, jump to a scene). Members find it in the band's Backline section, which shows who linked the live Backline, how many joined, who gets in and since when, and polls every 5 s; Join opens it in a new tab.
 
 Brontosound does three things, and nothing else:
 
-1. **Links** a Backline to a user and one of their bands. In Backline the user enters this site's address; Backline opens `/backline/link?request=<id>` in the browser, the signed-in user picks the band and confirms (the page and Backline show the same code), and Backline fetches its token from `/backline/host/link`, once, within 10 minutes. Only the token's hash is stored ([links.ts](../src/lib/server/backline/links.ts)). Profile → Backline lists the links and unlinks them; leaving the band removes them.
-2. **Decides who gets in**: the band's members, signed in as usual; or, when Backline shares publicly, anyone with the PIN Backline shows (10 attempts per address per 15 minutes), up to `backlineMaxGuests` browsers at once per band (50 by default; members don't count).
+1. **Links** a Backline to a user and one of their bands. In Backline the user enters this site's address; Backline opens `/backline/link?request=<id>` in the browser, the signed-in user picks the band and confirms (the page and Backline show the same code), and Backline fetches its token and the band's handle from `/backline/host/link`, once, within 10 minutes. Announcing returns the handle too, so Backline's address and QR code follow a renamed band. Only the token's hash is stored ([links.ts](../src/lib/server/backline/links.ts)). Profile → Backline lists the links and unlinks them; leaving the band removes them.
+2. **Decides who gets in**: the band's members, signed in as usual; or, when Backline shares publicly, anyone with the PIN Backline shows (10 attempts per address per 15 minutes), up to `backlineGuests` browsers at once per band (50 by default; members don't count). A person has one seat, across bands, so nobody pulls two streams: joining in another window takes it, and the window that had it says so and offers to take it back.
 3. **Passes messages** between Backline and the browsers ([liveSession.ts](../src/lib/server/backline/liveSession.ts)). It never reads them. The page the browsers show is HTML sent by Backline, run in a sandboxed frame so it cannot touch this site's session.
 
 Once in, the page in the frame looks for a direct path to Backline (WebRTC) and uses this server as the fallback. The messages and the reasons are in Backline's `docs/reference/share.md`.
@@ -16,8 +16,6 @@ Once in, the page in the frame looks for a direct path to Backline (WebRTC) and 
 
 Each band has its own live session, kept in memory. The band's Backline that announced last is the live one; announcing kicks out the band's other one and its browsers. A Backline that stops asking for 45 s is gone; when the server restarts, Backline announces again by itself.
 
-Everyone opens `/backline`: a member in several live bands picks one (`?band=<handle>`), and a guest's PIN picks the session it belongs to. So a public announce whose PIN is live in another band's public session gets a 409: Backline must pick another PIN.
-
 ## Mailboxes
 
 Both sides talk in plain HTTP requests ([mailbox.ts](../src/lib/server/backline/mailbox.ts)): a `GET` waits until there is a message (25 s at most), a `POST` brings some. No WebSocket, so nothing to set up in the server or a proxy in front of it; the proxy must only let a request last 30 s.
@@ -25,7 +23,7 @@ Both sides talk in plain HTTP requests ([mailbox.ts](../src/lib/server/backline/
 | Route | For | Signs in with |
 |---|---|---|
 | `/backline/host` | Backline: `PUT` announce, `GET` messages from browsers, `POST` messages to them | `Authorization: Bearer <token>`, which also says the band |
-| `/backline/client` | A browser: `GET` take a seat (`?band=<id>`) or fetch messages, `POST` messages to Backline | session, or the guest cookie (a token given for the PIN, dropped when the PIN changes) |
+| `/@<handle>/backline/client` | A browser: `GET` take a seat or fetch messages (409: its person took a seat elsewhere), `POST` messages to Backline | session, or the guest cookie (a token given for the band's PIN, dropped when the PIN changes) |
 
 ## Settings
 

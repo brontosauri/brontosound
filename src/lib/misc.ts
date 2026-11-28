@@ -23,6 +23,11 @@ export function bandAppUrl(handle: string, path = ''): string {
     return `/@${handle}/app${path}`;
 }
 
+/** Where a band's live session is joined, members and guests alike: `/@<handle>/backline…` */
+export function bandBacklineUrl(handle: string, path = ''): string {
+    return `/@${handle}/backline${path}`;
+}
+
 /** A band's API: `/@<handle>/api…` */
 export function bandApiUrl(handle: string, path: string): string {
     return `/@${handle}/api${path}`;

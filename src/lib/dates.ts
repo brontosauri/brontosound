@@ -12,3 +12,7 @@ export function formatDate(date: Date | string | null | undefined): string {
 export function formatDateTime(date: Date | string): string {
     return new Date(date).toLocaleString(localeOf(), { dateStyle: 'short', timeStyle: 'short' });
 }
+
+export function formatTime(date: Date | string): string {
+    return new Date(date).toLocaleTimeString(localeOf(), { timeStyle: 'short' });
+}

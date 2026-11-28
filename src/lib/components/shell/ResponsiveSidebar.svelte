@@ -5,6 +5,7 @@
 		name: string;
 		path: string;
 		icon: IconDefinition;
+		live?: boolean; // shows a dot: something is happening there now
 	}
 </script>
 
@@ -86,7 +87,7 @@
 		<SidebarWrapper divClass="overflow-y-auto py-4 px-3 rounded dark:bg-gray-800">
 			<slot />
 			<SidebarGroup>
-				{#each items as { name, path, icon }}
+				{#each items as { name, path, icon, live }}
 					<SidebarItem
 						label={name}
 						href={path}
@@ -96,6 +97,9 @@
 					>
                         <svelte:fragment slot="icon">
                             <span class="sidebarIcon"><Fa icon={icon} /></span>
+                        </svelte:fragment>
+                        <svelte:fragment slot="subtext">
+                            {#if live}<span class="ms-auto h-2 w-2 rounded-full bg-primary-700"><span class="sr-only">Live now</span></span>{/if}
                         </svelte:fragment>
                     </SidebarItem>
 				{/each}

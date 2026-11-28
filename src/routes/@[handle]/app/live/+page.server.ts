@@ -14,8 +14,8 @@ export const load = (async ({ locals }) => {
   ]);
 
   return {
-    pageTitle: "Live",
-    breadcrumb: [{title: "Live", href: bandAppUrl(band.handle, "/live")}],
+    pageTitle: "Gigs",
+    breadcrumb: [{title: "Gigs", href: bandAppUrl(band.handle, "/live")}],
     venueCount,
     pursuitCount,
   }

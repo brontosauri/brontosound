@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { faHeartPulse, faMusic, faTowerBroadcast } from "@fortawesome/free-solid-svg-icons";
+    import { faCalendarDays, faHeartPulse, faMusic } from "@fortawesome/free-solid-svg-icons";
     import Fa from "svelte-fa";
     import { Button } from "flowbite-svelte";
     import BandLogo from "$lib/components/BandLogo.svelte";
@@ -10,8 +10,8 @@
     const plural = (count: number, noun: string) => `${count} ${noun}${count == 1 ? '' : 's'}`;
     const features = [
         { icon: faMusic, title: "Songbook", text: "Charts, tracks and notes, in your own storage." },
-        { icon: faHeartPulse, title: "Live", text: "Venues, gigs, and the ones you're chasing." },
-        { icon: faTowerBroadcast, title: "Backline", text: "Brontosound's own DAW that plays your show." },
+        { icon: faCalendarDays, title: "Gigs", text: "Venues, gigs, and the ones you're chasing." },
+        { icon: faHeartPulse, title: "Backline", text: "Brontosound's own DAW that plays your show." },
     ];
 </script>
 
