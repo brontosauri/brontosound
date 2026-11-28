@@ -6,13 +6,14 @@
 
     let { data, children } = $props();
     let home = $derived(bandAppUrl(data.band.handle));
+    let section = (path: string) => bandAppUrl(data.band.handle, path);
     let items = $derived([
         { name: "Dashboard", path: home, icon: faGauge },
-        { name: "Songbook", path: `${home}/songbook`, icon: faMusic },
-        { name: "Gigs", path: `${home}/live`, icon: faCalendarDays },
-        { name: "Backline", path: `${home}/backline`, icon: faHeartPulse, live: data.backlineLive },
-        { name: "Members", path: `${home}/members`, icon: faUsers },
-        { name: "Settings", path: `${home}/settings`, icon: faGears },
+        { name: "Songbook", path: section("/songbook"), icon: faMusic },
+        { name: "Gigs", path: section("/live"), icon: faCalendarDays },
+        { name: "Backline", path: section("/backline"), icon: faHeartPulse, live: data.backlineLive },
+        { name: "Members", path: section("/members"), icon: faUsers },
+        { name: "Settings", path: section("/settings"), icon: faGears },
     ]);
 </script>
 

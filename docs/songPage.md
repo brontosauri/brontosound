@@ -63,6 +63,6 @@ Each instrument is normalised when it loads: its samples are scaled so the loude
 - `src/lib/chords/`: one parser per format into `ChordChart` (or `IRealSong`), transposition, `chartTimeline.ts` (bars for the player).
 - `src/lib/player/`: one engine per source, behind `PlaybackEngine`; `transport.svelte.ts` holds the practice controls, `snap.ts` the beats, bars and sections they snap to. MIDI notes go to `MidiInstruments`: `sampler.ts` (soundfonts) or `midiSynth.ts`.
 - `src/lib/server/soundfonts.ts`: the soundfonts on offer and the user's pick; `/api/soundfont` remembers it.
-- `src/lib/components/{songFolder,viewer,player}/`, and the page in `src/routes/@[handle]/app/songbook/[songId]/[songSlug]/`.
+- `src/lib/components/{songFolder,viewer,player}/`, and the page in `src/routes/@[handle]/(app)/songbook/[songId]/[songSlug]/`.
 - `/api/song/[songId]/folder`, `/file` and `/pins`: files are addressed relative to the song folder and can't leave it. `/file` also takes uploads (POST), saves (PUT) and deletions (DELETE); the request body is the file. adapter-node caps bodies at 512K unless `BODY_SIZE_LIMIT` is set (the Dockerfile sets 200M).
 - `PATCH /api/song/[songId]`: title and artist. The folder keeps its name.

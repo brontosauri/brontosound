@@ -28,7 +28,7 @@ describe('authorization guard', () => {
         expect(await visit('/@band/api/song/1/folder', '/@[handle]/api/song/[songId]/folder')).toBe(401);
         expect(await visit('/@band/%61pi/song/1/folder', '/@[handle]/api/song/[songId]/folder')).toBe(401);
         expect(await visit('/api/user', '/api/user')).toBe(401);
-        expect(await visit('/@band/%61pp/settings', '/@[handle]/app/settings')).toBe(303);
+        expect(await visit('/@band/%73ettings', '/@[handle]/(app)/settings')).toBe(303);
         expect(await visit('/me', '/me')).toBe(303);
     });
 
@@ -36,8 +36,9 @@ describe('authorization guard', () => {
         for (const route of ['/', '/signin', '/signout', '/backline/host', '/backline/link']) {
             expect(await visit(route, route)).toBe(200);
         }
-        expect(await visit('/@band/backline', '/@[handle]/backline')).toBe(200);
-        expect(await visit('/@band/backline/client', '/@[handle]/backline/client')).toBe(200);
+        expect(await visit('/@band/backline/live', '/@[handle]/backline/live')).toBe(200);
+        expect(await visit('/@band/backline/live/client', '/@[handle]/backline/live/client')).toBe(200);
+        expect(await visit('/@band/backline', '/@[handle]/(app)/backline')).toBe(303);
         expect(await visit('/nowhere', null)).toBe(200);
     });
 
@@ -46,7 +47,7 @@ describe('authorization guard', () => {
     });
 
     it("opens a band's pages to its members only, not to herd admins", async () => {
-        const settings = (handle: string, userId: number) => visit(`/@${handle}/app/settings`, '/@[handle]/app/settings', userId, { handle });
+        const settings = (handle: string, userId: number) => visit(`/@${handle}/settings`, '/@[handle]/(app)/settings', userId, { handle });
         expect(await settings('the-ammonites', 1)).toBe(200);
         expect(await settings('the-ammonites', 2)).toBe(404);
         expect(await settings('velvet-ferns', 1)).toBe(404);

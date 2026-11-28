@@ -50,10 +50,11 @@ describe('requireBandPermission', () => {
 
 describe('band routes', () => {
     it("are the band's pages and API, not its public profile", () => {
-        expect(isBandRoute('/@[handle]/app')).toBe(true);
-        expect(isBandRoute('/@[handle]/app/songbook/[songId]/[songSlug]')).toBe(true);
+        expect(isBandRoute('/@[handle]/(app)/dashboard')).toBe(true);
+        expect(isBandRoute('/@[handle]/(app)/songbook/[songId]/[songSlug]')).toBe(true);
         expect(isBandRoute('/@[handle]/api/song/[songId]/file')).toBe(true);
         expect(isBandRoute('/@[handle]')).toBe(false);
         expect(isBandRoute('/@[handle]/apps')).toBe(false);
+        expect(isBandRoute('/@[handle]/backline')).toBe(false);
     });
 });

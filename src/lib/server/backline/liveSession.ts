@@ -1,5 +1,5 @@
 // The bands' live sessions: for each band, the one Backline app that announced its Live page, and the browsers
-// watching it on /@<handle>/backline. Kept in memory. This server only decides who gets in and passes messages along:
+// watching it on /@<handle>/backline/live. Kept in memory. This server only decides who gets in and passes messages along:
 // it never reads them, and the page the browsers show is the one Backline sent (see docs/backline.md).
 
 import { error } from '@sveltejs/kit';

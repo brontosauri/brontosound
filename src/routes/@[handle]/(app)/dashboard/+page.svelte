@@ -5,19 +5,20 @@
     import { bandAppUrl } from '$lib/misc';
 
     let { data } = $props();
-    let home = $derived(bandAppUrl(data.band.handle));
+    let songbook = $derived(bandAppUrl(data.band.handle, "/songbook"));
+    let gigs = $derived(bandAppUrl(data.band.handle, "/live"));
 </script>
 
 <p class="mb-8 text-gray-700">Welcome back, <strong class="text-gray-900">{data.brontoSession?.user.name}</strong>!</p>
 
 <div class="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(360px,1fr))]">
-    <StatPanel title="Songbook" icon={faMusic} href="{home}/songbook" stats={[
+    <StatPanel title="Songbook" icon={faMusic} href={songbook} stats={[
         { label: "Songs", value: data.songbook.songCount },
         { label: "Tags", value: data.songbook.tagCount },
         { label: "Last added", value: formatDate(data.songbook.lastAdded) },
     ]}>
         {#if data.songbook.newSongCount > 0}
-            <a href="{home}/songbook" class="flex items-center justify-between gap-3 rounded-lg border border-primary-300 bg-primary-50 px-4 py-3 text-sm text-gray-900">
+            <a href={songbook} class="flex items-center justify-between gap-3 rounded-lg border border-primary-300 bg-primary-50 px-4 py-3 text-sm text-gray-900">
                 <span class="flex items-center gap-2.5">
                     <span class="h-2 w-2 rounded-full bg-primary-700"></span>
                     <span><strong>{data.songbook.newSongCount} new song{data.songbook.newSongCount == 1 ? '' : 's'}</strong> found in your storage</span>
@@ -27,7 +28,7 @@
         {/if}
     </StatPanel>
 
-    <StatPanel title="Gigs" icon={faCalendarDays} href="{home}/live" stats={[
+    <StatPanel title="Gigs" icon={faCalendarDays} href={gigs} stats={[
         { label: "Venues", value: data.live.venueCount },
         { label: "Gigs in pursuit", value: data.live.pursuitCount },
         { label: "Upcoming gigs", value: data.live.upcomingGigCount },

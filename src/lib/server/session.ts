@@ -12,7 +12,7 @@ export interface BrontoSession {
 
 // Routes open to visitors: every other route needs a signed-in user. A band's live session and Backline's routes
 // (`/backline/…`) check access themselves.
-const PUBLIC_ROUTES = ['/', '/rules', '/[document=legal]/[[date]]', '/@[handle]', '/@[handle]/backline', '/@[handle]/backline/client', '/signin', '/signout', '/join', '/join/[token]', '/set-password/[token]', '/forgot', '/confirm/[token]', '/welcome/[token]'];
+const PUBLIC_ROUTES = ['/', '/rules', '/[document=legal]/[[date]]', '/@[handle]', '/@[handle]/backline/live', '/@[handle]/backline/live/client', '/signin', '/signout', '/join', '/join/[token]', '/set-password/[token]', '/forgot', '/confirm/[token]', '/welcome/[token]'];
 
 /**
  * Whether visitors may reach a route, by its id: the route SvelteKit matched, not the URL, which may be
@@ -24,8 +24,8 @@ export function isPublicRoute(routeId: string | null): boolean {
 
 export const isApiRoute = (routeId: string | null) => !!routeId?.startsWith('/api/') || !!routeId?.startsWith('/@[handle]/api/');
 
-/** A band's pages and API, at `/@<handle>/app/…` and `/@<handle>/api/…`: for its members only */
-export const isBandRoute = (routeId: string | null) => !!routeId && /^\/@\[handle\]\/(app|api)(\/|$)/.test(routeId);
+/** A band's pages and API, in the `(app)` route group and at `/@<handle>/api/…`: for its members only */
+export const isBandRoute = (routeId: string | null) => !!routeId && /^\/@\[handle\]\/(\(app\)|api)(\/|$)/.test(routeId);
 
 export function isValidId(slug: string): boolean {
     return slugify(slug) == slug

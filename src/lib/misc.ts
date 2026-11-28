@@ -18,14 +18,14 @@ export function pathJoin(...pathComponents: string[]){
     return pathComponents.join(separator).replace(replace, separator);
  }
 
-/** A band's pages: `/@<handle>/app…` */
+/** A band's pages: `/@<handle>/<path>`; without a path its Dashboard, as `/@<handle>` is its public profile */
 export function bandAppUrl(handle: string, path = ''): string {
-    return `/@${handle}/app${path}`;
+    return `/@${handle}${path || '/dashboard'}`;
 }
 
-/** Where a band's live session is joined, members and guests alike: `/@<handle>/backline…` */
+/** Where a band's live session is joined, members and guests alike: `/@<handle>/backline/live…` */
 export function bandBacklineUrl(handle: string, path = ''): string {
-    return `/@${handle}/backline${path}`;
+    return `/@${handle}/backline/live${path}`;
 }
 
 /** A band's API: `/@<handle>/api…` */

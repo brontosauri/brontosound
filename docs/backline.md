@@ -1,8 +1,8 @@
 # Backline
 
-Brontosound Backline is the band's companion app for playing live. Brontosound integrates with it; the code is in `src/lib/server/backline/`, `src/routes/backline/` (Backline's side), `src/routes/@[handle]/backline/` (the browsers') and the band's Backline section, `src/routes/@[handle]/app/backline/`.
+Brontosound Backline is the band's companion app for playing live. Brontosound integrates with it; the code is in `src/lib/server/backline/`, `src/routes/backline/` (Backline's side), `src/routes/@[handle]/backline/live/` (the browsers') and the band's Backline section, `src/routes/@[handle]/(app)/backline/`.
 
-`/@<handle>/backline` shows the Live page of the band's [Backline](https://github.com/brontosauri/brontosound-backline), the app that plays the show, on any phone or tablet: who is there sees the song as it plays and can drive it (play, cue a song, jump to a scene). Members find it in the band's Backline section, which shows who linked the live Backline, how many joined, who gets in and since when, and polls every 5 s; Join opens it in a new tab.
+`/@<handle>/backline/live` shows the Live page of the band's [Backline](https://github.com/brontosauri/brontosound-backline), the app that plays the show, on any phone or tablet: who is there sees the song as it plays and can drive it (play, cue a song, jump to a scene). Members find it in the band's Backline section, which shows who linked the live Backline, how many joined, who gets in and since when, and polls every 5 s; Join opens it in a new tab.
 
 Brontosound does three things, and nothing else:
 
@@ -23,7 +23,7 @@ Both sides talk in plain HTTP requests ([mailbox.ts](../src/lib/server/backline/
 | Route | For | Signs in with |
 |---|---|---|
 | `/backline/host` | Backline: `PUT` announce, `GET` messages from browsers, `POST` messages to them | `Authorization: Bearer <token>`, which also says the band |
-| `/@<handle>/backline/client` | A browser: `GET` take a seat or fetch messages (409: its person took a seat elsewhere), `POST` messages to Backline | session, or the guest cookie (a token given for the band's PIN, dropped when the PIN changes) |
+| `/@<handle>/backline/live/client` | A browser: `GET` take a seat or fetch messages (409: its person took a seat elsewhere), `POST` messages to Backline | session, or the guest cookie (a token given for the band's PIN, dropped when the PIN changes) |
 
 ## Settings
 
