@@ -4,6 +4,7 @@ import { SvelteKitAuth } from "@auth/sveltekit";
 import { authenticateWithPassword, findActiveUser, findOrLinkUser, findUserByAccount, normalizeEmail } from "$lib/server/users";
 import { joinWithGoogle } from "$lib/server/registration";
 import { instanceConfig } from "$lib/server/instanceConfig";
+import { googleClient } from "$lib/server/herdSettings";
 
 declare module "@auth/core/jwt" {
     interface JWT {
@@ -20,11 +21,11 @@ declare module "@auth/core/types" {
     }
 }
 
-// Configured per request, as config/config.json only exists once set up
+// Configured per request, as config/config.json only exists once set up, and herd admins turn Google on and off
 export const { handle, signIn, signOut } = SvelteKitAuth(async () => ({
     secret: instanceConfig().authSecret,
     providers: [
-        Google({ clientId: instanceConfig().googleClientId, clientSecret: instanceConfig().googleClientSecret }),
+        ...(googleClient() ? [Google(googleClient()!)] : []),
         Credentials({
             credentials: { email: {}, password: {}, code: {} }, // code: two-step verification, when the user has it
             async authorize({ email, password, code }) {

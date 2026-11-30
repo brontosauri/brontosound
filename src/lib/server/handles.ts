@@ -5,12 +5,12 @@ import { User } from '$lib/dbEntities/user';
 
 // Users and bands share one namespace of handles: `/@lucia`, `/@the-ammonites` (later `@lucia@<herd>`)
 
-const HANDLE = /^[a-z0-9][a-z0-9-]{0,28}[a-z0-9]$/;
+const HANDLE = /^[a-z0-9][a-z0-9._-]{0,28}[a-z0-9]$/;
 
-/** A handle to claim: 2 to 30 lowercase letters, digits and hyphens, not starting or ending with one */
+/** A handle to claim: 2 to 30 lowercase letters, digits, dots, hyphens and underscores, starting and ending with a letter or digit */
 export function validHandle(value: unknown): string {
     const handle = typeof value == 'string' ? value.trim().toLowerCase().replace(/^@/, '') : '';
-    if (!HANDLE.test(handle)) error(400, 'A handle has 2 to 30 letters, digits or hyphens, and starts and ends with a letter or digit');
+    if (!HANDLE.test(handle)) error(400, 'A handle has 2 to 30 letters, digits, dots, hyphens or underscores, and starts and ends with a letter or digit');
     return handle;
 }
 

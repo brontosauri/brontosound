@@ -1,5 +1,5 @@
 import { fail, isHttpError, redirect } from '@sveltejs/kit';
-import { herdSettings } from '$lib/server/herdSettings';
+import { googleClient, herdSettings } from '$lib/server/herdSettings';
 import { joiningBand } from '$lib/server/inviteLinks';
 import { mayJoin, register, rememberInvite } from '$lib/server/registration';
 import { sendEmailConfirmation } from '$lib/server/emailLinks';
@@ -11,7 +11,7 @@ export const load = (async ({ url, cookies, locals }) => {
     if (locals.brontoSession) redirect(303, '/home');
     const token = url.searchParams.get('invite');
     const link = await rememberInvite(cookies, token);
-    const { registrations, contactEmail, googleSignUp } = herdSettings();
+    const { registrations, contactEmail } = herdSettings();
     return {
         pageTitle: `Join ${herdSettings().herdName}`,
         mayJoin: await mayJoin(token),
@@ -19,7 +19,7 @@ export const load = (async ({ url, cookies, locals }) => {
         joining: link && joiningBand(link),
         terms: termsCheckboxes(),
         contactEmail,
-        googleSignUp,
+        googleSignIn: !!googleClient(),
     };
 }) satisfies PageServerLoad;
 

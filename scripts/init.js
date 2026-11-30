@@ -21,7 +21,7 @@ async function createConfig() {
 		authSecret: randomBytes(32).toString('base64'),
 	};
 	await writeFile(configPath, JSON.stringify(config, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
-	console.error(`\nCreated ${configPath}. For Google sign-in, set googleClientId and googleClientSecret there.`);
+	console.error(`\nCreated ${configPath}.`);
 }
 
 async function createDataFolder() {

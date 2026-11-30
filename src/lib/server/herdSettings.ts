@@ -6,6 +6,7 @@ import { HerdSettings } from '$lib/dbEntities/herd';
 import { HerdRole, User } from '$lib/dbEntities/user';
 import { DEFAULT_ADMIN_USERNAME } from '$lib/server/config';
 import { isFolderName } from '$lib/server/storage';
+import { instanceConfig } from '$lib/server/instanceConfig';
 import type { Soundfont } from '$lib/soundfonts';
 import type { Limits } from '$lib/quotas';
 import { MAPS_PROVIDERS, type MapsConfig, type MapsProviderId } from '$lib/maps/providers';
@@ -17,13 +18,22 @@ export enum Registrations {
     CLOSED = 'closed', // only admins add people
 }
 
+/** What happens to a new password found in data breaches (Have I Been Pwned; docs/authentication.md) */
+export enum BreachedPasswords {
+    OFF = 'off',       // not checked
+    WARN = 'warn',     // a warning under the field
+    REFUSE = 'refuse', // the warning, and it can't be saved
+}
+
 export interface HerdSettingsData {
     herdName: string;
     tagline: string;
     contactEmail: string;
     rules: string[]; // paragraphs, shown at sign-up and on /rules
     registrations: Registrations;
-    googleSignUp: boolean; // a first Google sign-in creates the account, within `registrations`
+    googleSignIn: boolean; // people sign in, and join as `registrations` allow, with Google, through the herd's OAuth client
+    googleClientId: string;
+    googleClientSecret?: string;
     confirmEmails: boolean; // new accounts confirm their email before signing in (needs outgoing email)
     smtpHost: string; // outgoing email (mail.ts)
     smtpPort: number;
@@ -33,7 +43,9 @@ export interface HerdSettingsData {
     locale: string; // the default language and date format
     adminPasswordSignIn: boolean; // false: the built-in admin can't sign in (once other admins exist)
     adminsNeedTwoStep: boolean; // herd admins open the admin pages only with two-step verification on
-    breachedPasswordCheck: boolean; // refuse new passwords found in data breaches (Have I Been Pwned; docs/authentication.md)
+    breachedPasswordCheck: BreachedPasswords;
+    signUpsPerAddress: number; // accounts created from one address per hour; 0: no limit
+    failedSignInsPerAddress: number; // failed sign-ins that block an address for 15 minutes; 0: never
     herdStorageFolder: string; // in data/files: a band on herd storage gets `<folder>/<handle>`
     webdavAllowed: boolean; // bands may keep their songs on their own WebDAV server
     webdavLocalServers: boolean; // ...also on the herd's own network (a NAS next to the server, say)
@@ -60,7 +72,8 @@ export const defaultHerdSettings: HerdSettingsData = {
     contactEmail: "",
     rules: [],
     registrations: Registrations.CLOSED,
-    googleSignUp: true,
+    googleSignIn: false,
+    googleClientId: "",
     confirmEmails: false,
     smtpHost: "",
     smtpPort: 587,
@@ -69,7 +82,9 @@ export const defaultHerdSettings: HerdSettingsData = {
     locale: "it-IT",
     adminPasswordSignIn: true,
     adminsNeedTwoStep: false,
-    breachedPasswordCheck: true,
+    breachedPasswordCheck: BreachedPasswords.OFF,
+    signUpsPerAddress: 10,
+    failedSignInsPerAddress: 0,
     herdStorageFolder: "bands",
     webdavAllowed: true,
     webdavLocalServers: false,
@@ -94,6 +109,16 @@ export async function loadHerdSettings(): Promise<void> {
     const row = await rows.findOneBy({ id: SETTINGS_ID }) ?? await rows.save({ id: SETTINGS_ID, settings: {} });
     cachedSettings = { ...defaultHerdSettings, ...row.settings };
     cachedSettings.quotas = { ...defaultHerdSettings.quotas, ...cachedSettings.quotas }; // with quotas added since
+    if (typeof cachedSettings.breachedPasswordCheck === 'boolean') cachedSettings.breachedPasswordCheck = BreachedPasswords.OFF; // a toggle until 0.3
+    await adoptGoogleClient();
+}
+
+/** Google's OAuth client, in config/config.json until 0.3: moved here, with Google sign-in on */
+async function adoptGoogleClient(): Promise<void> {
+    const { googleClientId, googleClientSecret } = instanceConfig();
+    if (!googleClientId || !googleClientSecret || herdSettings().googleClientId) return;
+    await saveHerdSettings({ googleSignIn: true, googleClientId, googleClientSecret });
+    console.warn('Google sign-in moved from config/config.json to Herd settings: remove googleClientId and googleClientSecret from config.json');
 }
 
 export function herdSettings(): HerdSettingsData {
@@ -119,6 +144,7 @@ async function checkHerdSettings(settings: HerdSettingsData): Promise<void> {
     if (!Intl.DateTimeFormat.supportedLocalesOf(settings.locale).length) error(400, `Unknown language: ${settings.locale}`);
     if (!settings.herdStorageFolder.split('/').every(isFolderName)) error(400, 'The herd storage folder is a path of folder names inside data/files, like "bands"');
     if (settings.confirmEmails && !(settings.smtpHost && settings.smtpFrom)) error(400, 'New accounts can confirm their email once outgoing email is set up');
+    if (settings.googleSignIn && !(settings.googleClientId && settings.googleClientSecret)) error(400, 'Google sign-in needs the client ID and secret');
     if (settings.webdavConcurrentConnections < 1) error(400, 'WebDAV needs at least 1 connection per band');
     for (const url of [settings.osmTileServer, settings.ytInvidiousServer, settings.osmNominatimServer]) {
         if (url && !isWebAddress(url)) error(400, `Not a web address: ${url}`);
@@ -131,6 +157,12 @@ async function checkHerdSettings(settings: HerdSettingsData): Promise<void> {
 }
 
 const isWebAddress = (url: string) => /^https?:\/\/[^/]/i.test(url) && URL.canParse(url);
+
+/** Google's OAuth client, when the herd has Google sign-in on */
+export function googleClient(): { clientId: string, clientSecret: string } | null {
+    const { googleSignIn, googleClientId, googleClientSecret } = herdSettings();
+    return googleSignIn && googleClientId && googleClientSecret ? { clientId: googleClientId, clientSecret: googleClientSecret } : null;
+}
 
 /** What the browser may know of the herd's settings */
 export function safeHerdSettings() {

@@ -2,10 +2,11 @@ import { error } from '@sveltejs/kit';
 import type { SettingEntry } from '$lib/components/settings/settingEntries';
 import { oneOf, text } from './input';
 
-/** The values a settings form sent for `entries`, by key. A secret left blank keeps its value: it isn't among them */
+/** The values a settings form sent for `entries`, by key. A secret left blank, or a field whose `enabledBy` toggle is off, keeps its value: it isn't among them */
 export function settingsFromForm(entries: SettingEntry[], form: FormData): Record<string, unknown> {
     const values: Record<string, unknown> = {};
     for (const entry of entries) {
+        if (entry.enabledBy && !form.has(entry.enabledBy)) continue;
         const value = form.get(entry.key) ?? '';
         if (entry.kind == 'toggle') {
             values[entry.key] = form.has(entry.key); // a checkbox is sent only when checked

@@ -32,6 +32,15 @@ describe('settings forms', () => {
         expect(settingsFromForm(entries, formOf({ ...valid, token: 'new' })).token).toBe('new');
     });
 
+    it('keep the values of fields whose toggle is off', () => {
+        const client: SettingEntry[] = [
+            { kind: 'toggle', label: 'Google', key: 'google', value: false },
+            { kind: 'text', label: 'Client ID', key: 'clientId', value: 'saved', enabledBy: 'google' },
+        ];
+        expect(settingsFromForm(client, formOf({}))).toEqual({ google: false });
+        expect(settingsFromForm(client, formOf({ google: 'on', clientId: 'new' }))).toEqual({ google: true, clientId: 'new' });
+    });
+
     it('refuse values out of their kind', () => {
         for (const fields of [{ connections: '-1' }, { connections: '2.5' }, { connections: '' }, { provider: 'google' }]) {
             try {

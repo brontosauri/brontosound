@@ -21,11 +21,12 @@ describe('login throttle', () => {
         expect(loginWait('bob', 0)).toBe(0);
     });
 
-    it('blocks an address after 50 failures, whichever logins it tries', () => {
+    it('blocks an address after its limit of failures, whichever logins it tries; never with no limit', () => {
         for (let i = 0; i < 49; i++) recordFailure(`user${i}`, '10.0.2.2', 0);
-        expect(addressBlocked('10.0.2.2', 0)).toBe(false);
+        expect(addressBlocked('10.0.2.2', 50, 0)).toBe(false);
         recordFailure('user49', '10.0.2.2', 0);
-        expect(addressBlocked('10.0.2.2', 0)).toBe(true);
-        expect(addressBlocked('10.0.2.3', 0)).toBe(false);
+        expect(addressBlocked('10.0.2.2', 50, 0)).toBe(true);
+        expect(addressBlocked('10.0.2.2', 0, 0)).toBe(false);
+        expect(addressBlocked('10.0.2.3', 50, 0)).toBe(false);
     });
 });

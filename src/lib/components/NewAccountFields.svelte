@@ -5,6 +5,7 @@
     import TermsCheckboxes from "./TermsCheckboxes.svelte";
     import slugify from "slugify";
     import { MIN_PASSWORD_LENGTH } from "$lib/passwordPolicy";
+    import NewPasswordInput from "./NewPasswordInput.svelte";
 
     let { terms }: { terms: { minimumAge: number, consent: string } } = $props();
     let name = $state('');
@@ -24,7 +25,7 @@
     <p class="mt-1 text-[13px] font-normal text-gray-500">You sign in with it, and it's your public address, at /@{handle || 'handle'}. People and bands share these names, and a handle can't change later.</p>
 </Label>
 <Label>Password
-    <Input name="password" type="password" class="mt-2" minlength={MIN_PASSWORD_LENGTH} autocomplete="new-password" required />
-    <p class="mt-1 text-[13px] font-normal text-gray-500">At least {MIN_PASSWORD_LENGTH} characters. Passwords found in data breaches are refused.</p>
+    <NewPasswordInput name="password" />
+    <p class="mt-1 text-[13px] font-normal text-gray-500">At least {MIN_PASSWORD_LENGTH} characters.</p>
 </Label>
 <TermsCheckboxes {terms} />

@@ -3,7 +3,7 @@
     import { enhance } from "$app/forms";
     import { Button, Input, Label, Table, TableBody, TableBodyCell, TableBodyRow } from "flowbite-svelte";
     import SaveForm from "$lib/components/settings/SaveForm.svelte";
-    import SettingField from "$lib/components/settings/SettingField.svelte";
+    import SettingFields from "$lib/components/settings/SettingFields.svelte";
     import SettingsCard from "$lib/components/settings/SettingsCard.svelte";
     import SmtpTest from "./SmtpTest.svelte";
 
@@ -20,9 +20,7 @@
             {/if}
             <SaveForm action="?/save">
                 <input type="hidden" name="section" value={section.id} />
-                {#each section.entries as entry}
-                    <SettingField {entry} editable />
-                {/each}
+                <SettingFields entries={section.entries} />
                 {#if section.id == 'email'}
                     <SmtpTest to={data.testEmailTo} {form} />
                 {/if}

@@ -1,11 +1,10 @@
 // Failed password checks, counted per login (from any address) and per address (for any login), in memory.
 // Per login: after FREE_FAILURES, each try waits 1 s, 2 s, 4 s… up to a minute since the last failure: guessing slows
 // to a crawl, while the owner is held up a minute at most (no lockout). Per address: password spraying stops at
-// MAX_ADDRESS_FAILURES. Both forget after FORGET_MS without failures.
+// the herd's `failedSignInsPerAddress`, if set. Both forget after FORGET_MS without failures.
 
 const FREE_FAILURES = 5;
 const MAX_DELAY_MS = 60_000;
-const MAX_ADDRESS_FAILURES = 50;
 const FORGET_MS = 15 * 60_000;
 
 const failures = new Map<string, { count: number, last: number }>();
@@ -23,8 +22,9 @@ export function loginWait(login: string, now = Date.now()): number {
     return Math.max(0, failures.get(`login|${login}`)!.last + delay - now);
 }
 
-export function addressBlocked(address: string, now = Date.now()): boolean {
-    return failuresOf(`address|${address}`, now) >= MAX_ADDRESS_FAILURES;
+/** Whether `address` failed `limit` times (0: never blocked) */
+export function addressBlocked(address: string, limit: number, now = Date.now()): boolean {
+    return limit > 0 && failuresOf(`address|${address}`, now) >= limit;
 }
 
 export function recordFailure(login: string, address: string, now = Date.now()): void {

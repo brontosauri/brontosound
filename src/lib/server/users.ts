@@ -4,7 +4,7 @@ import { getRequestEvent } from '$app/server';
 import { IsNull, Not, QueryFailedError } from 'typeorm';
 import TypeOrm from '$lib/db';
 import { HerdRole, User, UserAccount } from '$lib/dbEntities/user';
-import { herdSettings } from '$lib/server/herdSettings';
+import { BreachedPasswords, herdSettings } from '$lib/server/herdSettings';
 import { instanceConfig } from '$lib/server/instanceConfig';
 import { hashPassword, isPasswordHash, MAX_PASSWORD_LENGTH, PasswordCheckBusy, passwordProblem, verifyPassword } from '$lib/server/password';
 import { DEFAULT_ADMIN_USERNAME, configPath } from '$lib/server/config';
@@ -125,7 +125,7 @@ export async function authenticateWithPassword(login: string, password: string, 
     login = normalizeEmail(login);
     const address = clientAddress();
     const attemptKey = `${address}|${login}`;
-    if (countLoginAttempt(attemptKey) > MAX_LOGIN_ATTEMPTS || addressBlocked(address)) {
+    if (countLoginAttempt(attemptKey) > MAX_LOGIN_ATTEMPTS || addressBlocked(address, herdSettings().failedSignInsPerAddress)) {
         throw new TooManyLoginAttempts();
     }
     if (loginWait(login) > 0) {
@@ -235,13 +235,21 @@ export async function ensureDefaultAdmin(): Promise<void> {
     await users.save(admin);
 }
 
-/** What's wrong with a new password, or null: its length, or being found in data breaches (`breachedPasswordCheck`) */
+/** What's wrong with a new password, or null: its length, or being found in data breaches when the herd refuses those */
 export async function newPasswordProblem(password: string): Promise<string | null> {
     const problem = passwordProblem(password);
-    if (problem || !herdSettings().breachedPasswordCheck) return problem;
+    if (problem || herdSettings().breachedPasswordCheck != BreachedPasswords.REFUSE) return problem;
+    return breachWarning(password);
+}
+
+/** A warning for a new password found in data breaches, unless the herd doesn't check them */
+export async function breachWarning(password: string): Promise<string | null> {
+    const mode = herdSettings().breachedPasswordCheck;
+    if (mode == BreachedPasswords.OFF) return null;
     const count = await breachCount(password);
     if (count === null) console.warn("Couldn't check a new password against known breaches: allowed");
-    return count ? 'This password has appeared in data breaches. Choose another one.' : null;
+    if (!count) return null;
+    return mode == BreachedPasswords.REFUSE ? 'This password appears in data breaches. Choose another one.' : 'This password appears in data breaches: easy to guess.';
 }
 
 export async function getProfile(id: number) {

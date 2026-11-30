@@ -2,6 +2,7 @@
     import { verbatim } from '$lib/verbatim';
     import { enhance } from "$app/forms";
     import { Button, Checkbox, Input, Label, Radio, Textarea } from "flowbite-svelte";
+    import PasswordInput from "$lib/components/PasswordInput.svelte";
     import { BandStorage } from "$lib/dbEntities/band";
     import { Visibility } from "$lib/dbEntities/user";
     import { can } from "$lib/permissions";
@@ -85,7 +86,7 @@
                     <Label>Songs folder<Input name="webdavSongsFolder" class="mt-2" {...verbatim} value={data.settings.webdavSongsFolder} disabled={!owner} required /></Label>
                     {#if owner}
                         <Label>Username<Input name="webdavUsername" class="mt-2" autocomplete="off" {...verbatim} value={data.settings.webdavUsername} /></Label>
-                        <Label>Password<Input name="webdavPassword" type="password" class="mt-2" autocomplete="new-password" {...verbatim} placeholder="Saved: type to replace it" />
+                        <Label>Password<PasswordInput name="webdavPassword" class="mt-2" autocomplete="new-password" {...verbatim} placeholder="Saved: type to replace it" />
                             <p class="mt-1 text-[13px] font-normal text-gray-500">Use an app password limited to the songs folder.</p>
                         </Label>
                     {/if}

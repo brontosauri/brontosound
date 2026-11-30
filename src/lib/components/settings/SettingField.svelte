@@ -1,11 +1,12 @@
 <script lang="ts">
     import { Input, Label, Select, Textarea, Toggle } from 'flowbite-svelte';
+    import PasswordInput from '$lib/components/PasswordInput.svelte';
     import { verbatim } from '$lib/verbatim';
     import type { SettingEntry } from './settingEntries';
 
-    /** A setting: a field named by its key, or read-only */
-    let { entry, editable = false }: { entry: SettingEntry, editable?: boolean } = $props();
-    const disabled = $derived(!editable);
+    /** A setting: a field named by its key, or read-only; `onToggle`: a toggle's changes */
+    let { entry, editable = false, disabled: off = false, onToggle }: { entry: SettingEntry, editable?: boolean, disabled?: boolean, onToggle?: (on: boolean) => void } = $props();
+    const disabled = $derived(!editable || off);
 </script>
 
 {#snippet hint()}
@@ -14,7 +15,7 @@
 
 {#if entry.kind === 'toggle'}
     <div>
-        <Toggle name={entry.key} checked={entry.value} {disabled}>{entry.label}</Toggle>
+        <Toggle name={entry.key} checked={entry.value} {disabled} onchange={(e: Event) => onToggle?.((e.currentTarget as HTMLInputElement).checked)}>{entry.label}</Toggle>
         {@render hint()}
     </div>
 {:else}
@@ -23,7 +24,7 @@
         {#if entry.kind === 'choice'}
             <Select class="mt-1" name={entry.key} items={entry.options} value={entry.value} placeholder="" {disabled} />
         {:else if entry.kind === 'secret'}
-            <Input class="mt-1" name={entry.key} type="password" autocomplete="new-password" {...verbatim} {disabled}
+            <PasswordInput class="mt-1" name={entry.key} autocomplete="new-password" {...verbatim} {disabled}
                 placeholder={entry.isSet ? 'Set: type to replace it' : 'Not set'} />
         {:else if entry.kind === 'lines'}
             <Textarea class="mt-1" name={entry.key} rows={3} value={entry.value.join('\n')} {...(entry.format ? verbatim : {})} {disabled} />

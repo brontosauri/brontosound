@@ -12,7 +12,7 @@ export interface BrontoSession {
 
 // Routes open to visitors: every other route needs a signed-in user. A band's live session and Backline's routes
 // (`/backline/…`) check access themselves.
-const PUBLIC_ROUTES = ['/', '/rules', '/[document=legal]/[[date]]', '/@[handle]', '/@[handle]/backline/live', '/@[handle]/backline/live/client', '/signin', '/signout', '/join', '/join/[token]', '/set-password/[token]', '/forgot', '/confirm/[token]', '/welcome/[token]'];
+const PUBLIC_ROUTES = ['/', '/rules', '/[document=legal]/[[date]]', '/@[handle]', '/@[handle]/backline/live', '/@[handle]/backline/live/client', '/signin', '/signout', '/join', '/join/[token]', '/set-password/[token]', '/forgot', '/confirm/[token]', '/welcome/[token]', '/api/password-check'];
 
 /**
  * Whether visitors may reach a route, by its id: the route SvelteKit matched, not the URL, which may be

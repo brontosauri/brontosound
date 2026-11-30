@@ -1,9 +1,11 @@
 <script lang="ts">
-    import { Button, Input, Label } from "flowbite-svelte";
+    import { Button, Label } from "flowbite-svelte";
     import SignOut from "../signin/SignOut.svelte";
     import BacklineLinks from "./BacklineLinks.svelte";
     import TwoStepSettings from "./TwoStepSettings.svelte";
     import { MIN_PASSWORD_LENGTH } from "$lib/passwordPolicy";
+    import PasswordInput from "$lib/components/PasswordInput.svelte";
+    import NewPasswordInput from "$lib/components/NewPasswordInput.svelte";
     import ProfileDetails from "./ProfileDetails.svelte";
     import DeleteAccount from "./DeleteAccount.svelte";
     import SaveForm from "$lib/components/settings/SaveForm.svelte";
@@ -21,11 +23,11 @@
         {:else}
             <SaveForm action="?/changePassword" label={data.profile.hasPassword ? 'Change password' : 'Set password'}>
                 {#if data.profile.hasPassword}
-                    <Label>Current password<Input name="currentPassword" type="password" class="mt-2" autocomplete="current-password" required /></Label>
+                    <Label>Current password<PasswordInput name="currentPassword" class="mt-2" autocomplete="current-password" required /></Label>
                 {/if}
                 <div class="grid gap-4 md:grid-cols-2">
-                    <Label>New password<Input name="newPassword" type="password" class="mt-2" autocomplete="new-password" minlength={MIN_PASSWORD_LENGTH} required /></Label>
-                    <Label>Repeat new password<Input name="confirmPassword" type="password" class="mt-2" autocomplete="new-password" minlength={MIN_PASSWORD_LENGTH} required /></Label>
+                    <Label>New password<NewPasswordInput name="newPassword" /></Label>
+                    <Label>Repeat new password<PasswordInput name="confirmPassword" class="mt-2" autocomplete="new-password" minlength={MIN_PASSWORD_LENGTH} required /></Label>
                 </div>
                 <p class="text-[13px] text-gray-500">You will be signed out on all devices.</p>
             </SaveForm>

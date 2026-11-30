@@ -9,8 +9,9 @@ import { findHerdInvite, useHerdInvite } from './herdInvites';
 import { findLink } from './inviteLinks';
 import { hashPassword } from './password';
 import { newToken } from './tokens';
+import { checkSignUpRoom, recordSignUp } from './signUpLimit';
 import type { TermsAcceptance } from './legal/acceptance';
-import { countLoginAttempt, findUserByLogin, isUniqueViolation, MAX_LOGIN_ATTEMPTS, newPasswordProblem, normalizeEmail } from './users';
+import { findUserByLogin, isUniqueViolation, newPasswordProblem, normalizeEmail } from './users';
 
 // Joining the herd (/join), as its registrations allow: open, with a band's invite link, or not at all; or with
 // a herd admin's invite (/welcome/<token>), whatever they allow
@@ -38,16 +39,19 @@ export async function mayJoin(inviteToken: string | null | undefined): Promise<b
 
 type AccountInput = { name: unknown, handle: unknown, password: unknown } & TermsAcceptance;
 
-/** A new user with a password, refused when they may not join. Throttled per address */
+/** A new user with a password, refused when they may not join, or their address created enough accounts this hour */
 export async function register(input: AccountInput & { email: unknown }, inviteToken: string | null): Promise<User> {
-    throttleSignUps();
+    const address = getRequestEvent().getClientAddress();
+    checkSignUpRoom(address);
     if (!await mayJoin(inviteToken)) error(403, "This herd isn't open to new people right now");
     const email = normalizeEmail(String(input.email ?? ''));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error(400, 'Invalid email address');
     const account = await accountFields(input);
     return claimHandle(account.handle, async () => {
         if (await findUserByLogin(email)) error(409, 'There is already an account with this email: sign in instead');
-        return saveNewUser({ ...account, email, username: email, unconfirmedEmail: herdSettings().confirmEmails });
+        const user = await saveNewUser({ ...account, email, username: email, unconfirmedEmail: herdSettings().confirmEmails });
+        recordSignUp(address);
+        return user;
     });
 }
 
@@ -56,7 +60,6 @@ export async function register(input: AccountInput & { email: unknown }, inviteT
  * invite has none: they sign in with their handle
  */
 export async function acceptHerdInvite(token: string, input: AccountInput): Promise<User> {
-    throttleSignUps();
     const invite = await findHerdInvite(token);
     if (!invite) error(404, 'This invitation has expired, or was used already');
     const account = await accountFields(input);
@@ -65,10 +68,6 @@ export async function acceptHerdInvite(token: string, input: AccountInput): Prom
         await useHerdInvite(invite.id);
         return saveNewUser({ ...account, email: invite.email, username: invite.email ?? `no-email:${newToken()}`, herdRole: invite.herdRole });
     });
-}
-
-function throttleSignUps(): void {
-    if (countLoginAttempt(`join|${getRequestEvent().getClientAddress()}`) > MAX_LOGIN_ATTEMPTS) error(429, 'Too many sign-ups from here. Try again in 15 minutes');
 }
 
 /** What everyone picks for a new account, checked: display name, handle and password (hashed); and their acceptance */
@@ -94,11 +93,11 @@ async function saveNewUser(fields: Partial<User>): Promise<User> {
 
 /**
  * At a first Google sign-in with no account for its verified email: creates one, without a handle (they pick it),
- * if the herd lets people join with Google now. Returns whether it did. They accept the Terms next (/accept)
+ * if the herd lets people join now. Returns whether it did. They accept the Terms next (/accept)
  */
 export async function joinWithGoogle(email: string, name: string, providerAccountId: string): Promise<boolean> {
     const event = getRequestEvent();
-    if (!herdSettings().googleSignUp || await findUserByLogin(email) || !await mayJoin(event.cookies.get(INVITE_COOKIE))) {
+    if (await findUserByLogin(email) || !await mayJoin(event.cookies.get(INVITE_COOKIE))) {
         return false;
     }
     const user = await saveNewUser({ email, username: email, name: name.slice(0, 100) || email, mustAcceptTerms: true });

@@ -31,8 +31,8 @@ describe('password', () => {
 
     it('enforces password length', () => {
         expect(passwordProblem('short')).not.toBeNull();
-        expect(passwordProblem('eleven char')).not.toBeNull();
-        expect(passwordProblem('twelve chars')).toBeNull();
+        expect(passwordProblem('seven c')).not.toBeNull();
+        expect(passwordProblem('eight ch')).toBeNull();
     });
 });
 

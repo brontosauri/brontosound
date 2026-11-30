@@ -1,6 +1,7 @@
 <script>
   import { verbatim } from '$lib/verbatim';
   import { Card, Avatar, Button, Alert, Input, Label } from 'flowbite-svelte';
+  import PasswordInput from '$lib/components/PasswordInput.svelte';
   import { page } from "$app/state"
   import SignIn from './SignIn.svelte';
   import SignOut from './SignOut.svelte';
@@ -77,7 +78,7 @@
           </div>
           <div>
             <Label for="signInPassword" class="mb-2">Password</Label>
-            <Input id="signInPassword" name="password" type="password" autocomplete="current-password" required />
+            <PasswordInput id="signInPassword" name="password" autocomplete="current-password" required />
           </div>
           {#if asksCode}
             <div>
@@ -88,8 +89,10 @@
         </svelte:fragment>
         <span slot="submitButton">{page.data.joining ? `Sign in and join ${page.data.joining.name}` : 'Sign in'}</span>
       </SignIn>
-      <p class="my-4 text-center text-sm text-gray-500">or</p>
-      <SignIn provider="google" options={{ redirectTo }} className="flex flex-col"><span slot="submitButton">Sign in with Google</span></SignIn>
+      {#if page.data.googleSignIn}
+        <p class="my-4 text-center text-sm text-gray-500">or</p>
+        <SignIn provider="google" options={{ redirectTo }} className="flex flex-col"><span slot="submitButton">Sign in with Google</span></SignIn>
+      {/if}
       {#if page.data.emailReady}
         <p class="mt-4 text-center text-sm"><a href="/forgot" class="font-medium text-primary-800">Forgot your password?</a></p>
       {/if}
