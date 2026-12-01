@@ -24,9 +24,10 @@ export function audioContext(): AudioContext {
     return context;
 }
 
-/** Browsers keep audio suspended until the user acts: engines call this when the user plays */
+/** Browsers keep audio suspended until the user acts: call this when the user plays */
 export function resumeAudio() {
-    if (context?.state == 'suspended') context.resume();
+    const audio = audioContext();
+    if (audio.state == 'suspended') audio.resume();
 }
 
 export async function fetchArrayBuffer(url: string): Promise<ArrayBuffer> {

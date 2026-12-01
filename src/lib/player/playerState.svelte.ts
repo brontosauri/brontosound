@@ -1,5 +1,6 @@
 import { secondsPerBar } from '$lib/chords/chartTimeline';
 import type { TimelineView } from '$lib/components/player/Timeline.svelte';
+import { resumeAudio } from './engine';
 import { loadEngine, type LoadedEngine, type PlayerSource } from './loadEngine';
 import { chartGrid, defaultSnapUnit, Snap, snapUnits, type SnapGrid, type SnapUnit } from './snap';
 import { Transport } from './transport.svelte';
@@ -12,6 +13,7 @@ export class PlayerState {
     readonly transport = new Transport(time => this.snap.boundary(time));
     loaded = $state.raw<LoadedEngine | null>(null);
     loadError = $state<string | null>(null);
+    playOnLoad = $state(false); // Play pressed while the source loads
 
     speed = $state(100); // %, audio files
     tempo = $state(120); // bpm, MIDI files and charts
@@ -22,6 +24,8 @@ export class PlayerState {
     countIn = $state(true);
     snapUnit = $state<SnapUnit>('none');
 
+    /** Playing, or about to once the source loads */
+    playing = $derived(this.transport.playing || this.playOnLoad);
     isChart = $derived(this.loaded?.kind == 'chart');
     usesTempo = $derived(this.loaded?.kind == 'midi' || this.loaded?.kind == 'chart');
     barSeconds = $derived(this.loaded?.kind == 'chart' ? secondsPerBar(this.loaded.timeline) : 0);
@@ -49,13 +53,18 @@ export class PlayerState {
             let cancelled = false;
             this.loaded = null;
             this.loadError = null;
+            this.playOnLoad = false;
             loadEngine(songId, current).then(engine => {
                 if (cancelled) return engine.engine.dispose();
                 this.resetSettings(engine);
                 this.transport.attach(engine.engine);
                 this.loaded = engine;
-                if (autoplay()) this.transport.play();
-            }, e => this.loadError = (e as Error).message);
+                if (autoplay() || this.playOnLoad) this.transport.play();
+                this.playOnLoad = false;
+            }, e => {
+                this.loadError = (e as Error).message;
+                this.playOnLoad = false;
+            });
             return () => {
                 cancelled = true;
                 this.transport.attach(null);
@@ -79,6 +88,13 @@ export class PlayerState {
             const midi = this.loaded?.kind == 'midi' ? this.loaded.engine : null;
             this.tracksOn.forEach((on, i) => midi?.setTrackEnabled(i, on));
         });
+    }
+
+    /** Play and pause; while the source loads, play once it has */
+    togglePlay() {
+        if (this.loaded) return this.transport.togglePlay();
+        this.playOnLoad = !this.playOnLoad;
+        resumeAudio(); // browsers start audio on a click, not once a file has loaded
     }
 
     barOf(seconds: number): number {

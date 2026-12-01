@@ -49,13 +49,14 @@
 
     let startLabel = $derived(transport.startPoint === null ? '' : player.snap.label(transport.startPoint));
     let playedPercent = $derived(transport.duration ? transport.position / transport.duration * 100 : 0);
-    let playLabel = $derived(transport.playing ? 'Pause (Space)' : 'Play (Space)');
+    let playLabel = $derived(player.playing ? 'Pause (Space)' : 'Play (Space)');
     let backLabel = $derived(transport.startPoint === null ? 'Go to the beginning' : 'Go to the start point');
 
     /** Keys work anywhere on the page, except while typing */
     function onKeydown(event: KeyboardEvent) {
-        if (!player.loaded || isTyping(event) || event.ctrlKey || event.metaKey || event.altKey) return;
-        if (event.code == 'Space') transport.togglePlay();
+        if (isTyping(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.code == 'Space') player.togglePlay();
+        else if (!player.loaded) return;
         else if (event.key == 'ArrowLeft') transport.jumpTo(player.snap.step(transport.target, -1));
         else if (event.key == 'ArrowRight') transport.jumpTo(player.snap.step(transport.target, 1));
         else return;
@@ -90,9 +91,9 @@
 <svelte:window onkeydown={onKeydown} onkeyup={onKeyup} />
 
 {#snippet playButton(size: string)}
-    <button type="button" class="{iconButton} {size} bg-primary-700 text-white hover:bg-primary-800" disabled={!player.loaded}
-        onclick={() => transport.togglePlay()} aria-label={playLabel} title={playLabel}>
-        <Fa icon={transport.playing ? faPause : faPlay} size="lg" />
+    <button type="button" class="{iconButton} {size} bg-primary-700 text-white hover:bg-primary-800" disabled={!!player.loadError}
+        onclick={() => player.togglePlay()} aria-label={playLabel} title={playLabel}>
+        <Fa icon={player.playing ? faPause : faPlay} size="lg" />
     </button>
 {/snippet}
 
