@@ -12,10 +12,12 @@
     const zoom = 17;
 
     // The Maps JavaScript API, loaded at runtime (no type definitions installed)
+    /* eslint-disable @typescript-eslint/no-explicit-any */
     let google: any;
     let placesService: any;
     let map: any;
     let mapMarker: any;
+    /* eslint-enable @typescript-eslint/no-explicit-any */
 
     let newPlace: GooglePlace | null = null;
     let mapComponent: HTMLDivElement;
@@ -30,8 +32,7 @@
     });
 
     function initMaps() {
-        //@ts-ignore
-        google = window.window.google;
+        google = (window as any).google; // eslint-disable-line @typescript-eslint/no-explicit-any
 
         // console.log("googlemaps:", google)
         // console.log("input:",autocompleteInputElement)
@@ -52,7 +53,7 @@
         placesService = new google.maps.places.PlacesService(map);
         let autocomplete = new google.maps.places.Autocomplete(autocompleteInputElement)
 
-        map.addListener("click", (e: any) => {
+        map.addListener("click", (e: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
             e.stop();
             // console.log("map clicked:", e)
             if (e.placeId) {

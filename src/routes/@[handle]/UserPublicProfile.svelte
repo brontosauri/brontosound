@@ -46,7 +46,7 @@
             <section class="space-y-3">
                 <h2 class="text-xl font-bold text-gray-900">Bands</h2>
                 <div class="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
-                    {#each profile.bands as band}
+                    {#each profile.bands as band (band.handle)}
                         <a href="/@{band.handle}" class="flex items-center gap-3 rounded-lg border border-gray-200 p-4 font-medium text-gray-900">
                             <BandLogo src={band.logo} />{band.name}
                         </a>

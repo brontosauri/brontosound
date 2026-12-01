@@ -15,7 +15,7 @@
   export let form: ActionData;
 
   export let data;
-  export let gig = data.gig as LiveGig;
+  let gig = data.gig as LiveGig;
   const canEdit = can(data.brontoSession, 'live.write');
   // console.log('Gig', gig);
 
@@ -117,7 +117,7 @@
   {/if}
 
   <div class="interactionCards">
-    {#each gig.interactions.sort((a, b) => {return new Date(b.date).getTime() - new Date(a.date).getTime()}) as interaction}
+    {#each gig.interactions.sort((a, b) => {return new Date(b.date).getTime() - new Date(a.date).getTime()}) as interaction (interaction.id)}
       <GigInteractionCard interaction={interaction}></GigInteractionCard>      
     {/each}
   </div>

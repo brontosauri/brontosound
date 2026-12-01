@@ -15,4 +15,4 @@
 </script>
 
 <!-- on one line: whitespace between the tags would show -->
-<text y={y + 67 - comment.raise} font-family={TEXT_FONT} font-size="18.9" fill="currentColor" class="whitespace-pre" {@attach keepBefore(IREAL.width - 1, IREAL.left - 8)}>{#each comment.lines as line, i}<tspan x={x + 2} dy={i ? IREAL.textLineHeight : 0}>{#each line.split(NOTE) as run, j}{#if j % 2}<tspan dx="0.18em" letter-spacing="0.36em">{run}</tspan>{:else}{run}{/if}{/each}</tspan>{/each}</text>
+<text y={y + 67 - comment.raise} font-family={TEXT_FONT} font-size="18.9" fill="currentColor" class="whitespace-pre" {@attach keepBefore(IREAL.width - 1, IREAL.left - 8)}>{#each comment.lines as line, i (i)}<tspan x={x + 2} dy={i ? IREAL.textLineHeight : 0}>{#each line.split(NOTE) as run, j (j)}{#if j % 2}<tspan dx="0.18em" letter-spacing="0.36em">{run}</tspan>{:else}{run}{/if}{/each}</tspan>{/each}</text>

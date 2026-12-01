@@ -19,7 +19,7 @@ export const POST = (async ({ request, locals }) => {
 }) satisfies RequestHandler;
 
 /** The fields this endpoint sets, with an `id` to update a song. Pins and tags have their own endpoints. */
-async function songInput(body: Record<string, any>, band: Band): Promise<DeepPartial<Song>> {
+async function songInput(body: Record<string, unknown>, band: Band): Promise<DeepPartial<Song>> {
     if (!isFolderName(body.storedDirName)) error(400, "The song's folder name can't contain / or \\, or be . or ..");
     return {
         ...(body.id !== undefined && { id: await existingId(Song, body.id, 'song', band) }),

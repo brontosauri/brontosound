@@ -45,7 +45,7 @@
         {/if}
 
         <div class="mt-12 grid w-full max-w-4xl gap-10 text-left [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-            {#each features as feature}
+            {#each features as feature (feature.title)}
                 <div class="flex items-start gap-4">
                     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-700"><Fa icon={feature.icon} /></span>
                     <span class="flex flex-col gap-1"><span class="font-bold text-gray-900">{feature.title}</span><span class="text-sm text-gray-600">{feature.text}</span></span>
@@ -57,7 +57,7 @@
             <div class="mt-8 flex flex-col items-center gap-3">
                 <p class="text-[13px] text-gray-500">Bands in this herd</p>
                 <div class="flex flex-wrap justify-center gap-2.5">
-                    {#each data.bands as band}
+                    {#each data.bands as band (band.handle)}
                         <a href="/@{band.handle}" class="inline-flex items-center gap-2.5 rounded-lg border border-gray-200 py-1.5 pe-3.5 ps-1.5 text-sm font-medium text-gray-900">
                             <BandLogo src={band.logo} size="sm" />{band.name}
                         </a>

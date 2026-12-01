@@ -96,7 +96,7 @@
             {#each files as file (file.path)}
                 <FileTile {file} inViewer={isInViewer(file)} inPlayer={isInPlayer(file)} pinned={isPinned(file)} onOpen={() => onOpen(file)} />
             {/each}
-            {#each uploads as upload}
+            {#each uploads as upload, i (i)}
                 <UploadTile {upload} onDismiss={() => onDismissUpload(upload)} />
             {/each}
         </div>

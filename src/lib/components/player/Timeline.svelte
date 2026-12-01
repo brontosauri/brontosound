@@ -80,7 +80,7 @@
 </script>
 
 {#snippet waveform(peaks: number[], color: string)}
-    {#each peaks as peak}<span class="flex-1 rounded-[1px] {color}" style="height: {Math.max(10, peak * 100)}%"></span>{/each}
+    {#each peaks as peak, i (i)}<span class="flex-1 rounded-[1px] {color}" style="height: {Math.max(10, peak * 100)}%"></span>{/each}
 {/snippet}
 
 <button type="button" bind:this={element} aria-label="Set the start point" title="Click to set where every play starts, again to clear it; drag to loop a part"
@@ -99,9 +99,9 @@
             <span class="absolute inset-0 flex items-center gap-0.5" style="clip-path: inset(0 {100 - playedPercent}% 0 0)">{@render waveform(view.peaks, 'bg-primary-700')}</span>
         {:else if view.kind == 'tracks'}
             <span class="flex h-full flex-col justify-center gap-0.5">
-                {#each view.lanes as lane}
+                {#each view.lanes as lane, i (i)}
                     <span class="relative block h-2">
-                        {#each lane.blocks as block}
+                        {#each lane.blocks as block, j (j)}
                             <span class="absolute inset-y-0 rounded-sm {lane.enabled ? 'bg-primary-700' : 'bg-gray-200'}" style="left: {block.left}%; width: {block.width}%"></span>
                         {/each}
                     </span>
@@ -110,7 +110,7 @@
         {:else}
             <!-- placed by time, as the playhead is, 3 px apart -->
             {@const bar = secondsPerBar(view.timeline)}
-            {#each view.timeline.sections as section}
+            {#each view.timeline.sections as section, i (i)}
                 {@const from = section.bars.first * bar}
                 {@const to = from + section.bars.count * bar}
                 <span class="absolute inset-y-[3px] flex items-center overflow-hidden rounded text-[13px] font-medium {sectionLook(from, to)}"

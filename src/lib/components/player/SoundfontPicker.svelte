@@ -31,7 +31,7 @@
         Sound
         <select class="h-11 rounded-lg border border-gray-300 bg-gray-50 py-0 pl-2.5 pr-8 text-base text-gray-900 md:h-9 md:text-sm focus:border-primary-500 focus:ring-primary-500"
             value={selected} onchange={event => pick(event.currentTarget.value)}>
-            {#each soundfonts as soundfont}<option value={soundfont.name}>{soundfont.name}</option>{/each}
+            {#each soundfonts as soundfont, i (i)}<option value={soundfont.name}>{soundfont.name}</option>{/each}
         </select>
         {#if loading}<span>Loading…</span>{:else if failed}<span>Couldn't load {failed}: built-in synth</span>{/if}
     </label>

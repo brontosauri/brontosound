@@ -40,7 +40,7 @@
 
     {#if results}
         <ul class="absolute inset-x-0 top-full z-10 mt-1 divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
-            {#each results as place}
+            {#each results as place, i (i)}
                 <li>
                     <button type="button" class="w-full px-4 py-2 text-left hover:bg-gray-50" onclick={() => choose(place)}>
                         <span class="block text-sm font-medium text-gray-900">{place.location.poiName ?? place.location.formattedAddress}</span>

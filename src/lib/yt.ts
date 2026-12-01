@@ -1,5 +1,5 @@
 // https://stackoverflow.com/questions/19377262/regex-for-youtube-url
-const ytre = /((?:https?:)?\/\/)?((?:www|m)\.)?((?:youtube(-nocookie)?\.com|youtu.be))(\/(?:[\w\-]+\?v=|embed\/|live\/|v\/)?)(?<videoId>[\w\-]+)(\S+)?/;
+const ytre = /((?:https?:)?\/\/)?((?:www|m)\.)?((?:youtube(-nocookie)?\.com|youtu.be))(\/(?:[\w-]+\?v=|embed\/|live\/|v\/)?)(?<videoId>[\w-]+)(\S+)?/;
 
 export interface YTVideoUrl {
     url: string
@@ -15,7 +15,7 @@ export interface YTVideoUrl {
 export function extractYTVideoUrl(str: string): YTVideoUrl | null {
     const match = str.match(ytre);
     if (! match) return null;
-    let videoId = match.groups?.videoId;
+    const videoId = match.groups?.videoId;
     if (! videoId) return null;
     return {
         url: match[0],

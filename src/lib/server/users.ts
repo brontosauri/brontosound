@@ -1,5 +1,4 @@
 import { CredentialsSignin } from '@auth/sveltekit';
-import { error } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
 import { IsNull, Not, QueryFailedError } from 'typeorm';
 import TypeOrm from '$lib/db';

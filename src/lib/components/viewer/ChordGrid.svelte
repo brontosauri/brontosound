@@ -15,13 +15,13 @@
 
 <div class="flex max-w-2xl items-stretch">
     {#if row.margin}<span class="w-24 shrink-0 self-center pr-3 text-sm font-medium text-gray-500">{row.margin}</span>{/if}
-    {#each row.bars as bar, i}
+    {#each row.bars as bar, i (i)}
         <BarLineMark barLine={row.barLines[i]} />
         <div class="relative flex min-w-[88px] flex-1 items-center gap-2 px-3 py-1.5">
             {#if row.barLines[i].volta}
                 <span class="absolute -top-2.5 left-0 right-0 border-l border-t border-gray-500 pl-1 text-[11px] leading-3 text-gray-700">{row.barLines[i].volta}.</span>
             {/if}
-            {#each bar.cells as cell}
+            {#each bar.cells as cell, j (j)}
                 <span class="min-w-[1ch] flex-1 whitespace-nowrap text-base font-bold {isSign(cell) ? 'text-gray-500' : 'text-primary-800'}">{isSign(cell) ? cell : cellText(cell)}</span>
             {/each}
         </div>

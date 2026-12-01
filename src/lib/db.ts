@@ -77,7 +77,7 @@ export async function saveEntityViaApi<Type>(entityCls: ClassConstructor<Type>, 
 }
 
 /** Client-side fetch of an /api endpoint: returns the parsed JSON, throws with the server's error message */
-export async function fetchApi(input: RequestInfo, init?: RequestInit): Promise<any> {
+export async function fetchApi<T = unknown>(input: RequestInfo, init?: RequestInit): Promise<T> {
   const res = await fetch(input, init);
   const body = await res.json().catch(() => null);
   if (!res.ok)

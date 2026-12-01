@@ -56,7 +56,7 @@
         </div>
     {/if}
 
-    {#each chart.sections as section}
+    {#each chart.sections as section, i (i)}
         {#if section.recalled}
             <!-- ChordPro prints a chorus recall as a comment -->
             <p class="w-fit rounded px-2 py-0.5 text-sm bg-gray-100 text-gray-700">{section.label ?? 'Chorus'}</p>
@@ -64,7 +64,7 @@
             <div class="flex flex-col gap-1">
                 {#if section.label}<div class="mb-1 text-sm font-medium text-gray-500">{section.label}</div>{/if}
                 <div class="flex flex-col gap-1 {section.type == 'chorus' ? 'border-l-2 border-gray-300 pl-4' : ''}">
-                    {#each section.lines as line}{@render chartLine(line)}{/each}
+                    {#each section.lines as line, i (i)}{@render chartLine(line)}{/each}
                 </div>
             </div>
         {/if}

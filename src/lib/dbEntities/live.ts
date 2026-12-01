@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, OneToOne, OneToMany, ManyToOne, JoinColumn } from "typeorm"
+import { Entity, Column, OneToOne, OneToMany, ManyToOne, JoinColumn } from "typeorm"
 import { User, UserCreatedEntity } from "./user"
 import { Contact } from "./contacts"
 import { Location, LocationLink } from "./location"

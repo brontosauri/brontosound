@@ -87,7 +87,7 @@
 		<SidebarWrapper divClass="overflow-y-auto py-4 px-3 rounded dark:bg-gray-800">
 			<slot />
 			<SidebarGroup>
-				{#each items as { name, path, icon, live }}
+				{#each items as { name, path, icon, live } (path)}
 					<SidebarItem
 						label={name}
 						href={path}

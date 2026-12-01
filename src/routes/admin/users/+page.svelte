@@ -1,6 +1,5 @@
 <script lang="ts">
     import { formatDate } from '$lib/dates';
-    import { enhance } from "$app/forms";
     import { Alert, Badge, Button, Input, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from "flowbite-svelte";
     import { HerdRole } from "$lib/dbEntities/user";
     import LinkToPass from "$lib/components/LinkToPass.svelte";
@@ -57,7 +56,7 @@
                 <TableBodyCell class="font-normal">{user.email ?? '—'}</TableBodyCell>
                 <TableBodyCell><Badge color={user.herdRole == HerdRole.ADMIN ? 'dark' : 'primary'}>{user.herdRole}</Badge></TableBodyCell>
                 <TableBodyCell class="font-normal">{user.bandCount}</TableBodyCell>
-                <TableBodyCell>{#each user.signInMethods as method}<Badge class="me-1" color="none">{method}</Badge>{/each}</TableBodyCell>
+                <TableBodyCell>{#each user.signInMethods as method (method)}<Badge class="me-1" color="none">{method}</Badge>{/each}</TableBodyCell>
                 <TableBodyCell class="font-normal">{formatDate(user.creationDate)}</TableBodyCell>
                 <TableBodyCell>
                     {#if user.builtIn}

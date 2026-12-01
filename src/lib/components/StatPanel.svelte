@@ -25,7 +25,7 @@
         </a>
     </div>
     <dl class="grid grid-cols-3 divide-x divide-gray-200">
-        {#each stats as { label, value }}
+        {#each stats as { label, value }, i (i)}
             <div class="flex flex-col-reverse justify-end gap-1 px-6 py-5">
                 <dt class="text-sm text-gray-500">{label}</dt>
                 <dd class="font-bold leading-9 text-gray-900 {typeof value === 'number' ? 'text-4xl' : 'text-xl'}">{value}</dd>

@@ -9,7 +9,7 @@
 </script>
 
 <!-- Drawn again when disabled or enabled: Flowbite's Label keeps a disabled look once its field was -->
-{#each entries as entry}
+{#each entries as entry (entry.key)}
     {@const disabled = !!entry.enabledBy && !isOn(entry.enabledBy)}
     {#key disabled}
         <SettingField {entry} editable {disabled} onToggle={on => toggled[entry.key] = on} />

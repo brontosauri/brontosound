@@ -14,7 +14,7 @@
         <span class="text-gray-500">@{handle}@{herdDomain}</span>
         {#if tags.length || city}
             <div class="flex flex-wrap gap-2">
-                {#each tags as tag}<span class="rounded bg-primary-100 px-2.5 py-0.5 text-xs font-medium text-primary-800">{tag}</span>{/each}
+                {#each tags as tag, i (i)}<span class="rounded bg-primary-100 px-2.5 py-0.5 text-xs font-medium text-primary-800">{tag}</span>{/each}
                 {#if city}<span class="rounded bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">{city}</span>{/if}
             </div>
         {/if}

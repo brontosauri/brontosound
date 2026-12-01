@@ -185,7 +185,7 @@ export class WebdavStorage implements PersistedStorage {
 
 /** A WebDAV error handler that turns 404s into FileNotFoundError */
 function webdavNotFound(filePath: string) {
-    return (err: any): never => {
+    return (err: { response?: { status?: number } }): never => {
         if (err.response?.status == 404)
             throw new FileNotFoundError(filePath);
         throw Error("WebDAV error: " + err.toString());

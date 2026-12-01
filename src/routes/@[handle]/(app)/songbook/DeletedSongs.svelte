@@ -44,7 +44,7 @@
                     <TableBodyCell class="font-normal text-gray-500">{song.artist}</TableBodyCell>
                     <TableBodyCell class="font-normal text-gray-500">{formatDate(song.creationDate)}</TableBodyCell>
                     <TableBodyCell>
-                        {#each song.tags ?? [] as tag}
+                        {#each song.tags ?? [] as tag (tag.id)}
                             <Badge color="dark" class="mr-2">{tag.name}</Badge>
                         {/each}
                     </TableBodyCell>

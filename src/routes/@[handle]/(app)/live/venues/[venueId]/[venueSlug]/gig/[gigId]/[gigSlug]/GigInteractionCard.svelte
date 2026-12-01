@@ -1,6 +1,5 @@
 <script lang="ts">
     import { formatDate } from '$lib/dates';
-    import { page } from "$app/state";
     import { InteractionSender, type LiveGigInteraction } from "$lib/dbEntities/live";
     import { Card, Dropdown, DropdownItem } from "flowbite-svelte";
     import { DotsHorizontalOutline, StoreOutline, UserOutline } from "flowbite-svelte-icons";

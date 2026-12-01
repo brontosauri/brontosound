@@ -15,7 +15,10 @@ import { date, existingId, list, oneOf, optionalText, text } from './input';
 const LOCATION_FIELDS = ['latitude', 'longitude', 'formattedAddress', 'poiName', 'googlemapsPlaceId', 'street', 'streetNumber', 'city', 'postalCode', 'country'] as const;
 const URL_LINKS = [LocationLinkType.WEBSITE, ...Object.keys(PLACE_PAGE_LABELS)];
 
-type Body = Record<string, any>;
+type Body = Record<string, unknown>;
+
+/** An object field of the request, `{}` without one */
+const nested = (value: unknown) => (value ?? {}) as Body;
 
 /** id and authorship: an update keeps `createdBy`, a new row gets the user */
 function authored(id: number | null, user: User) {
@@ -30,15 +33,16 @@ export async function venueInput(body: Body, user: User, band: Band): Promise<De
 
     if ('name' in body) venue.name = text(body.name, 'name');
     if ('note' in body) venue.note = text(body.note, 'note');
-    if ('location' in body) {
-        venue.location = body.location && {
-            ...Object.fromEntries(LOCATION_FIELDS.filter(field => field in body.location).map(field => [field, body.location[field]])),
+    if (body.location) {
+        const location = nested(body.location);
+        venue.location = {
+            ...Object.fromEntries(LOCATION_FIELDS.filter(field => field in location).map(field => [field, location[field]])),
             id: existing?.location?.id, // the venue's own location, or a new one
         };
     }
     if ('links' in body) {
         const ownLinkIds = new Set(existing?.links?.map(link => link.id));
-        venue.links = list(body.links, 'links').map(link => linkInput(link as Body, ownLinkIds, user));
+        venue.links = list(body.links, 'links').map(link => linkInput(nested(link), ownLinkIds, user));
     }
     if (!existing && !venue.name) error(400, 'A venue needs a name');
     return venue;
@@ -49,7 +53,7 @@ function linkInput(body: Body, ownLinkIds: Set<number>, user: User): DeepPartial
     const value = text(body.value, 'value');
     if (URL_LINKS.includes(type) && !safeUrl(value)) error(400, `Not a web address: ${value}`);
     return {
-        ...authored(ownLinkIds.has(body.id) ? body.id : null, user), // another venue's link id becomes a new link
+        ...authored(ownLinkIds.has(body.id as number) ? body.id as number : null, user), // another venue's link id becomes a new link
         type, value,
         source: oneOf(body.source, LiveVenueLinkSource, 'source'),
         customLabel: optionalText(body.customLabel, 'customLabel'),
@@ -70,7 +74,7 @@ export async function gigInput(body: Body, user: User, band: Band, { create = fa
     for (const field of ['proposedCachet', 'agreedCachet', 'ReceivedCachet'] as const) {
         if (field in body) gig[field] = money(body[field], field);
     }
-    if ('venue' in body) gig.venue = { id: await existingId(LiveVenue, body.venue?.id, 'venue', band) };
+    if ('venue' in body) gig.venue = { id: await existingId(LiveVenue, nested(body.venue).id, 'venue', band) };
     if (id === null && !(gig.name && gig.status && gig.date && gig.venue)) error(400, 'A gig needs a name, status, date and venue');
     return gig;
 }
@@ -81,7 +85,7 @@ export async function interactionInput(body: Body, user: User, band: Band): Prom
         date: date(body.date, 'date'),
         note: optionalText(body.note, 'note') as string,
         from: oneOf(body.from, InteractionSender, 'from'),
-        gig: { id: await existingId(LiveGig, body.gig?.id, 'gig', band) },
+        gig: { id: await existingId(LiveGig, nested(body.gig).id, 'gig', band) },
     };
 }
 

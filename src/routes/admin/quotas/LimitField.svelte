@@ -4,8 +4,7 @@
     import type { Limit } from '$lib/quotas';
 
     let { name, unit, limit }: { name: string, unit: string, limit: Limit } = $props();
-    let noLimit = $state(false);
-    $effect.pre(() => { noLimit = limit === null; });
+    let noLimit = $derived(limit === null);
 </script>
 
 <div class="flex flex-wrap items-center gap-4">

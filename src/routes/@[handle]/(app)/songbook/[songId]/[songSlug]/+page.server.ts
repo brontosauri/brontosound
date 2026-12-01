@@ -13,8 +13,9 @@ export const load = (async ({ params, locals }) => {
   let folderError: string | null = null;
   try {
     rootFiles = await listSongFolder(band, song, '');
-  } catch (e: any) {
-    folderError = e?.body?.message ?? e?.message ?? String(e);
+  } catch (e) {
+    const err = e as { body?: { message?: string }, message?: string };
+    folderError = err.body?.message ?? err.message ?? String(e);
   }
 
   return {

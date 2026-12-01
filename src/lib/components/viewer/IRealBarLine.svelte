@@ -25,6 +25,6 @@
             <circle cx="2.9" cy={height / 2 + 4} r="1.2" />
         </g>
     {:else}
-        {#each STROKES[kind] as [offset, width]}<rect x={x + offset} {width} {height} />{/each}
+        {#each STROKES[kind] as [offset, width], i (i)}<rect x={x + offset} {width} {height} />{/each}
     {/if}
 </g>

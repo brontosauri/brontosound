@@ -30,7 +30,7 @@
                 <Table>
                     <TableHead><TableHeadCell>Date</TableHeadCell><TableHeadCell>Venue</TableHeadCell><TableHeadCell>City</TableHeadCell></TableHead>
                     <TableBody>
-                        {#each profile.gigs as gig}
+                        {#each profile.gigs as gig, i (i)}
                             <TableBodyRow>
                                 <TableBodyCell>{formatDate(gig.date)}</TableBodyCell>
                                 <TableBodyCell class="font-normal">{gig.venue}</TableBodyCell>
@@ -47,7 +47,7 @@
         {#if profile.members.length || profile.hiddenMembers}
             <section class="space-y-3">
                 <h2 class="text-xl font-bold text-gray-900">Members</h2>
-                {#each profile.members as member}
+                {#each profile.members as member, i (i)}
                     <a href={member.handle ? `/@${member.handle}` : undefined} class="flex items-center gap-3 text-gray-900">
                         <Avatar name={member.name} src={member.avatar} size="sm" />
                         <span class="flex flex-col"><span class="font-medium">{member.name}</span><span class="text-[13px] text-gray-500">{member.instruments}</span></span>
@@ -61,7 +61,7 @@
         {#if profile.links.length}
             <section class="space-y-2">
                 <h2 class="text-xl font-bold text-gray-900">Links</h2>
-                {#each profile.links as link}
+                {#each profile.links as link, i (i)}
                     <a href={link} rel="nofollow noopener" class="block truncate text-sm font-medium text-primary-800">{link.replace(/^https?:\/\//, '')}</a>
                 {/each}
             </section>

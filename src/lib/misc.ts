@@ -14,7 +14,7 @@ export function sleep(ms: number) {
 
 export function pathJoin(...pathComponents: string[]){
     const separator = '/';
-    var replace = new RegExp(separator+'{1,}', 'g');
+    const replace = new RegExp(separator+'{1,}', 'g');
     return pathComponents.join(separator).replace(replace, separator);
  }
 

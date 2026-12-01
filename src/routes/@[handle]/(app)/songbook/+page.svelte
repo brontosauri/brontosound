@@ -27,6 +27,8 @@
   // Songs are linked to storage folders by folder name
   let reconciled = $derived(reconcileSongs(songs, songFolders));
   // Folders with no song yet, as editable new songs
+  // $state, not $derived: the rows are edited in place, which needs a deep proxy
+  // eslint-disable-next-line svelte/prefer-writable-derived
   let newSongs = $state<Song[]>([]);
   $effect(() => {
     newSongs = reconciled.newDirs.map(dir => ({ title: dir.name, artist: "", storedDirName: dir.name, deleted: false }) as Song);
@@ -122,7 +124,7 @@
         <TableBodyCell class="font-normal text-gray-600">{song.artist}</TableBodyCell>
         <TableBodyCell class="font-normal text-gray-600">{formatDate(song.creationDate)}</TableBodyCell>
         <TableBodyCell>
-          {#each song.tags ?? [] as tag}
+          {#each song.tags ?? [] as tag (tag.id)}
             <Badge class="mr-2">{tag.name}</Badge>
           {/each}
         </TableBodyCell>
@@ -154,7 +156,7 @@
       <TableHeadCell class="w-px"><span class="sr-only">Add</span></TableHeadCell>
     </TableHead>
     <TableBody>
-      {#each newSongs as newSong, i (newSong.storedDirName)}
+      {#each newSongs as newSong (newSong.storedDirName)}
         <TableBodyRow>
           <TableBodyCell class="font-mono font-normal text-gray-700">{data.songsFolder}/{newSong.storedDirName}</TableBodyCell>
           <TableBodyCell class="px-2"><Input aria-label="Song name" class="min-w-40" bind:value={newSong.title} disabled={busy} /></TableBodyCell>

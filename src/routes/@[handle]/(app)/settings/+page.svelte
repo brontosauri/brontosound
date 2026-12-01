@@ -95,7 +95,7 @@
                     <div class="flex flex-wrap items-center gap-4">
                         <Button type="submit" formaction="?/testStorage" color="light">Test connection</Button>
                         {#if form?.test}
-                            {#each [['Read', form.test.read], ['Write', form.test.write]] as [check, problem]}
+                            {#each [['Read', form.test.read], ['Write', form.test.write]] as [check, problem], i (i)}
                                 <span class="flex items-center gap-1 text-sm"><span class="h-2.5 w-2.5 rounded-full {problem ? 'bg-red-700' : 'bg-green-500'}"></span>{check}{problem ? `: ${problem}` : ''}</span>
                             {/each}
                         {/if}

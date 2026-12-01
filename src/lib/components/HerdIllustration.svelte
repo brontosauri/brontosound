@@ -33,13 +33,13 @@
 <div aria-hidden="true" class="relative mt-auto min-h-36 max-h-80 flex-1 overflow-hidden">
     <div class="absolute inset-0 [container-type:size]">
         <div class="absolute inset-x-0 bottom-0 border-t border-primary-200 bg-primary-50" style="height: {px(44)}"></div>
-        {#each herd as bronto}
+        {#each herd as bronto, i (i)}
             <svg viewBox="0 0 200 130" overflow="visible" class="absolute" style="left: {bronto.left}; bottom: {px(bronto.bottom)}; width: {px(bronto.width)}; {bronto.flip ? 'transform: scaleX(-1)' : ''}">
                 <path fill={bronto.fill} d={bronto.path} />
                 {#if bronto.eye}<circle cx={bronto.eye[0]} cy={bronto.eye[1]} r="1.6" fill="#FFFFFF" />{/if}
                 {#if bronto.singing}
                     <g transform="matrix(-1 0 0 1 200 0)">
-                        {#each notes as note}
+                        {#each notes as note, i (i)}
                             <g transform="translate({note.x} {note.y}) scale({note.scale})" fill={note.fill}>
                                 <ellipse cx="0" cy="12" rx="3.2" ry="2.4" transform="rotate(-20 0 12)" />
                                 <ellipse cx="10" cy="9" rx="3.2" ry="2.4" transform="rotate(-20 10 9)" />

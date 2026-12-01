@@ -55,7 +55,7 @@
     <Table>
         <TableHead><TableHeadCell>Date</TableHeadCell><TableHeadCell>What happened</TableHeadCell></TableHead>
         <TableBody>
-            {#each data.recent as event}
+            {#each data.recent as event, i (i)}
                 <TableBodyRow>
                     <TableBodyCell class="font-normal">{formatDate(event.date)}</TableBodyCell>
                     <TableBodyCell class="font-normal">{event.what}</TableBodyCell>

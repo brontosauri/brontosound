@@ -39,7 +39,7 @@
 <SettingsCard title={view.title}>
     {#snippet aside()}<a href="/{view.document}" class="text-sm font-medium text-primary-800 hover:text-primary-900">Open the public page</a>{/snippet}
     {#if view.published.length}
-        <p class="text-sm text-gray-500">Published: {#each view.published as date, i}{i ? ', ' : ''}<a href="/{view.document}/{date}" class="text-primary-800 hover:text-primary-900">{formatDate(date)}</a>{/each}.</p>
+        <p class="text-sm text-gray-500">Published: {#each view.published as date, i (i)}{i ? ', ' : ''}<a href="/{view.document}/{date}" class="text-primary-800 hover:text-primary-900">{formatDate(date)}</a>{/each}.</p>
     {:else}
         <p class="text-sm text-gray-500">Not published yet: the template shows. Write in its [placeholders], keep only the [if used] items this herd uses, then publish.</p>
     {/if}

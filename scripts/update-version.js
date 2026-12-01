@@ -12,7 +12,7 @@ try {
 	if (dateMatch) {
 		releaseDate = dateMatch[1];
 	}
-} catch (e) {
+} catch {
 	console.warn('Could not read CHANGELOG.md for release date.');
 }
 

@@ -39,14 +39,14 @@
     {/if}
     {#if cell.timeSignature}
         <g font-family={CHORD_FONT} font-size="24" font-weight="700" text-anchor="middle">
-            {#each cell.timeSignature.split('/') as part, i}<text x="-7.5" y={21 + i * 24} {@attach squeezeTo(11)}>{part}</text>{/each}
+            {#each cell.timeSignature.split('/') as part, i (i)}<text x="-7.5" y={21 + i * 24} {@attach squeezeTo(11)}>{part}</text>{/each}
         </g>
     {/if}
     {#if cell.ending}
         <path d="M3.5 -3V-18H78" fill="none" stroke="currentColor" stroke-width="1.2" />
         <text x="7" y="-6.5" font-family={TEXT_FONT} font-size="12">{cell.ending}.</text>
     {/if}
-    {#each cell.marks as mark}
+    {#each cell.marks as mark, i (i)}
         {@const { sign, x, y, size } = MARKS[mark]}
         <text {x} {y} font-family="'Noto Music'" font-size={size} text-anchor="middle">{sign}</text>
     {/each}

@@ -38,12 +38,12 @@
             {#if song.style}<text x="3" y="36" font-size="16">({song.style})</text>{/if}
             <text x={IREAL.width - 5} y="36" font-size="16" text-anchor="end">{song.composer}</text>
         </g>
-        {#each rows as row, r}
+        {#each rows as row, r (r)}
             {#each row as cell, i (cell)}
                 {#if isPlaying(timeline, activeBar, cell)}<rect x={cellX(i)} y={tops[r]} width={IREAL.cellWidth} height={IREAL.barHeight} class="fill-primary-200" />{/if}
             {/each}
         {/each}
-        {#each rows as row, r}
+        {#each rows as row, r (r)}
             {#each row as cell, i (cell)}
                 <IRealCellView {cell} x={cellX(i)} y={tops[r]} barEnd={barEndOf(r, i)} transpose={transposeNote} />
                 {#if cell.comment}<IRealText comment={cell.comment} x={cellX(i)} y={tops[r]} />{/if}

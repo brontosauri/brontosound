@@ -18,7 +18,7 @@
 <div class="max-w-3xl space-y-6">
     <SettingsCard title="Herd defaults">
         <SaveForm action="?/saveDefaults">
-            {#each QUOTA_KEYS as quota}
+            {#each QUOTA_KEYS as quota (quota)}
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <p class="text-sm font-medium text-gray-900">{QUOTAS[quota].label}</p>
@@ -45,7 +45,7 @@
                     <TableHeadCell class="w-px"><span class="sr-only">Actions</span></TableHeadCell>
                 </TableHead>
                 <TableBody>
-                    {#each data.overrides as row}
+                    {#each data.overrides as row, i (i)}
                         <TableBodyRow>
                             <TableBodyCell>{row.name}<Badge class="ms-2" color="none">{row.kind == 'user' ? 'Person' : 'Band'}</Badge></TableBodyCell>
                             <TableBodyCell class="font-normal">{QUOTAS[row.key].label}</TableBodyCell>

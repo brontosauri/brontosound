@@ -20,7 +20,7 @@
     }
 </script>
 
-{#each (page.data.legalChanges ?? []) as LegalChange[] as change}
+{#each (page.data.legalChanges ?? []) as LegalChange[] as change, i (i)}
     {#if !closed.includes(key(change))}
         <Alert color="yellow" class="mb-4 flex items-start justify-between gap-3">
             <span>

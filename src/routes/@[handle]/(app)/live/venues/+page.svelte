@@ -11,7 +11,7 @@
     import type { DeepPartial } from 'typeorm';
 
     export let data;
-    export let venues = data.venues as LiveVenue[];
+    let venues = data.venues as LiveVenue[];
     const canEdit = can(data.brontoSession, 'live.write');
     // console.log('Venues', venues);
 
@@ -62,7 +62,7 @@
   </TableHead>
   <TableBody>
 
-    {#each venues as venue}
+    {#each venues as venue (venue.id)}
       <TableBodyRow>
         <!-- <TableBodyCell class="!p-4">
           <Checkbox />

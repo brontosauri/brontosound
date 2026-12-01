@@ -33,7 +33,7 @@
             <section class="space-y-2 border-t border-gray-200 pt-6 text-sm">
                 <h2 class="font-medium text-gray-900">All versions</h2>
                 <ul class="flex flex-wrap gap-x-4 gap-y-1">
-                    {#each data.versions as date}
+                    {#each data.versions as date, i (i)}
                         <li>{#if date === data.effectiveDate}<span class="text-gray-500">{formatDate(date)}</span>{:else}<a href={url(date)} class="text-primary-800 hover:text-primary-900">{formatDate(date)}</a>{/if}</li>
                     {/each}
                 </ul>

@@ -19,7 +19,7 @@
 
 <span class="flex shrink-0 items-stretch self-stretch gap-[3px]" aria-hidden="true">
     {#if barLine.repeatEnd}{@render repeatDots()}{/if}
-    {#each strokes as stroke}
+    {#each strokes as stroke, i (i)}
         <span class={stroke == 'thick' ? 'w-1 bg-gray-800' : 'w-px bg-gray-500'}></span>
     {/each}
     {#if barLine.repeatStart}{@render repeatDots()}{/if}

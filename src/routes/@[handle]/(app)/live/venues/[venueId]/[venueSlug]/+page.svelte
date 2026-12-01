@@ -3,11 +3,10 @@
     import { page } from '$app/state';
   import { bandApi } from '$lib/bandApi';
   import PlaceholderBox from '$lib/components/PlaceholderBox.svelte';
-  import { LIVE_GIG_STATUS_NAME_FROM_ENUM, LIVE_GIG_STATUS_NAMES, LiveGig, LiveGigStatus, LiveVenue, LiveVenueLink, LiveVenueLinkSource, LiveVenueLocation } from '$lib/dbEntities/live';
-  import { Badge, Button, Heading, Input, Label, Select, Spinner, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell, Textarea, Toast } from 'flowbite-svelte';
+  import { LIVE_GIG_STATUS_NAME_FROM_ENUM, LIVE_GIG_STATUS_NAMES, LiveGig, LiveGigStatus, LiveVenue, LiveVenueLink, LiveVenueLinkSource } from '$lib/dbEntities/live';
+  import { Badge, Button, Heading, Input, Label, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell, Textarea } from 'flowbite-svelte';
   import type { ActionData } from "./$types.js";
     import { instanceToPlain } from 'class-transformer';
-    import slugify from 'slugify';
     import ToastMessages from '$lib/components/ToastMessages.svelte';
     import type { DeepPartial } from 'typeorm';
     import { saveEntityViaApi } from '$lib/db.js';
@@ -23,7 +22,7 @@
   
   export let form: ActionData;
   export let data;
-  export let venue = data.venue as LiveVenue;
+  let venue = data.venue as LiveVenue;
   const canEdit = can(data.brontoSession, 'live.write');
   // console.log('Venue', venue);
   
@@ -117,7 +116,7 @@
         venue: venue
       };
       
-      if (!newLinks.some(link => {link.value === newLink.value || link.type === newLink.type})) {
+      if (!newLinks.some(link => link.value === newLink.value || link.type === newLink.type)) {
         newLinks.push(newLink);
       }
     }
@@ -174,7 +173,7 @@
 </div>
 
 <div class="venueLinks mb-5">
-  {#each venueLinkProperies as link}
+  {#each venueLinkProperies as link, i (i)}
   <Badge
     dismissable={canEdit} on:close={() => updateVenue({links: (venue.links ?? []).filter(l => l.id !== link.id)})}
     href={link.href}
@@ -244,7 +243,7 @@
     </TableHead>
     <TableBody>
   
-      {#each gigs as gig}
+      {#each gigs as gig (gig.id)}
         <TableBodyRow>
           <!-- <TableBodyCell class="!p-4">
             <Checkbox />

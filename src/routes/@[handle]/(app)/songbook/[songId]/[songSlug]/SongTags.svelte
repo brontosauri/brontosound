@@ -51,7 +51,7 @@
     {#if editable && adding}
         <input bind:this={input} bind:value={newTag} onkeydown={onKeydown} onblur={addTag} list="all-song-tags" placeholder="jazz" aria-label="New tag"
             class="h-7 w-36 rounded border border-gray-300 px-2 text-sm focus:border-primary-500 focus:ring-primary-500" />
-        <datalist id="all-song-tags">{#each allTags as tag}<option value={tag}></option>{/each}</datalist>
+        <datalist id="all-song-tags">{#each allTags as tag (tag)}<option value={tag}></option>{/each}</datalist>
     {:else if editable}
         <button type="button" class="inline-flex h-7 items-center gap-1.5 rounded border border-dashed border-gray-300 bg-white px-2.5 text-xs font-medium text-gray-500 hover:border-gray-400 hover:text-gray-700" onclick={() => adding = true}>
             <Fa icon={faPlus} size="xs" />Add tag

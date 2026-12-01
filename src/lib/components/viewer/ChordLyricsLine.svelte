@@ -13,7 +13,7 @@
 </script>
 
 <div class="-mx-2.5 flex flex-wrap items-end rounded px-2.5 py-0.5 {active ? 'bg-primary-100' : ''}">
-    {#each segments as segment}
+    {#each segments as segment, i (i)}
         <span class="inline-flex flex-col whitespace-pre">
             {#if hasChords}
                 <span class="min-h-[22px] text-[15px] font-bold leading-[22px] {hasLyrics ? 'pr-1.5' : 'pr-5'} {segment.annotation ? 'text-gray-600' : 'text-primary-800'}">

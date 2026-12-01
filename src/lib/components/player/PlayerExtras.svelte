@@ -19,7 +19,7 @@
     <div role="group" aria-label={label} class="flex flex-wrap items-center gap-1.5 {itemClass}">
         <span class="mr-1 text-base text-gray-700 md:text-sm md:text-gray-500">{label}</span>
         <span class="flex flex-wrap justify-end gap-1.5">
-            {#each switches as item}<ToggleButton dot on={item.on} onclick={item.toggle} class={toggle}>{item.name}</ToggleButton>{/each}
+            {#each switches as item (item.name)}<ToggleButton dot on={item.on} onclick={item.toggle} class={toggle}>{item.name}</ToggleButton>{/each}
         </span>
     </div>
 {/snippet}

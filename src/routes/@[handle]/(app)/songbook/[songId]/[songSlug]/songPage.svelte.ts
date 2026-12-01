@@ -75,7 +75,7 @@ export class SongPageState {
     async browse(folderPath: string) {
         this.folderPath = folderPath;
         try {
-            this.files = await fetchApi(bandApi(`/song/${this.songId}/folder?${new URLSearchParams({ path: folderPath })}`));
+            this.files = await fetchApi(bandApi(`/song/${this.songId}/folder?path=${encodeURIComponent(folderPath)}`));
             this.folderError = null;
         } catch (e) {
             this.files = [];

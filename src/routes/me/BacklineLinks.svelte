@@ -13,7 +13,7 @@
         To link Backline, enter <span class="font-medium">{page.url.origin}</span> in it, under Settings → Brontosound.
     </p>
 
-    {#each links as link}
+    {#each links as link (link.id)}
         <form method="POST" action="?/unlinkBackline" class="flex items-center justify-between" use:enhance>
             <input type="hidden" name="id" value={link.id} />
             <span>Linked on {formatDate(link.creationDate)}</span>

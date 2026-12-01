@@ -50,7 +50,7 @@
       <input type="hidden" name="redirectTo" value={redirectTo} />
     {/if}
     {#if authorizationParamsInputs}
-      {#each Object.entries(authorizationParamsInputs) as [key, value]}
+      {#each Object.entries(authorizationParamsInputs) as [key, value] (key)}
         <input type="hidden" name={`authorizationParams-${key}`} {value} />
       {/each}
     {/if}

@@ -34,7 +34,7 @@
         <div id="breadcrumb">
             <Breadcrumb aria-label="Breadcrumb">
                 <BreadcrumbItem href="/home" home>Home</BreadcrumbItem>
-                {#each crumbs.slice(0, -1) as item}
+                {#each crumbs.slice(0, -1) as item, i (i)}
                     <BreadcrumbItem href={item.href}>{item.title}</BreadcrumbItem>
                 {/each}
                 <BreadcrumbItem>{crumbs[crumbs.length - 1].title}</BreadcrumbItem>
@@ -44,7 +44,7 @@
 
     <div class="pageContent">
         <LegalBanners />
-        {#each $page.data.configWarnings ?? [] as warning}
+        {#each $page.data.configWarnings ?? [] as warning, i (i)}
             <Alert color="red" class="mb-4">{warning}</Alert>
         {/each}
         <!-- Pages that need actions next to the title render their own PageTitle and omit `pageTitle` -->

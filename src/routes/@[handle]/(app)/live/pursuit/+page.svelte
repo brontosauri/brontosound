@@ -46,7 +46,7 @@
 {/if}
 
 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-    {#each COLUMNS as column}
+    {#each COLUMNS as column (column.status)}
         <GigPursuitColumn
             title={LIVE_GIG_STATUS_NAME_FROM_ENUM[column.status]}
             gigs={gigsIn(column)}
