@@ -225,24 +225,21 @@
             {@render backButton('h-[52px] w-[52px]')}
             <span class="flex-1"></span>
             <ToggleButton on={transport.loop} onclick={() => transport.loop = !transport.loop} class="h-11 shrink-0 gap-2 text-sm"><Fa icon={faRepeat} size="sm" />Loop</ToggleButton>
-            {@render optionsButton('h-11')}
         </div>
 
-        {#if optionsOpen}
-            <div class="mt-5 flex flex-col border-t border-gray-200">
-                {@render snapTo(sheetRow)}
-                <PlayerSettings {player} {source} {chartInViewer} bind:transpose itemClass={sheetRow} />
-                <PlayerExtras {player} soundfonts={soundfonts.soundfonts} bind:soundfont itemClass={sheetRow} />
-            </div>
-            {#if fileActions}
-                <div class="-mx-6 mt-5 flex flex-col">
-                    <div class="grid grid-cols-2 gap-2 px-6">
-                        <PinButton {pinned} onToggle={onTogglePin} class="h-11 justify-center gap-2" />
-                        {@render deleteButton('h-11')}
-                    </div>
-                    <div class="mt-3">{@render confirmDelete()}</div>
+        <div class="mt-5 flex flex-col border-t border-gray-200">
+            {@render snapTo(sheetRow)}
+            <PlayerSettings {player} {source} {chartInViewer} bind:transpose itemClass={sheetRow} />
+            <PlayerExtras {player} soundfonts={soundfonts.soundfonts} bind:soundfont itemClass={sheetRow} />
+        </div>
+        {#if fileActions}
+            <div class="-mx-6 mt-5 flex flex-col">
+                <div class="grid grid-cols-2 gap-2 px-6">
+                    <PinButton {pinned} onToggle={onTogglePin} class="h-11 justify-center gap-2" />
+                    {@render deleteButton('h-11')}
                 </div>
-            {/if}
+                <div class="mt-3">{@render confirmDelete()}</div>
+            </div>
         {/if}
     </BottomSheet>
 {/if}
