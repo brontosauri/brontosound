@@ -16,6 +16,7 @@
     /**
      * The song from start to end: click to set the start point, drag to loop a part; hovering shows where a click lands.
      * Where a waiting jump goes blinks on the beat, as a launched clip does in a DAW: the playhead's mark, and the section.
+     * Its labels sit in the 20 px above it, so it centres with what's beside it: leave them room.
      */
     let { view, duration, position, startPoint, startLabel, loopRange, waitingFor, snap, onSetStart, onSetLoop }: {
         view: TimelineView,
@@ -84,15 +85,16 @@
 {/snippet}
 
 <button type="button" bind:this={element} aria-label="Set the start point" title="Click to set where every play starts, again to clear it; drag to loop a part"
-    class="relative block h-[60px] min-w-0 flex-[1_1_360px] touch-none text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300"
+    class="relative block h-10 min-w-0 flex-[1_1_360px] touch-none text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-primary-300"
     onpointerdown={startDrag} onpointermove={moveDrag} onpointerup={endDrag} onpointercancel={() => drag = null} onpointerleave={() => hover = null} onclick={setStartFromKeyboard}>
+    <span class="absolute inset-x-0 -top-5 h-5"></span> <!-- the labels' room takes clicks too -->
 
     {#if shownRange}
-        <span class="absolute bottom-0 top-5 border-x border-primary-400 bg-primary-50"
+        <span class="absolute inset-y-0 border-x border-primary-400 bg-primary-50"
             style="left: {percent(shownRange[0])}%; width: {percent(shownRange[1]) - percent(shownRange[0])}%"></span>
     {/if}
 
-    <span class="absolute inset-x-0 bottom-0 top-5 block">
+    <span class="absolute inset-0 block">
         {#if view.kind == 'waveform'}
             <!-- grey, and orange up to the playhead -->
             <span class="absolute inset-0 flex items-center gap-0.5">{@render waveform(view.peaks, 'bg-gray-300')}</span>
@@ -122,17 +124,17 @@
     </span>
 
     {#if landing !== null}
-        <span class="absolute inset-y-0 border-l border-dashed border-gray-600" style="left: {percent(landing)}%"></span>
-        <span class="absolute top-0 h-[18px] whitespace-nowrap rounded border border-gray-300 bg-white px-1.5 text-xs font-medium leading-4 text-gray-700"
+        <span class="absolute -top-5 bottom-0 border-l border-dashed border-gray-600" style="left: {percent(landing)}%"></span>
+        <span class="absolute -top-5 h-[18px] whitespace-nowrap rounded border border-gray-300 bg-white px-1.5 text-xs font-medium leading-4 text-gray-700"
             style="left: {percent(landing)}%">{snap.label(landing)}</span>
     {/if}
     {#if startPoint !== null}
-        <span class="absolute inset-y-0 -ml-px w-0.5 bg-primary-700" style="left: {percent(startPoint)}%"></span>
-        <span class="absolute top-0 h-[18px] whitespace-nowrap rounded border border-primary-300 bg-primary-100 px-1.5 text-xs font-bold leading-4 text-primary-900"
+        <span class="absolute -top-5 bottom-0 -ml-px w-0.5 bg-primary-700" style="left: {percent(startPoint)}%"></span>
+        <span class="absolute -top-5 h-[18px] whitespace-nowrap rounded border border-primary-300 bg-primary-100 px-1.5 text-xs font-bold leading-4 text-primary-900"
             style="left: {percent(startPoint)}%">{startLabel}</span>
     {/if}
     {#if waitingFor !== null}
-        <span class="absolute bottom-0 top-5 -ml-px w-0.5 bg-gray-900 {lit ? '' : 'motion-safe:invisible'}" style="left: {percent(waitingFor)}%"></span>
+        <span class="absolute inset-y-0 -ml-px w-0.5 bg-gray-900 {lit ? '' : 'motion-safe:invisible'}" style="left: {percent(waitingFor)}%"></span>
     {/if}
-    <span class="absolute bottom-0 top-5 -ml-px w-0.5 bg-gray-900" style="left: {playedPercent}%"></span>
+    <span class="absolute inset-y-0 -ml-px w-0.5 bg-gray-900" style="left: {playedPercent}%"></span>
 </button>

@@ -118,15 +118,6 @@
     {/if}
 {/snippet}
 
-{#snippet optionsButton(layout: string)}
-    <ToggleButton on={optionsOpen} onclick={() => optionsOpen = !optionsOpen} class="relative shrink-0 gap-2 text-sm {layout}">
-        <Fa icon={faSliders} size="sm" />Options
-        {#if player.changed && !optionsOpen}
-            <span class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-primary-700"><span class="sr-only">, a setting is changed</span></span>
-        {/if}
-    </ToggleButton>
-{/snippet}
-
 {#snippet snapTo(layout = '')}
     {#if player.snapUnits.length}
         <SegmentedControl label="Snap to" options={player.snapUnits.map(unit => ({ value: unit, name: unitNames[unit] }))} bind:value={player.snapUnit} class={layout} />
@@ -154,10 +145,10 @@
 <section aria-label="Player" bind:offsetHeight={desktopHeight}
     class="fixed inset-x-0 bottom-0 z-30 hidden flex-col border-t border-gray-200 bg-white md:flex">
     {@render confirmDelete()}
-    <div class="flex flex-col gap-3 px-6 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4">
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <SourceLabel {source} class="flex-[0_1_280px]" />
-            <div class="flex items-center gap-3">
+    <div class="flex flex-col gap-4 px-6 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4">
+        <div class="controls items-center gap-x-6 gap-y-4">
+            <SourceLabel {source} class="[grid-area:source]" />
+            <div class="flex items-center gap-3 [grid-area:transport]">
                 {@render playButton('h-14 w-14')}
                 {@render backButton('h-12 w-12')}
                 <span class="w-[100px] text-center font-medium tabular-nums text-gray-900">
@@ -165,29 +156,30 @@
                     {#if player.loaded?.kind == 'chart'}<span class="block text-[13px] font-normal text-gray-500">Bar {Math.min(player.barOf(transport.position), player.loaded.timeline.bars)} of {player.loaded.timeline.bars}</span>{/if}
                 </span>
             </div>
-            {@render timeline()}
-            <div class="flex shrink-0 items-center gap-2">
+            <div class="flex [grid-area:timeline]">{@render timeline()}</div>
+            <div class="flex items-center gap-2 [grid-area:actions]">
                 <ToggleButton on={transport.loop} onclick={() => transport.loop = !transport.loop} class="h-[42px] shrink-0 gap-2 px-4 text-sm"><Fa icon={faRepeat} size="sm" />Loop</ToggleButton>
-                {@render optionsButton('h-[42px] px-4')}
+                <ToggleButton on={optionsOpen} onclick={() => optionsOpen = !optionsOpen} class="relative h-[42px] shrink-0 gap-2 px-4 text-sm">
+                    <Fa icon={faSliders} size="sm" />Options
+                    {#if player.changed && !optionsOpen}
+                        <span class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-primary-700"><span class="sr-only">, a setting is changed</span></span>
+                    {/if}
+                </ToggleButton>
                 {@render closeButton('ml-2 h-[42px] w-[42px]')}
             </div>
         </div>
 
         {#if optionsOpen}
             <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
-                <div class="flex flex-wrap items-center gap-x-8 gap-y-2">
-                    {@render snapTo()}
-                    <PlayerExtras {player} soundfonts={soundfonts.soundfonts} bind:soundfont />
-                </div>
-                <div class="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2">
-                    <PlayerSettings {player} {source} {chartInViewer} bind:transpose />
-                    {#if fileActions}
-                        <div class="flex gap-2">
-                            <PinButton {pinned} onToggle={onTogglePin} />
-                            {@render deleteButton('h-9')}
-                        </div>
-                    {/if}
-                </div>
+                {@render snapTo()}
+                <PlayerSettings {player} {source} {chartInViewer} bind:transpose />
+                <PlayerExtras {player} soundfonts={soundfonts.soundfonts} bind:soundfont />
+                {#if fileActions}
+                    <div class="ml-auto flex gap-2">
+                        <PinButton {pinned} onToggle={onTogglePin} />
+                        {@render deleteButton('h-9')}
+                    </div>
+                {/if}
             </div>
         {/if}
     </div>
@@ -213,7 +205,7 @@
         {#snippet corner()}{@render closeButton('h-11 w-11')}{/snippet}
         <SourceLabel {source} class="mt-1" />
 
-        <div class="mt-4 flex flex-col">
+        <div class="mt-6 flex flex-col">
             <div class="flex">{@render timeline()}</div>
             <div class="mt-2 flex justify-between text-[13px] tabular-nums text-gray-500">
                 <span>{formatTime(transport.position)}</span><span>{formatTime(transport.duration)}</span>
@@ -243,3 +235,18 @@
         {/if}
     </BottomSheet>
 {/if}
+
+<style>
+    /* Tablets: the file and its buttons, then the transport and timeline. Wide screens: one row */
+    .controls {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: 'source source actions' 'transport timeline timeline';
+    }
+    @media (min-width: 1280px) {
+        .controls {
+            grid-template-columns: minmax(0, 280px) auto minmax(0, 1fr) auto;
+            grid-template-areas: 'source transport timeline actions';
+        }
+    }
+</style>
