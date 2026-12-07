@@ -81,6 +81,10 @@ export function guessBars(chart: Chart, line: ChartLine): BarGuess {
     return { at, emptyAfter: count - at.length };
 }
 
+/** Where a line's bars start: at its bar lines, else where they're guessed */
+export const barStarts = (line: ChartLine, guess: BarGuess): number[] =>
+    line.text.includes('|') ? [...line.text].flatMap((char, i) => char == '|' ? [i] : []) : guess.at;
+
 /** The line with its placeholders as bar lines: `|` before each guessed downbeat, ` |` for each empty bar */
 export function withGuessedBars(line: ChartLine, guess: BarGuess): ChartLine {
     let { text } = line;

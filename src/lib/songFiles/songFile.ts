@@ -18,6 +18,9 @@ export function joinPath(folderPath: string, name: string): string {
     return folderPath ? `${folderPath}/${name}` : name;
 }
 
+/** The folder a file is in, relative to the song folder */
+export const folderOf = (file: SongFile): string => file.path.split('/').slice(0, -1).join('/');
+
 /** A file known only by its path, like a pinned file in a folder that isn't listed yet */
 export function fileAtPath(path: string): SongFile {
     return { name: path.split('/').pop()!, path, isFolder: false };

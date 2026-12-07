@@ -14,7 +14,8 @@
 
 <script lang="ts">
     import { hasLane, isAnnotation, metaLabel, type ChartLine } from '$lib/chart/chart';
-    import type { BarGuess } from '$lib/chart/chartBars';
+    import { barStarts, type BarGuess } from '$lib/chart/chartBars';
+    import { formatTime } from '$lib/player/snap';
     import { BAR_LINE_WIDTH, EMPTY_BAR_WIDTH, roomFor } from '$lib/chart/chartLayout';
     import { fonts, measure } from '$lib/chart/textWidth.svelte';
 
@@ -23,14 +24,18 @@
      * Every letter is a cell (`data-ch`) with a lane above it for chords (`data-slot`), which is what the editor points at;
      * bar lines (`data-bar`) and guessed ones (`data-guess`) are dragged. A chord on a bar line is drawn just before it.
      */
-    let { line, index, chordNames, guess, firstBar, gutter, active, marks, editing, placeholder }: {
+    let { line, index, chordNames, guess, firstBar, gutter, timestampGutter, active, playingBar, marked, onPlay, marks, editing, placeholder }: {
         line: ChartLine,
         index: number,
         chordNames: string[], // as drawn: transposed
         guess: BarGuess,
         firstBar: number | null, // in Bars, the line's first bar, from 0
         gutter: boolean, // room for bar numbers
+        timestampGutter: boolean, // room for the line's timestamp
         active: boolean, // the player is on this line
+        playingBar: number | null, // …and on this bar of it, from 0
+        marked: boolean, // the line to sync next: L gives it its timestamp
+        onPlay?: () => void, // the timestamp, clicked
         marks: LineMarks | null,
         editing: boolean,
         placeholder: string, // when the line is empty
@@ -56,20 +61,33 @@
     let look = $derived(line.kind == 'lyrics' || line.kind == 'section' || line.kind == 'comment' || line.kind == 'title' ? line.kind : 'meta');
     let label = $derived(line.kind == 'key' || line.kind == 'capo' ? metaLabel(line.kind) : null);
 
+    let starts = $derived(barStarts(line, guess));
+    const isPlaying = (i: number) => playingBar !== null && i >= starts[playingBar] && i < (starts[playingBar + 1] ?? Infinity);
     const isSelected = (i: number) => !!marks?.selected && i >= marks.selected[0] && i < marks.selected[1];
     /** The nth guessed bar line, counting the empty bars after the words */
     const guessIndex = (i: number) => guess.at.indexOf(i);
     function cellStyle(i: number): string {
         const room = rooms[i];
         return [
-            room.before && `margin-left: ${room.before}px`,
+            room.before && `margin-left: ${room.before}px; --room: ${room.before}px`,
             guess.at.includes(i) && `padding-left: ${BAR_LINE_WIDTH}px`,
         ].filter(Boolean).join('; ');
     }
 </script>
 
-<div data-line={index} class="chart-line relative flex items-end rounded-md pb-0.5 pr-3 {line.kind == 'section' ? 'pt-3.5' : 'pt-0.5'} {active ? 'bg-primary-100' : ''}">
+<div data-line={index} class="chart-line relative flex items-end rounded-md pb-0.5 pr-3 {line.kind == 'section' ? 'pt-3.5' : 'pt-0.5'} {active ? 'bg-primary-100' : ''}"
+    class:marked>
     {#if label}<span class="mr-1.5 shrink-0 text-sm leading-[22px] text-gray-500">{label}</span>{/if}
+    {#if timestampGutter}
+        <span class="flex w-11 shrink-0 items-center justify-end gap-1.5 self-start pr-2 text-xs tabular-nums leading-[26px] sm:w-16 {hasLane(line) ? 'mt-[22px]' : ''} {marked ? 'text-primary-900' : 'text-gray-500'}">
+            {#if marked}<kbd class="hidden h-5 min-w-[20px] items-center justify-center rounded border border-primary-500 bg-white px-1 font-mono text-xs font-bold leading-none sm:inline-flex" title="Press L when this line starts">L</kbd>{/if}
+            {#if line.time !== null && onPlay}
+                <button type="button" class="rounded hover:text-gray-900" title="Play from here" onclick={onPlay}>{formatTime(line.time)}</button>
+            {:else if line.time !== null}
+                {formatTime(line.time)}
+            {/if}
+        </span>
+    {/if}
     {#if gutter}
         <span class="w-9 shrink-0 self-start pr-3 text-right text-xs tabular-nums leading-[26px] text-gray-500 {hasLane(line) ? 'mt-[22px]' : ''}" aria-hidden="true">
             {firstBar === null ? '' : firstBar + 1}
@@ -82,7 +100,7 @@
                 {#each word as i (i)}
                     {@const chord = chordAt.get(i)}
                     {@const char = line.text[i] ?? ''}
-                    <span data-ch={i} data-bar={char == '|' ? '' : undefined} class="cell" class:bar-line={char == '|'} class:end={i == line.text.length} style={cellStyle(i)}>
+                    <span data-ch={i} data-bar={char == '|' ? '' : undefined} class="cell" class:bar-line={char == '|'} class:end={i == line.text.length} class:playing={isPlaying(i)} style={cellStyle(i)}>
                         {#if guess.at.includes(i)}
                             <button type="button" tabindex="-1" data-guess={guessIndex(i)} class="guess" aria-label="Keep these bar lines" title={editing ? 'Click to keep these bar lines, or drag one where it belongs' : undefined}></button>
                         {/if}
@@ -102,7 +120,7 @@
             </span>
         {/each}
         {#each { length: guess.emptyAfter }, n (n)}
-            <span class="cell" style="width: {EMPTY_BAR_WIDTH}px; flex: none; padding-left: {BAR_LINE_WIDTH}px">
+            <span class="cell" class:playing={playingBar == guess.at.length + n} style="width: {EMPTY_BAR_WIDTH}px; flex: none; padding-left: {BAR_LINE_WIDTH}px">
                 <button type="button" tabindex="-1" data-guess={guess.at.length + n} class="guess" aria-label="Keep these bar lines"></button>
                 <span class="slot"></span><span class="letter"> </span>
             </span>
@@ -117,6 +135,10 @@
     /* Colours: Tailwind's primary and gray (tailwind.config.cjs) */
     .cell { position: relative; display: inline-flex; flex-direction: column; }
     .cell.end { min-width: 24px; }
+    /* The bar playing, over the room its chords take */
+    .cell.playing { background: #FFD5CC; box-shadow: calc(-1 * var(--room, 0px)) 0 0 #FFD5CC; }
+    .chart-line { scroll-margin: 24px 0 40vh; }
+    .chart-line.marked { box-shadow: inset 0 0 0 1.5px #FE795D; }
     .slot { position: relative; display: block; height: 22px; }
     .editing .slot { cursor: pointer; }
     .slot.hover { background: #FFE4DE; }

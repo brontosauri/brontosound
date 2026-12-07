@@ -1,6 +1,6 @@
 <script lang="ts" module>
     export type MenuItem =
-        | { label: string, keys?: string, checked?: boolean, run: () => void }
+        | { label: string, keys?: string, note?: string, checked?: boolean, run: () => void }
         | 'separator';
 </script>
 
@@ -8,8 +8,15 @@
     import { faCheck } from '@fortawesome/free-solid-svg-icons';
     import Fa from 'svelte-fa';
 
-    /** The editor's right-click menu, at the pointer. Escape or a click elsewhere closes it. */
-    let { x, y, label, items, onClose }: { x: number, y: number, label: string, items: MenuItem[], onClose: () => void } = $props();
+    /** The editor's menus, at the pointer or under a button. Escape or a click elsewhere closes it. */
+    let { x, y, label, heading, items, onClose }: {
+        x: number,
+        y: number,
+        label: string,
+        heading?: string, // shown over the items
+        items: MenuItem[],
+        onClose: () => void,
+    } = $props();
 
     let menu = $state<HTMLDivElement>();
     // Kept inside the window
@@ -27,6 +34,7 @@
 
 <div bind:this={menu} role="menu" aria-label={label} tabindex="-1" oncontextmenu={event => event.preventDefault()}
     class="fixed z-50 min-w-[220px] rounded-lg border border-gray-200 bg-white p-1 shadow-lg" style="left: {left}px; top: {top}px">
+    {#if heading}<div class="px-2.5 pb-1 pt-1.5 text-[13px] font-medium text-gray-500">{heading}</div>{/if}
     {#each items as item, i (i)}
         {#if item == 'separator'}
             <div role="separator" class="mx-1.5 my-1 h-px bg-gray-200"></div>
@@ -36,6 +44,7 @@
                 {#if hasChecks}<span class="w-4 text-primary-700 {item.checked ? '' : 'invisible'}"><Fa icon={faCheck} size="sm" /></span>{/if}
                 <span class="flex-1">{item.label}</span>
                 {#if item.keys}<span class="font-mono text-xs text-gray-500">{item.keys}</span>{/if}
+                {#if item.note}<span class="text-[13px] text-gray-500">{item.note}</span>{/if}
             </button>
         {/if}
     {/each}

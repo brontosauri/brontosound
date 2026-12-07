@@ -1,11 +1,12 @@
 <script lang="ts">
-    import { faCheck, faChevronDown, faEllipsis, faPlus, faRotateLeft, faRotateRight } from '@fortawesome/free-solid-svg-icons';
+    import { faCheck, faChevronDown, faEllipsis, faPause, faPlay, faPlus, faRotateLeft, faRotateRight } from '@fortawesome/free-solid-svg-icons';
     import { untrack } from 'svelte';
     import { MediaQuery } from 'svelte/reactivity';
     import Fa from 'svelte-fa';
     import { beforeNavigate } from '$app/navigation';
     import { writeBronto } from '$lib/chart/bronto';
     import type { Chart, ChartPos } from '$lib/chart/chart';
+    import type { Playhead } from '$lib/chart/chartClock';
     import type { SongFile } from '$lib/songFiles/songFile';
     import BottomSheet from '../controls/BottomSheet.svelte';
     import ToggleButton from '../controls/ToggleButton.svelte';
@@ -13,6 +14,8 @@
     import ChordPicker from './ChordPicker.svelte';
     import DirectiveMenu, { DIRECTIVES } from './DirectiveMenu.svelte';
     import { ChartEditor } from './chartEditor.svelte';
+    import { ChartSync, type SyncContext } from './chartSync.svelte';
+    import SyncButton from './SyncButton.svelte';
     import { laneKey } from './laneKeys';
     import { caretAt, hitAt } from './chartHits';
     import ChartMenu, { type MenuItem } from './ChartMenu.svelte';
@@ -24,17 +27,23 @@
     /**
      * A .bronto chart, edited in place: the chart as drawn, with a caret (docs/songPage.md). Saved as you type;
      * Done goes back to viewing it. Full screen on phones, with a bar of tools above the keyboard.
+     * Sync timestamps its lines along its audio file: the words are read-only meanwhile.
      */
-    let { file, chart, onSave, onDone }: {
+    let { file, chart, sync, playhead, syncing, onSave, onDone }: {
         file: SongFile,
         chart: Chart,
+        sync: SyncContext,
+        playhead: Playhead | null, // when the player plays the chart or its audio file
+        syncing: boolean, // start syncing
         onSave: (text: string) => Promise<void>,
         onDone: (chart: Chart) => void,
     } = $props();
 
     const autosave = new Autosave(text => onSave(text));
     const editor = new ChartEditor(untrack(() => chart), changed => autosave.change(writeBronto(changed)));
+    const chartSync = new ChartSync(editor, untrack(() => sync));
     const phone = new MediaQuery('max-width: 639px');
+    if (untrack(() => syncing)) chartSync.start();
 
     let sink = $state<HTMLTextAreaElement>();
     let area = $state<HTMLDivElement>();
@@ -58,9 +67,21 @@
 
     beforeNavigate(() => { autosave.flush(); });
     $effect(() => {
-        focusSink();
+        if (!chartSync.on) focusSink();
         return () => { autosave.flush(); };
     });
+
+    /** While syncing, the keys are the player's (Space, ← →) and the sync's */
+    function toggleSync() {
+        if (chartSync.on) {
+            chartSync.stop();
+            focusSink();
+        } else {
+            if (editor.chordEdit && !editor.finishChord(true)) editor.finishChord(false);
+            chartSync.start();
+            sink?.blur();
+        }
+    }
 
     function closeChord(save: boolean) {
         if (editor.finishChord(save)) focusSink();
@@ -163,6 +184,28 @@
         }
     }
 
+    /** L times the marked line, ↑ ↓ mark another, Del removes its timestamp, Esc stops syncing */
+    function syncKey(event: KeyboardEvent) {
+        if (!chartSync.on || event.altKey || (event.target as Element).closest?.('input, textarea, select')) return;
+        const { key } = event;
+        const letter = key.toLowerCase();
+        if ((event.ctrlKey || event.metaKey) && (letter == 'z' || letter == 'y')) chartSync.undo(letter == 'y' || event.shiftKey);
+        else if (event.ctrlKey || event.metaKey) return;
+        else if (letter == 'l') chartSync.syncMarked();
+        else if (key == 'ArrowUp' || key == 'ArrowDown') chartSync.step(key == 'ArrowUp' ? -1 : 1);
+        else if (key == 'Delete' || key == 'Backspace') chartSync.removeMarkedTimestamp();
+        else if (key == 'Escape') toggleSync();
+        else return;
+        event.preventDefault();
+    }
+
+    /** While syncing, a click on a line marks it */
+    function onClick(event: MouseEvent) {
+        if (!chartSync.on) return pointer.click(event);
+        const hit = hitAt(event.target, event.clientX);
+        if (hit) chartSync.mark(hit.line);
+    }
+
     /** The `@` menu's keys: ↑ ↓ choose, Enter picks, Esc or any other key leaves `@` as typed. True if the key was the menu's. */
     function directiveKey(event: KeyboardEvent): boolean {
         if (event.key == 'ArrowDown' || event.key == 'ArrowUp') {
@@ -213,7 +256,7 @@
 
     function onContextMenu(event: MouseEvent) {
         const hit = hitAt(event.target, event.clientX);
-        if (!hit) return;
+        if (!hit || chartSync.on) return;
         event.preventDefault();
         if (phone.current || pointer.touch) return; // holding is for dragging there
         if (editor.chordEdit) closeChord(true);
@@ -233,12 +276,12 @@
                 { label: 'Cut', keys: 'Ctrl+X', run: () => writeClipboard(editor.cut()) },
                 { label: 'Copy', keys: 'Ctrl+C', run: () => writeClipboard(editor.copy()) },
             ] : [],
+            ...editor.selectedTimestamps.length ? [{ label: editor.selectedTimestamps.length == 1 ? 'Remove timestamp' : 'Remove timestamps', run: () => editor.removeSelectedTimestamps() }] : [],
             { label: 'Paste', keys: 'Ctrl+V', run: () => pasteFromMenu('all') },
             { label: 'Paste chords only', run: () => pasteFromMenu('chords') },
-            'separator',
-            ...DIRECTIVES.map(({ directive, label }) => ({
+            ...editor.canSetKind ? ['separator' as const, ...DIRECTIVES.map(({ directive, label }) => ({
                 label, checked: editor.caretKind == directive, run: () => editor.setKind(editor.caretKind == directive ? 'lyrics' : directive),
-            })),
+            }))] : [],
         ] };
     }
 
@@ -260,7 +303,7 @@
     const iconButton = 'inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 disabled:text-gray-300 disabled:hover:bg-transparent focus:outline-none focus:ring-4 focus:ring-primary-300 sm:h-9 sm:w-9';
 </script>
 
-<svelte:window onbeforeunload={event => { if (autosave.status != 'saved') { autosave.flush(); event.preventDefault(); } }} />
+<svelte:window onbeforeunload={event => { if (autosave.status != 'saved') { autosave.flush(); event.preventDefault(); } }} onkeydown={syncKey} />
 
 <!-- On phones: over the player (z-30), under the settings panel (z-40, drawn after it) -->
 <div class="flex flex-col bg-white max-sm:fixed max-sm:inset-x-0 max-sm:top-0 max-sm:z-40 max-sm:h-[100dvh]"
@@ -289,8 +332,9 @@
                         </div>
                     {/if}
                 </div>
-                <button type="button" class={iconButton} aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" disabled={!editor.canUndo} onclick={() => editor.undo()}><Fa icon={faRotateLeft} /></button>
-                <button type="button" class={iconButton} aria-label="Redo (Ctrl+Y)" title="Redo (Ctrl+Y)" disabled={!editor.canRedo} onclick={() => editor.redo()}><Fa icon={faRotateRight} /></button>
+                <SyncButton {sync} on={chartSync.on} class="mx-1 h-9 gap-2 px-3" onToggle={toggleSync} onPick={audio => sync.syncCopy(audio, editor.chart)} />
+                <button type="button" class={iconButton} aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)" disabled={!editor.canUndo} onclick={() => chartSync.undo()}><Fa icon={faRotateLeft} /></button>
+                <button type="button" class={iconButton} aria-label="Redo (Ctrl+Y)" title="Redo (Ctrl+Y)" disabled={!editor.canRedo} onclick={() => chartSync.undo(true)}><Fa icon={faRotateRight} /></button>
             {/if}
             <button type="button" onclick={done}
                 class="ml-1 inline-flex h-11 items-center rounded-lg bg-primary-700 px-4 text-sm font-medium text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300 sm:h-9">Done</button>
@@ -300,13 +344,14 @@
     <!-- The textarea inside takes the keyboard -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div bind:this={area} class="relative select-none [-webkit-touch-callout:none] max-sm:min-h-0 max-sm:flex-1 max-sm:overflow-y-auto"
-        onpointerdown={pointer.down} onpointermove={pointer.move} onpointerup={pointer.up} onpointercancel={pointer.cancel}
-        onpointerleave={pointer.leave} onclick={pointer.click} oncontextmenu={onContextMenu} {@attach notScrollingWhileDragging}>
+        onpointerdown={chartSync.on ? undefined : pointer.down} onpointermove={pointer.move} onpointerup={pointer.up} onpointercancel={pointer.cancel}
+        onpointerleave={pointer.leave} onclick={onClick} oncontextmenu={onContextMenu} {@attach notScrollingWhileDragging}>
         <textarea bind:this={sink} {@attach textInput(typing)} aria-label="The chart" spellcheck="false" autocomplete="off" rows="1"
             onkeydown={onKeydown} oncopy={event => onCopy(event)} oncut={event => onCopy(event, true)} onpaste={onPaste}
             onfocus={() => editor.focused = true} onblur={() => editor.focused = false}
             class="pointer-events-none absolute h-6 w-px resize-none overflow-hidden border-0 p-0 text-base opacity-0" style={caretPlace}></textarea>
-        <ChartView chart={editor.chart} marks={line => editor.marks(line)} placeholders onTime={() => phone.current ? moreOpen = true : timeOpen = true} />
+        <ChartView chart={editor.chart} {playhead} timestamps={!!sync.audio} marked={chartSync.marked} follow={chartSync.on}
+            marks={chartSync.on ? undefined : line => editor.marks(line)} placeholders={!chartSync.on} onTime={chartSync.on ? undefined : () => phone.current ? moreOpen = true : timeOpen = true} />
         {#if editor.directiveMenu !== null}
             <DirectiveMenu active={directiveActive} style={directivePlace} onPick={directive => { editor.chooseDirective(directive); focusSink(); }} />
         {/if}
@@ -318,7 +363,21 @@
     </div>
 
     {#if phone.current}
-        {#if editor.chordEdit}
+        {#if chartSync.on}
+            <!-- Over the player: play here, and tap as each line starts -->
+            <div class="flex shrink-0 items-center gap-2 border-t border-gray-200 bg-white px-3 pb-3 pt-2">
+                <button type="button" class="{iconButton} h-[52px] w-[52px] border border-gray-300" aria-label={sync.playing ? 'Pause' : 'Play'} onclick={() => sync.togglePlay()}>
+                    <Fa icon={sync.playing ? faPause : faPlay} />
+                </button>
+                {#if chartSync.marked !== null}
+                    <button type="button" class="h-[52px] min-w-0 flex-1 truncate rounded-lg bg-primary-700 px-4 text-base font-medium text-white hover:bg-primary-800"
+                        onclick={() => chartSync.syncMarked()}>{chartSync.markedText || 'This line'}</button>
+                {:else}
+                    <span class="flex-1 text-center text-[15px] text-gray-600">Every line has a time</span>
+                {/if}
+                <button type="button" class="{iconButton} h-[52px] w-[52px] border border-gray-300" aria-label="Undo" disabled={!editor.canUndo} onclick={() => chartSync.undo()}><Fa icon={faRotateLeft} /></button>
+            </div>
+        {:else if editor.chordEdit}
             <ChordPicker edit={editor.chordEdit} suggestions={editor.chordSuggestions} sameChords={editor.sameChords} phone
                 onDraft={draft => editor.setChordDraft(draft)} onToggleAll={() => editor.toggleChangeAll()}
                 onDone={closeChord} onRemove={() => { editor.removeChord(editor.chordEdit!.id!); focusSink(); }} />
@@ -326,9 +385,10 @@
             <div class="flex shrink-0 items-center gap-0.5 border-t border-gray-200 bg-white px-2 py-1.5">
                 <button type="button" class="inline-flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-[15px] font-medium text-gray-900 hover:bg-gray-100"
                     onclick={chordAtCaret}><Fa icon={faPlus} size="sm" />Chord</button>
+                <SyncButton {sync} plain class="h-11 gap-1.5 px-2.5 text-[15px]" onToggle={toggleSync} onPick={audio => sync.syncCopy(audio, editor.chart)} />
                 <span class="flex-1"></span>
-                <button type="button" class={iconButton} aria-label="Undo" disabled={!editor.canUndo} onclick={() => editor.undo()}><Fa icon={faRotateLeft} /></button>
-                <button type="button" class={iconButton} aria-label="Redo" disabled={!editor.canRedo} onclick={() => editor.redo()}><Fa icon={faRotateRight} /></button>
+                <button type="button" class={iconButton} aria-label="Undo" disabled={!editor.canUndo} onclick={() => chartSync.undo()}><Fa icon={faRotateLeft} /></button>
+                <button type="button" class={iconButton} aria-label="Redo" disabled={!editor.canRedo} onclick={() => chartSync.undo(true)}><Fa icon={faRotateRight} /></button>
                 <button type="button" class={iconButton} aria-label="Chart settings" aria-haspopup="dialog" onclick={() => moreOpen = true}><Fa icon={faEllipsis} /></button>
             </div>
         {/if}

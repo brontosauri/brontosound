@@ -6,7 +6,13 @@ A song's page shows its title and artist (click either to edit both), its folder
 - **Viewer**: the selected document. Charts are drawn the same way, whatever their format (below); files Brontosound can't show get a download panel. `.bronto` charts and Markdown can be edited; other charts are only read, and Edit a copy writes `<name>.bronto` next to them and opens it in the editor. In Markdown's editor Ctrl+S saves and leaving with unsaved changes asks first. Delete, here or in the player, removes the file from storage and unpins it.
 - **Player**: one source at a time: an audio or MIDI file, or a chart's track (a metronome counting through its bars). Opening a file puts it in the player; opening a chart leaves the player alone, and Play in the viewer header puts the chart there and plays it. × closes the player. Options shows the practice settings, pin and delete; a dot on it means a setting is off its default.
 
-One document and one audio file can be pinned (`Song.pinnedDocument`, `Song.pinnedAudio`, paths relative to the song folder). Pinned files open with the page; with nothing pinned, the first document and the first audio file by name do.
+One document and one audio file can be pinned (`Song.pinnedDocument`, `Song.pinnedAudio`, paths relative to the song folder). Pinned files open with the page; with nothing pinned, the first document and the first audio file by name do. A synced chart and its audio file open together (below).
+
+## Syncing
+
+A chart named after an audio file next to it (`take.wav.bronto` for `take.wav`) is synced with it: its lines' timestamps say when they start in it ([.bronto](bronto.md)). The two open together: opening either puts the audio file in the player and the chart in the viewer, and the chart's Play plays the audio file. While it plays, the line playing is highlighted and kept in view, and in Bars its bar; a click on a line's timestamp, in the margin, plays from there.
+
+**Sync**, in the viewer and in the editor, timestamps the lines. A chart that isn't synced lists the audio files in its folder: picking one makes `<audio file>.bronto`, a copy of the chart in any format (the chart stays as it is), or opens the one there. While syncing, the words are read-only and the first line without a timestamp is marked: Space plays, L gives the marked line the time heard (0.12 s earlier while playing, for reaction) and marks the next. A click marks a line and plays from 2 s before its timestamp; ↑ ↓ mark another, Del removes its timestamp, Ctrl+Z undoes, Esc stops. While editing, Remove timestamps (right click on a selection) removes the selected lines' timestamps. On phones, a bar over the keyboard has Play, the marked line's words (tap as it starts) and Undo.
 
 ## Formats
 
@@ -43,7 +49,7 @@ The editor is the chart with a caret: nothing moves between viewing and editing,
 - Type, select, copy and paste as in a text editor. Copy gives ChordPro. Paste reads ChordPro, chords over lyrics, LRC or plain text in place; a whole chart pasted into an empty one brings its time and tempo. Ctrl+Shift+V pastes the words only; Paste chords only (right click) puts the copied chords on the lines with words from the caret on, at the same share of each line.
 - **Chords**: click above a letter, or type `[` in the words; Enter or `]` puts the chord there, and what's typed next goes under it. Click a chord to change it (All N changes every one like it; emptied, it goes); drag it to another letter. The picker offers the chart's chords, then its key's.
 - **Chords from the keyboard**: Ctrl+↑ goes up to the chord lane. ← → move along the letters, Ctrl+← → from chord to chord, ↑ ↓ to the lines around; a chord's name or Enter writes a chord there, Del removes it; Space holds it, so the arrows move it, until Space or Esc. Ctrl+↓ or Esc goes back to the words.
-- **Sections and comments**: `@` on a blank line asks what it's for: Section or Comment (↑ ↓ and Enter, or a click; any other key leaves `@` as typed). "Verse 1", "Chorus", "[Bridge]"… alone on a line become sections on Enter too (Ctrl+Z keeps the words). Right click switches a line between them; Backspace on an empty one makes it lyrics again.
+- **Sections and comments**: `@` on a blank line asks what it's for: Section or Comment (↑ ↓ and Enter, or a click; any other key leaves `@` as typed). "Verse 1", "Chorus", "[Bridge]"… alone on a line become sections on Enter too (Ctrl+Z keeps the words). Right click on a blank line, or on one of them, switches it; Backspace on an empty one makes it lyrics again.
 - **Metadata**: "Title: …", "Artist: …", "Subtitle: …", "Key: …" or "Capo: …" on a line becomes that on Enter, as OnSong writes it; Backspace at its start turns it back into words.
 - **Time**: Free time, or Bars with tempo, beats in a bar and bars per line (the menu, or a click on the time over the chart). `|` is a bar line; typed right after another, it comes with a space per beat between them, for chords to sit on. Bar lines drag along their line, through letters and spaces alike; a click on a dashed one makes the line's guesses bar lines, and dragging one does so too, with that one where it's dropped.
 - On touch screens, hold a chord or a bar line still, then drag it. On phones the editor is full screen, with Chord, Undo, Redo and ⋯ (Section, Comment, Time) above the keyboard.
@@ -52,7 +58,7 @@ Typing goes through a hidden textarea (`textInput.ts`), so composed text (accent
 
 ## Playing a chart
 
-Charts play in Bars: a line lasts its bars, and the line playing is highlighted. In free time a line's length isn't known, and a guess one bar off is no use for rehearsing: edit a copy and switch it to Bars. iReal charts play one pass of the form (`iRealForm.ts`): repeats, endings, D.C., D.S., codas; the chart highlights the bar written. Tempo and time come from the chart, else 120 bpm in 4/4. Other charts play as written: they have no repeat signs. Key in the player and in the viewer is the same control.
+Charts play in Bars: a line lasts its bars, and the line and bar playing are highlighted. In free time a line's length isn't known, and a guess one bar off is no use for rehearsing: edit a copy and switch it to Bars. iReal charts play one pass of the form (`iRealForm.ts`): repeats, endings, D.C., D.S., codas; the chart highlights the bar written. Tempo and time come from the chart, else 120 bpm in 4/4. Other charts play as written: they have no repeat signs. Key in the player and in the viewer is the same control.
 
 ## Player
 
@@ -78,10 +84,10 @@ Each instrument is normalised when it loads: its samples are scaled so the loude
 ## Code
 
 - `src/lib/songFiles/`: file kinds by extension, loading a file into a `SongDocument`.
-- `src/lib/chart/`: the `Chart` model; `bronto.ts` reads .bronto, ChordPro and LRC and writes .bronto; `chartFromParsed.ts` turns parsed OnSong and chords over lyrics into charts; edits, bars, and the room chords take.
+- `src/lib/chart/`: the `Chart` model; `bronto.ts` reads .bronto, ChordPro and LRC and writes .bronto; `chartFromParsed.ts` turns parsed OnSong and chords over lyrics into charts; edits, bars, the room chords take, and `chartClock.ts`: the line and bar playing, on the metronome or along the audio file.
 - `src/lib/chords/`: ChordPro syntax, the OnSong, chords-over-lyrics and iReal parsers (into `ParsedChart` and `IRealSong`), transposition, `chartTimeline.ts` (bars for the player).
 - `src/lib/player/`: one engine per source, behind `PlaybackEngine`; `transport.svelte.ts` holds the practice controls, `snap.ts` the beats, bars and sections they snap to. MIDI notes go to `MidiInstruments`: `sampler.ts` (soundfonts) or `midiSynth.ts`.
 - `src/lib/server/soundfonts.ts`: the soundfonts on offer and the user's pick; `/api/soundfont` remembers it.
-- `src/lib/components/{songFolder,viewer,chart,player}/`: in `chart/`, `ChartView` draws a chart and `ChartEditor` edits one (its state in `chartEditor.svelte.ts`). The page is in `src/routes/@[handle]/(app)/songbook/[songId]/[songSlug]/`.
+- `src/lib/components/{songFolder,viewer,chart,player}/`: in `chart/`, `ChartView` draws a chart and `ChartEditor` edits one (its state in `chartEditor.svelte.ts`, syncing in `chartSync.svelte.ts`). Which audio file goes with which chart: `src/lib/songFiles/chartAudio.ts`. The page is in `src/routes/@[handle]/(app)/songbook/[songId]/[songSlug]/`.
 - `/api/song/[songId]/folder`, `/file` and `/pins`: files are addressed relative to the song folder and can't leave it. `/file` also takes uploads (POST), saves (PUT) and deletions (DELETE); the request body is the file. adapter-node caps bodies at 512K unless `BODY_SIZE_LIMIT` is set (the Dockerfile sets 200M).
 - `PATCH /api/song/[songId]`: title and artist. The folder keeps its name.

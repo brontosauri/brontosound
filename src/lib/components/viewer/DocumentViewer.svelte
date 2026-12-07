@@ -2,8 +2,10 @@
     import { faChevronLeft, faChevronRight, faCopy, faDownload, faPencil, faPlay, faTrashCan } from '@fortawesome/free-solid-svg-icons';
     import { Spinner } from 'flowbite-svelte';
     import Fa from 'svelte-fa';
+    import { secondsPerBar } from '$lib/chords/chartTimeline';
     import { keyLabel } from '$lib/chords/chordSymbols';
     import { chartKey, type Chart } from '$lib/chart/chart';
+    import type { Playhead } from '$lib/chart/chartClock';
     import { fileTypeLabel, isBronto } from '$lib/songFiles/fileTypes';
     import type { SongDocument } from '$lib/songFiles/songDocument';
     import { songFileUrl, type SongFile } from '$lib/songFiles/songFile';
@@ -12,6 +14,8 @@
     import Stepper from '../controls/Stepper.svelte';
     import ChartEditor from '../chart/ChartEditor.svelte';
     import ChartView from '../chart/ChartView.svelte';
+    import type { SyncContext } from '../chart/chartSync.svelte';
+    import SyncButton from '../chart/SyncButton.svelte';
     import DownloadPanel from './DownloadPanel.svelte';
     import IRealChartView from './IRealChartView.svelte';
     import MarkdownView from './MarkdownView.svelte';
@@ -21,8 +25,9 @@
     /**
      * The file selected in the folder, shown in full: charts, documents, or a download panel. When `editable`, charts and
      * Markdown can be edited; other charts are edited as a .bronto copy. A card from `sm` up, edge to edge on phones.
+     * Charts follow the player, and Sync times them with an audio file.
      */
-    let { editable, songId, file, document, error, pinned, onTogglePin, playable, inPlayer, onPlay, transpose = $bindable(), activeBar,
+    let { editable, songId, file, document, error, pinned, onTogglePin, playable, inPlayer, onPlay, transpose = $bindable(), playhead, sync, syncing,
         editing = $bindable(), unsavedText = $bindable(), onSaveText, onCloseEditor, onEditCopy, onSaveChart, onChartDone, onDelete }: {
         editable: boolean, // edit, pin and delete
         songId: number,
@@ -31,11 +36,13 @@
         error: string | null,
         pinned: boolean,
         onTogglePin: () => void,
-        playable: boolean, // a chart with bars, which the player can play
-        inPlayer: boolean, // the player plays this chart
-        onPlay: () => void, // put this chart in the player and play it
+        playable: boolean, // a chart with an audio file, or with bars, which the player can play
+        inPlayer: boolean, // the player plays this chart, or its audio file
+        onPlay: () => void, // put this chart (or its audio file) in the player and play it
         transpose: number, // semitones, for charts
-        activeBar: number | null, // the bar the player is on, when a chart drives it
+        playhead: Playhead | null, // when the player plays this chart, or its audio file
+        sync: SyncContext,
+        syncing: boolean, // the chart editor opens syncing
         editing: boolean, // `file` is open in an editor
         unsavedText: boolean, // in the text editor (charts save as you type)
         onSaveText: (text: string) => Promise<void>,
@@ -52,9 +59,17 @@
     let pdfPages = $state(0);
 
     let key = $derived(document?.kind == 'chart' ? chartKey(document.chart) : document?.kind == 'iReal' ? document.song.key : undefined);
+    let iRealBar = $derived(document?.kind == 'iReal' && playhead?.follows == 'metronome' ? Math.floor(playhead.seconds / secondsPerBar(document.timeline)) : null);
     let isChart = $derived((document?.kind == 'chart' && !!key) || document?.kind == 'iReal');
+    let playLabel = $derived(sync.audio ? `Play ${sync.audio.name}` : 'Play this chart in the player');
     const copyName = (file: SongFile) => file.name.replace(/\.[^.]*$/, '') + '.bronto';
     const transposeBy = (semitones: number) => transpose = Math.min(11, Math.max(-11, transpose + semitones));
+
+    /** a line's timestamp, clicked: the audio file plays from there */
+    function playLine(chart: Chart, line: number) {
+        sync.seek(chart.lines[line].time ?? 0);
+        if (!sync.playing) sync.togglePlay();
+    }
 
     const outlineButton = 'inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-[13px] font-medium text-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-300';
     // File actions: icon over label in a row of equal buttons on phones, inline from `sm` up
@@ -65,7 +80,9 @@
 <!-- While editing, the chord picker may reach past the card -->
 <section aria-label="Viewer" class="{editing ? '' : 'overflow-hidden'} border-y border-gray-200 sm:rounded-lg sm:border-x">
     {#if file && editing && document?.kind == 'chart'}
-        <ChartEditor {file} chart={document.chart} onSave={onSaveChart} onDone={onChartDone} />
+        {#key file.path}
+            <ChartEditor {file} chart={document.chart} {sync} {playhead} {syncing} onSave={onSaveChart} onDone={onChartDone} />
+        {/key}
     {:else if file && editing}
         <TextEditor {songId} {file} bind:dirty={unsavedText} onSave={onSaveText} onCancel={onCloseEditor} />
     {:else if file}
@@ -75,7 +92,7 @@
                 <span class="text-[13px] text-gray-500">{document?.typeLabel ?? fileTypeLabel(file)}</span>
                 {#if playable}
                     <button type="button" aria-pressed={inPlayer} onclick={() => inPlayer || onPlay()}
-                        aria-label={inPlayer ? 'This chart is in the player' : 'Play this chart in the player'} title={inPlayer ? 'In the player' : 'Play this chart in the player'}
+                        aria-label={inPlayer ? 'In the player' : playLabel} title={inPlayer ? 'In the player' : playLabel}
                         class="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border text-primary-700 focus:outline-none focus:ring-4 focus:ring-primary-300 sm:ml-0 sm:h-9 sm:w-9
                             {inPlayer ? 'cursor-default border-primary-300 bg-primary-100' : 'border-gray-300 bg-white hover:bg-gray-50'}">
                         <Fa icon={faPlay} size="sm" />
@@ -103,6 +120,10 @@
                             <Fa icon={faCopy} size="xs" />Edit a copy
                         </button>
                     {/if}
+                    {#if editable && document?.kind == 'chart'}
+                        {@const chart = document.chart}
+                        <SyncButton {sync} class="{actionLayout} px-3" onToggle={() => sync.start()} onPick={audio => sync.syncCopy(audio, chart)} />
+                    {/if}
                     {#if document?.kind != 'download'}
                         <a href={songFileUrl(songId, file, true)} class="{actionButton} border-gray-300 bg-white text-gray-900 hover:bg-gray-50"><Fa icon={faDownload} size="xs" />Download</a>
                         {#if editable}<PinButton {pinned} onToggle={onTogglePin} class={actionLayout} />{/if}
@@ -125,9 +146,11 @@
         {:else if !document}
             <div class="flex justify-center py-14"><Spinner /></div>
         {:else if document.kind == 'chart'}
-            <ChartView chart={document.chart} timeline={document.timeline} {transpose} {activeBar} />
+            {@const chart = document.chart}
+            <ChartView {chart} {transpose} {playhead} timestamps={!!sync.audio} follow
+                onPlayLine={playhead?.follows == 'audio' ? line => playLine(chart, line) : undefined} />
         {:else if document.kind == 'iReal'}
-            <IRealChartView song={document.song} timeline={document.timeline} {transpose} {activeBar} />
+            <IRealChartView song={document.song} timeline={document.timeline} {transpose} activeBar={iRealBar} />
         {:else if document.kind == 'markdown'}
             <MarkdownView text={document.text} />
         {:else if document.kind == 'pdf'}

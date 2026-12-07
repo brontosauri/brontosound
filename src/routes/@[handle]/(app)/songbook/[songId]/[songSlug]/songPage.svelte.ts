@@ -1,9 +1,11 @@
 import { fetchApi } from '$lib/db';
 import { playableChart, openDocument, chartDocument, type SongDocument } from '$lib/songFiles/songDocument';
 import { defaultFiles, fileTypeLabel, slotOf } from '$lib/songFiles/fileTypes';
-import { fileAtPath, joinPath, songFileUrl, type SongFile, type SongPins } from '$lib/songFiles/songFile';
+import { fileAtPath, folderOf, joinPath, songFileUrl, type SongFile, type SongPins } from '$lib/songFiles/songFile';
+import { chartOf, isAudio, audioOf } from '$lib/songFiles/chartAudio';
 import { uploadSongFile, type Upload } from '$lib/songFiles/upload';
 import type { PlayerSource } from '$lib/player/loadEngine';
+import type { ChartFollows } from '$lib/chart/chartClock';
 import { writeBronto } from '$lib/chart/bronto';
 import { emptyChart, chartKey, type Chart } from '$lib/chart/chart';
 import { bandApi } from '$lib/bandApi';
@@ -12,6 +14,7 @@ import { bandApi } from '$lib/bandApi';
  * The song page's state: the folder being browsed, the file in the viewer, what the player plays, the pins,
  * and the changes made from the page: uploads, new charts, deletions, edits.
  * Pinned files open with the page; with nothing pinned, the first document and the first audio file do.
+ * An audio file and its chart (`<audio>.bronto`) open together, wherever either is opened.
  */
 export class SongPageState {
     // Raw state: files and documents are replaced, never changed, and keep their identity (chart timelines are keyed by object)
@@ -19,20 +22,27 @@ export class SongPageState {
     files = $state.raw<SongFile[]>([]);
     folderError = $state<string | null>(null);
     viewerFile = $state.raw<SongFile | null>(null);
+    siblings = $state.raw<SongFile[]>([]); // the files in the viewer file's folder
     document = $state.raw<SongDocument | null>(null); // the viewer file, once loaded
     documentError = $state<string | null>(null);
     playerSource = $state.raw<PlayerSource | null>(null); // one at a time: an audio or MIDI file, or a chart's track
     autoplay = $state(false); // play the player source once it loads
     transpose = $state(0); // the chart's key, in semitones
     pins = $state.raw<SongPins>({ pinnedDocument: null, pinnedAudio: null });
-    syncing = $state(false);
+    syncingFolder = $state(false); // Sync folder
     uploads = $state<Upload[]>([]);
     editing = $state(false); // the viewer file is open in the text editor
+    syncing = $state(false); // the chart editor opens syncing
     unsavedText = $state(false); // in the editor
 
     playerFile = $derived(this.playerSource?.kind == 'file' ? this.playerSource.file : null);
-    chartSource = $derived(chartSourceOf(this.document)); // the chart in the viewer, when it has bars to play
-    chartInPlayer = $derived(this.playerSource?.kind == 'chart' && this.playerSource.file.path == this.viewerFile?.path);
+    audio = $derived(this.viewerFile && audioOf(this.viewerFile, this.siblings)); // the one the chart in the viewer is synced with
+    audioFiles = $derived(this.siblings.filter(isAudio).map(file => ({ file, chart: chartOf(file, this.siblings) }))); // ones it can be synced with
+    /** What the chart in the viewer plays: its audio file, else its bars on the metronome */
+    chartSource = $derived<PlayerSource | null>(this.audio ? { kind: 'file', file: this.audio } : chartSourceOf(this.document));
+    chartInPlayer = $derived(!!this.chartSource && this.playerSource?.kind == this.chartSource.kind && this.playerSource.file.path == this.chartSource.file.path);
+    /** What the viewer follows in the player */
+    follows = $derived<ChartFollows | null>(this.chartInPlayer ? this.chartSource!.kind == 'file' ? 'audio' : 'metronome' : null);
 
     constructor(private songId: number, rootFiles: SongFile[], folderError: string | null, pins: SongPins) {
         this.files = rootFiles;
@@ -41,22 +51,33 @@ export class SongPageState {
 
         const known = (path: string) => rootFiles.find(file => file.path == path) ?? fileAtPath(path);
         const defaults = defaultFiles(rootFiles);
-        const document = pins.pinnedDocument ? known(pins.pinnedDocument) : defaults.document;
-        const audio = pins.pinnedAudio ? known(pins.pinnedAudio) : defaults.audio;
+        let document = pins.pinnedDocument ? known(pins.pinnedDocument) : defaults.document;
+        let audio = pins.pinnedAudio ? known(pins.pinnedAudio) : defaults.audio;
+        const chartAudio = document && audioOf(document, rootFiles);
+        if (chartAudio && !pins.pinnedAudio) audio = chartAudio;
+        else if (audio && !pins.pinnedDocument) document = chartOf(audio, rootFiles) ?? document;
         if (audio) this.playerSource = { kind: 'file', file: audio };
         if (document) this.openInViewer(document);
     }
 
-    /** Folders are browsed, playable files go to the player, the rest to the viewer */
+    /** Folders are browsed, playable files go to the player, the rest to the viewer; an audio file and its chart go together */
     open(file: SongFile) {
         const slot = slotOf(file);
+        const partner = chartOf(file, this.files) ?? audioOf(file, this.files);
         if (slot == 'folder') {
             this.browse(file.path);
         } else if (slot == 'player') {
             this.play({ kind: 'file', file }, false);
+            if (partner && partner.path != this.viewerFile?.path && this.leaveEditor()) this.openInViewer(partner);
         } else if (this.leaveEditor()) {
             this.openInViewer(file);
+            if (partner) this.putInPlayer(partner);
         }
+    }
+
+    /** A file in the player, unless it's there already */
+    private putInPlayer(file: SongFile) {
+        if (this.playerFile?.path != file.path) this.play({ kind: 'file', file }, false);
     }
 
     /** Put the chart in the viewer in the player, replacing what was there, and play it */
@@ -78,6 +99,7 @@ export class SongPageState {
         try {
             this.files = await this.listFolder(folderPath);
             this.folderError = null;
+            if (this.viewerFile && folderOf(this.viewerFile) == folderPath) this.siblings = this.files;
         } catch (e) {
             this.files = [];
             this.folderError = (e as Error).message;
@@ -88,7 +110,7 @@ export class SongPageState {
         this.viewerFile = file;
         this.editing = false;
         this.transpose = 0;
-        return this.loadDocument(file);
+        return Promise.all([this.loadSiblings(file), this.loadDocument(file)]);
     }
 
     isPinned(file: SongFile): boolean {
@@ -108,6 +130,7 @@ export class SongPageState {
         if (this.editing && this.unsavedText && !confirm(`Discard your changes to ${this.viewerFile?.name}?`)) return false;
         this.editing = false;
         this.unsavedText = false;
+        this.syncing = false;
         return true;
     }
 
@@ -122,13 +145,44 @@ export class SongPageState {
     async editCopy() {
         const document = this.document;
         if (document?.kind != 'chart') return;
-        const folder = document.file.path.split('/').slice(0, -1).join('/');
-        const file = await this.createFile(folder, document.file.name.replace(/\.[^.]*$/, ''), writeBronto(document.chart));
+        const file = await this.createFile(folderOf(document.file), document.file.name.replace(/\.[^.]*$/, ''), writeBronto(document.chart));
         if (file) this.openInEditor(file, document.chart);
+    }
+
+    /** The audio file the chart in the viewer is synced with, in the player */
+    cueAudio() {
+        if (this.audio) this.putInPlayer(this.audio);
+    }
+
+    /** Sync the chart in the viewer with its audio file, in the editor */
+    startSync() {
+        if (!this.audio || this.document?.kind != 'chart') return;
+        this.cueAudio();
+        this.syncing = true;
+        this.editing = true;
+    }
+
+    /**
+     * Sync a chart with one of the audio files next to it: its `<audio>.bronto`, a copy of `chart` if there's none yet
+     * (the chart itself stays as it is), opened in the editor, syncing
+     */
+    async syncCopy(audio: SongFile, chart: Chart) {
+        if (!this.leaveEditor()) return;
+        const existing = chartOf(audio, this.siblings);
+        if (existing) {
+            await this.openInViewer(existing);
+            return this.startSync();
+        }
+        const file = await this.createFile(folderOf(audio), audio.name, writeBronto(chart));
+        if (!file) return;
+        this.putInPlayer(audio);
+        this.syncing = true;
+        this.openInEditor(file, chart);
     }
 
     private openInEditor(file: SongFile, chart: Chart) {
         this.viewerFile = file;
+        this.loadSiblings(file);
         this.document = chartDocument(file, fileTypeLabel(file), chart);
         this.documentError = null;
         this.transpose = 0;
@@ -144,6 +198,7 @@ export class SongPageState {
     closeChart(chart: Chart) {
         if (this.viewerFile) this.document = chartDocument(this.viewerFile, fileTypeLabel(this.viewerFile), chart);
         this.editing = false;
+        this.syncing = false;
     }
 
     /** A .bronto file in a folder, as an upload is made: shown there while it's sent, with what went wrong if it fails */
@@ -163,6 +218,15 @@ export class SongPageState {
         this.uploads = this.uploads.filter(other => other !== upload);
         await this.browse(this.folderPath);
         return fileAtPath(joinPath(folder, name));
+    }
+
+    /** The viewer file's folder: the one shown, or another one */
+    private async loadSiblings(file: SongFile) {
+        const folder = folderOf(file);
+        this.siblings = folder == this.folderPath ? this.files : [];
+        if (folder == this.folderPath) return;
+        const files = await this.listFolder(folder).catch(() => []);
+        if (this.viewerFile === file) this.siblings = files;
     }
 
     private listFolder(folderPath: string): Promise<SongFile[]> {
@@ -212,9 +276,9 @@ export class SongPageState {
 
     /** Read the folder and the open document again from storage */
     async sync() {
-        this.syncing = true;
+        this.syncingFolder = true;
         await Promise.all([this.browse(this.folderPath), this.viewerFile && this.loadDocument(this.viewerFile)]);
-        this.syncing = false;
+        this.syncingFolder = false;
     }
 
     private async loadDocument(file: SongFile) {

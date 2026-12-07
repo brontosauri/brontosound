@@ -22,7 +22,7 @@
      * Space plays and pauses, every play starts from the start point, which snaps to beats, bars or sections; so do arrows.
      * Practice settings, pin and delete show with Options. On phones it's a single bar that opens a sheet with every control.
      */
-    let { editable, songId, source, autoplay, chartInViewer, transpose = $bindable(), position = $bindable(), pinned, soundfonts, onTogglePin, onClose, onDeleteFile }: {
+    let { editable, songId, source, autoplay, chartInViewer, transpose = $bindable(), position = $bindable(), playing = $bindable(), pinned, soundfonts, onTogglePin, onClose, onDeleteFile }: {
         editable: boolean, // pin and delete the file
         songId: number,
         source: PlayerSource, // an audio or MIDI file, or a chart's track
@@ -30,6 +30,7 @@
         chartInViewer: boolean, // `source` is the chart in the viewer, which follows it
         transpose: number, // the chart's key, shared with the viewer
         position: number, // seconds, for the viewer to follow a chart
+        playing: boolean,
         pinned: boolean,
         soundfonts: SoundfontChoice, // for MIDI files
         onTogglePin: () => void,
@@ -46,6 +47,11 @@
     let confirmingDelete = $state<string | null>(null); // the path of the file asked about
 
     $effect(() => { position = transport.position; });
+    $effect(() => { playing = player.playing; });
+
+    /** For the page: syncing a chart plays and moves the audio file */
+    export const togglePlay = () => player.togglePlay();
+    export const seek = (seconds: number) => transport.seekTo(seconds);
 
     let startLabel = $derived(transport.startPoint === null ? '' : player.snap.label(transport.startPoint));
     let playedPercent = $derived(transport.duration ? transport.position / transport.duration * 100 : 0);

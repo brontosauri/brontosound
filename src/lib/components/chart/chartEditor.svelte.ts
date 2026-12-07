@@ -505,6 +505,12 @@ export class ChartEditor {
         return this.lines[this.caret.line].kind;
     }
 
+    /** A blank line can become a section or a comment, and one can switch between them or back */
+    get canSetKind(): boolean {
+        const line = this.lines[this.caret.line];
+        return !this.selection && (isBlank(line) || line.kind == 'section' || line.kind == 'comment');
+    }
+
     /** Make the caret's line a section or a comment, or back into lyrics */
     setKind(kind: 'lyrics' | Directive) {
         if (this.caretKind != kind) this.commit({ lines: setKind(this.lines, this.caret.line, kind) });
@@ -521,6 +527,24 @@ export class ChartEditor {
 
     setTime(time: Partial<ChartTime>) {
         this.commit({ time });
+    }
+
+    /** the selected lines that have a timestamp */
+    get selectedTimestamps(): number[] {
+        const selection = this.selection;
+        if (!selection) return [];
+        return this.lines.flatMap((line, i) => i >= selection.start.line && i <= selection.end.line && line.time !== null ? [i] : []);
+    }
+
+    /** Remove the selected lines' timestamps, so Sync gives them new ones */
+    removeSelectedTimestamps() {
+        const stamped = this.selectedTimestamps;
+        if (stamped.length) this.commit({ lines: this.lines.map((line, i) => stamped.includes(i) ? { ...line, time: null } : line) });
+    }
+
+    /** When a line starts in its audio file; null: no timestamp */
+    setTimestamp(line: number, time: number | null) {
+        this.commit({ lines: this.lines.map((l, i) => i == line ? { ...l, time } : l) });
     }
 }
 
