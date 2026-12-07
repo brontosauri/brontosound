@@ -18,8 +18,8 @@
     async function save(updated: string[]) {
         error = null;
         try {
-            await fetchApi(bandApi(`/song/${songId}/tags`), { method: 'POST', body: JSON.stringify({ tags: updated }) });
-            tags = updated;
+            const saved = await fetchApi<{ tags: string[] }>(bandApi(`/song/${songId}/tags`), { method: 'POST', body: JSON.stringify({ tags: updated }) });
+            tags = saved.tags;
         } catch (e) {
             error = `Couldn't save the tags: ${(e as Error).message}`;
         }
