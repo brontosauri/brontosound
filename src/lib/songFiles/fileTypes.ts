@@ -3,9 +3,9 @@ import type { SongFile } from './songFile';
 /**
  * What the song page does with a file, decided by its extension (docs/songPage.md):
  * documents open in the viewer, audio and MIDI in the player, anything else can only be downloaded.
- * `text` files are read first: they can hold a chord chart or an iReal Pro link.
+ * `text` files are read first: they can hold chords over lyrics or an iReal Pro link.
  */
-export type FileKind = 'folder' | 'chordpro' | 'onsong' | 'text' | 'markdown' | 'pdf' | 'audio' | 'midi' | 'other';
+export type FileKind = 'folder' | 'bronto' | 'chordpro' | 'lrc' | 'onsong' | 'text' | 'markdown' | 'pdf' | 'audio' | 'midi' | 'other';
 
 interface FileType {
     kind: FileKind;
@@ -13,11 +13,13 @@ interface FileType {
 }
 
 const FILE_TYPES: Record<string, FileType> = {
+    bronto: { kind: 'bronto', label: 'Chart' },
     cho: { kind: 'chordpro', label: 'ChordPro' },
     chopro: { kind: 'chordpro', label: 'ChordPro' },
     chordpro: { kind: 'chordpro', label: 'ChordPro' },
     crd: { kind: 'chordpro', label: 'ChordPro' },
     pro: { kind: 'chordpro', label: 'ChordPro' },
+    lrc: { kind: 'lrc', label: 'Synced lyrics' },
     onsong: { kind: 'onsong', label: 'OnSong' },
     txt: { kind: 'text', label: 'Text' },
     html: { kind: 'text', label: 'Web page' },
@@ -67,8 +69,8 @@ export function slotOf(file: SongFile): 'folder' | 'player' | 'viewer' {
     return kind == 'audio' || kind == 'midi' ? 'player' : 'viewer';
 }
 
-/** Plain-text files, which can be edited in the browser */
-export const isEditableText = (file: SongFile): boolean => ['chordpro', 'onsong', 'text', 'markdown'].includes(fileKind(file)) && !isWebPage(file);
+/** Charts Brontosound writes, and edits: other charts are edited as a .bronto copy */
+export const isBronto = (file: SongFile): boolean => fileKind(file) == 'bronto';
 
 export const isDownloadOnly = (file: SongFile): boolean => fileKind(file) == 'other';
 export const isDocument = (file: SongFile): boolean => slotOf(file) == 'viewer' && !isDownloadOnly(file);
@@ -79,7 +81,6 @@ export function fileHint(file: SongFile): string {
     const kind = fileKind(file);
     if (kind == 'folder') return 'Open folder';
     if (kind == 'other') return 'Download only';
-    if (kind == 'chordpro' || kind == 'onsong') return 'Opens in the viewer and can drive the player';
     if (isPlayable(file)) return 'Plays in the player';
     return 'Opens in the viewer';
 }

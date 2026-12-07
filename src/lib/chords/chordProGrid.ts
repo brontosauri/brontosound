@@ -1,4 +1,4 @@
-import type { BarLine, ChartLine } from './chordChart';
+import type { BarLine, ParsedLine } from './parsedChart';
 
 /** `|`, `||`, `|.`, `|:`, `:|`, `:|:`, and volta bar lines such as `|1`, `:|2`, `:|2>` */
 const BAR_LINE = /^(:?)\|([|.:]?)(\d*)>?$/;
@@ -8,7 +8,7 @@ const BAR_LINE = /^(:?)\|([|.:]?)(\d*)>?$/;
  * cells separated by spaces, bars separated by bar lines, optional text before and after.
  * A line without bar lines is text only.
  */
-export function parseGridLine(line: string): ChartLine {
+export function parseGridLine(line: string): ParsedLine {
     const tokens = line.trim().split(/\s+/);
     const barLineAt = tokens.flatMap((token, index) => BAR_LINE.test(token) ? [index] : []);
     if (barLineAt.length == 0) return { kind: 'comment', text: line.trim(), style: 'normal' };

@@ -1,18 +1,19 @@
-import type { ChordChart } from '$lib/chords/chordChart';
-import { chordChartTimeline, iRealTimeline, type ChartTimeline } from '$lib/chords/chartTimeline';
-import { parseChordPro } from '$lib/chords/chordPro';
+import { iRealTimeline, type ChartTimeline } from '$lib/chords/chartTimeline';
 import { looksLikeChordsOverLyrics, parseChordsOverLyrics } from '$lib/chords/chordsOverLyrics';
 import { parseIRealLinks, type IRealSong } from '$lib/chords/iRealPro';
 import { parseOnSong } from '$lib/chords/onSong';
+import { readBronto } from '$lib/chart/bronto';
+import { inFreeTime, type Chart } from '$lib/chart/chart';
+import { timelineOf } from '$lib/chart/chartBars';
+import { chartFromParsed } from '$lib/chart/chartFromParsed';
 import { fileKind, fileTypeLabel, isWebPage } from './fileTypes';
 import { songFileUrl, type SongFile } from './songFile';
 
-/** A file opened in the viewer, ready to show */
+/** A file opened in the viewer, ready to show. Every chart but iReal Pro's is read into a `Chart`. */
 export type SongDocument = { file: SongFile, typeLabel: string } & (
-    | { kind: 'chart', chart: ChordChart, timeline: ChartTimeline | null } // none for ChordPro: it doesn't say how long a line lasts
+    | { kind: 'chart', chart: Chart, timeline: ChartTimeline | null } // none in free time: the chart doesn't say how long a line lasts
     | { kind: 'iReal', song: IRealSong, timeline: ChartTimeline }
     | { kind: 'markdown', text: string }
-    | { kind: 'text', text: string }
     | { kind: 'pdf', url: string }
     | { kind: 'download' }
 );
@@ -27,8 +28,9 @@ export async function openDocument(songId: number, file: SongFile): Promise<Song
     const url = songFileUrl(songId, file);
 
     switch (fileKind(file)) {
-        case 'chordpro': return { file, typeLabel, kind: 'chart', chart: parseChordPro(await fetchText(url)), timeline: null };
-        case 'onsong': return chartDocument(file, typeLabel, parseOnSong(await fetchText(url)));
+        case 'bronto': return chartDocument(file, typeLabel, readBronto(await fetchText(url)));
+        case 'chordpro': case 'lrc': return chartDocument(file, typeLabel, inFreeTime(readBronto(await fetchText(url))));
+        case 'onsong': return chartDocument(file, typeLabel, inFreeTime(chartFromParsed(parseOnSong(await fetchText(url)))));
         case 'markdown': return { file, typeLabel, kind: 'markdown', text: await fetchText(url) };
         case 'text': return readTextDocument(file, typeLabel, await fetchText(url));
         case 'pdf': return { file, typeLabel, kind: 'pdf', url };
@@ -36,17 +38,16 @@ export async function openDocument(songId: number, file: SongFile): Promise<Song
     }
 }
 
-/** A text file may hold an iReal Pro link or a chords-over-lyrics chart; a web page that holds neither is download only */
+export function chartDocument(file: SongFile, typeLabel: string, chart: Chart): SongDocument {
+    return { file, typeLabel, kind: 'chart', chart, timeline: timelineOf(chart) };
+}
+
+/** A text file may hold an iReal Pro link, or lyrics, with chords over them or without; a web page without a link is download only */
 function readTextDocument(file: SongFile, typeLabel: string, text: string): SongDocument {
     const [iRealSong] = parseIRealLinks(text);
     if (iRealSong) return { file, typeLabel: 'iReal Pro', kind: 'iReal', song: iRealSong, timeline: iRealTimeline(iRealSong) };
     if (isWebPage(file)) return { file, typeLabel, kind: 'download' };
-    if (looksLikeChordsOverLyrics(text)) return chartDocument(file, 'Chord chart', parseChordsOverLyrics(text));
-    return { file, typeLabel, kind: 'text', text };
-}
-
-function chartDocument(file: SongFile, typeLabel: string, chart: ChordChart): SongDocument {
-    return { file, typeLabel, kind: 'chart', chart, timeline: chordChartTimeline(chart) };
+    return chartDocument(file, looksLikeChordsOverLyrics(text) ? 'Chords over lyrics' : typeLabel, inFreeTime(chartFromParsed(parseChordsOverLyrics(text))));
 }
 
 async function fetchText(url: string): Promise<string> {

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { faChevronRight, faUpload } from '@fortawesome/free-solid-svg-icons';
+    import { faChevronRight, faPlus, faUpload } from '@fortawesome/free-solid-svg-icons';
     import Fa from 'svelte-fa';
     import type { SongFile } from '$lib/songFiles/songFile';
     import type { Upload } from '$lib/songFiles/upload';
@@ -8,9 +8,9 @@
 
     /**
      * The song folder as icons, browsable into subfolders. When `editable`, files dropped on it, or picked with Upload,
-     * go into the folder shown.
+     * go into the folder shown, and so does a new chart.
      */
-    let { editable, rootName, folderPath, storagePath, files, uploads, error, isInViewer, isInPlayer, isPinned, onBrowse, onOpen, onUpload, onDismissUpload }: {
+    let { editable, rootName, folderPath, storagePath, files, uploads, error, isInViewer, isInPlayer, isPinned, onBrowse, onOpen, onUpload, onDismissUpload, onNewChart }: {
         editable: boolean,
         rootName: string, // the song folder's name
         folderPath: string, // relative to the song folder, "" for the song folder
@@ -25,6 +25,7 @@
         onOpen: (file: SongFile) => void,
         onUpload: (files: File[]) => void,
         onDismissUpload: (upload: Upload) => void,
+        onNewChart: () => void,
     } = $props();
 
     /** The folders from the song folder down to this one, each with its path */
@@ -83,6 +84,10 @@
                     <Fa icon={faUpload} size="sm" />Upload
                 </button>
                 <input bind:this={picker} type="file" multiple hidden onchange={picked} />
+                <button type="button" onclick={onNewChart}
+                    class="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 text-sm font-medium text-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-300 sm:h-9">
+                    <Fa icon={faPlus} size="sm" />New chart
+                </button>
             {/if}
         </div>
     </div>

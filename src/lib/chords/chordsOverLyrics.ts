@@ -1,19 +1,19 @@
-import { ChartBuilder } from './chartBuilder';
-import type { ChartLine, ChordChart, ChordSegment, SectionType } from './chordChart';
-import { applyDirective, parseBracketedChords, parseDirective } from './chordPro';
+import { ParsedChartBuilder } from './parsedChartBuilder';
+import type { ParsedLine, ParsedChart, ChordSegment, SectionType } from './parsedChart';
+import { applyDirective, applyLrcTag, parseBracketedChords, parseDirective } from './chordPro';
 import { isChord, isChordLine } from './chordSymbols';
 
 /**
  * Plain-text charts as found on the web (Ultimate Guitar and the like): a line of chords above each
  * line of lyrics, aligned by column, and section headers such as `[Chorus]` or `Verse 2:`.
  */
-export function parseChordsOverLyrics(text: string): ChordChart {
-    const chart = new ChartBuilder();
+export function parseChordsOverLyrics(text: string): ParsedChart {
+    const chart = new ParsedChartBuilder();
     parseChartBody(text.split(/\r?\n/), chart);
     return chart.build();
 }
 
-/** Whether a text file is a chord chart: it has chord lines */
+/** Whether a text file is chords over lyrics: it has chord lines */
 export function looksLikeChordsOverLyrics(text: string): boolean {
     return text.split(/\r?\n/).filter(isChordLine).length >= 2;
 }
@@ -23,14 +23,14 @@ export function looksLikeChordsOverLyrics(text: string): boolean {
  * section headers, chords over lyrics or in brackets, `(instructions)`, `# notes` (hidden) and ChordPro directives.
  * A line starting with "." or "`" is a chord line, whatever it holds.
  */
-export function parseChartBody(lines: string[], chart: ChartBuilder) {
+export function parseChartBody(lines: string[], chart: ParsedChartBuilder) {
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
         const directive = parseDirective(line);
         const header = sectionHeader(line);
 
         if (line.trim() == '') chart.blankLine();
-        else if (line.trimStart().startsWith('#')) continue;
+        else if (line.trimStart().startsWith('#') || applyLrcTag(chart.meta, line)) continue;
         else if (directive) applyDirective(chart, directive);
         else if (header) chart.startSection(sectionTypeOf(header), header);
         else if (/^\s*\(.*\)\s*$/.test(line)) chart.addLine({ kind: 'comment', text: line.trim().slice(1, -1), style: 'normal' });
@@ -61,7 +61,7 @@ const SECTION_WORDS = /^(intro|verse|pre-?chorus|chorus|refrain|bridge|solo|inst
 export function sectionHeader(line: string): string | null {
     const trimmed = line.trim();
     const bracketed = /^\[([^\]]+)\]$/.exec(trimmed);
-    if (bracketed && !isChord(bracketed[1])) return bracketed[1].trim();
+    if (bracketed && !isChord(bracketed[1]) && !/^\d/.test(bracketed[1])) return bracketed[1].trim(); // [0:12.00] is a timestamp
     const colon = /^([^:[\]]+):$/.exec(trimmed);
     if (colon && SECTION_WORDS.test(colon[1].trim())) return colon[1].trim();
     return null;
@@ -74,7 +74,7 @@ export function sectionTypeOf(label: string): SectionType {
 }
 
 /** Pair a chord line with the lyrics below it: each chord starts a segment at its column */
-export function mergeChordsOverLyrics(chordLine: string, lyrics: string): ChartLine {
+export function mergeChordsOverLyrics(chordLine: string, lyrics: string): ParsedLine {
     const chords = [...chordLine.matchAll(/\S+/g)];
     if (chords.length == 0) return { kind: 'lyrics', segments: [{ lyrics }] };
 

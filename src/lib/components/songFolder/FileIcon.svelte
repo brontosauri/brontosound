@@ -9,7 +9,7 @@
         downloadOnly?: boolean, // show the download icon whatever the file type
     } = $props();
 
-    const ICONS = { chordpro: 'chords', onsong: 'chords', text: 'text', markdown: 'text', pdf: 'pdf', audio: 'audio', midi: 'midi', folder: 'folder', other: 'download' } as const;
+    const ICONS = { bronto: 'chords', chordpro: 'chords', lrc: 'chords', onsong: 'chords', text: 'text', markdown: 'text', pdf: 'pdf', audio: 'audio', midi: 'midi', folder: 'folder', other: 'download' } as const;
     let icon = $derived(downloadOnly ? 'download' : ICONS[fileKind(file)]);
 </script>
 

@@ -1,5 +1,5 @@
 /**
- * Something the player plays: an audio file, a MIDI file, or a chord chart's metronome.
+ * Something the player plays: an audio file, a MIDI file, or a chart's metronome.
  * Times are seconds into the song at its own tempo, whatever the playback speed.
  */
 export interface PlaybackEngine {

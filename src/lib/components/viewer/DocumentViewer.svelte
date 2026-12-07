@@ -1,29 +1,29 @@
 <script lang="ts">
-    import { faChevronLeft, faChevronRight, faDownload, faPencil, faPlay, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+    import { faChevronLeft, faChevronRight, faCopy, faDownload, faPencil, faPlay, faTrashCan } from '@fortawesome/free-solid-svg-icons';
     import { Spinner } from 'flowbite-svelte';
     import Fa from 'svelte-fa';
-    import { chartKey } from '$lib/chords/chordChart';
     import { keyLabel } from '$lib/chords/chordSymbols';
-    import { fileTypeLabel, isEditableText } from '$lib/songFiles/fileTypes';
+    import { chartKey, type Chart } from '$lib/chart/chart';
+    import { fileTypeLabel, isBronto } from '$lib/songFiles/fileTypes';
     import type { SongDocument } from '$lib/songFiles/songDocument';
     import { songFileUrl, type SongFile } from '$lib/songFiles/songFile';
     import DeleteConfirmRow from '../controls/DeleteConfirmRow.svelte';
     import PinButton from '../controls/PinButton.svelte';
     import Stepper from '../controls/Stepper.svelte';
-    import ChordChartView from './ChordChartView.svelte';
+    import ChartEditor from '../chart/ChartEditor.svelte';
+    import ChartView from '../chart/ChartView.svelte';
     import DownloadPanel from './DownloadPanel.svelte';
     import IRealChartView from './IRealChartView.svelte';
     import MarkdownView from './MarkdownView.svelte';
     import PdfView from './PdfView.svelte';
     import TextEditor from './TextEditor.svelte';
-    import TextView from './TextView.svelte';
 
     /**
-     * The file selected in the folder, shown in full: charts, documents, or a download panel. When `editable`, text files can be edited.
-     * A card from `sm` up, edge to edge on phones.
+     * The file selected in the folder, shown in full: charts, documents, or a download panel. When `editable`, charts and
+     * Markdown can be edited; other charts are edited as a .bronto copy. A card from `sm` up, edge to edge on phones.
      */
     let { editable, songId, file, document, error, pinned, onTogglePin, playable, inPlayer, onPlay, transpose = $bindable(), activeBar,
-        editing = $bindable(), unsavedText = $bindable(), onSaveText, onCloseEditor, onDelete }: {
+        editing = $bindable(), unsavedText = $bindable(), onSaveText, onCloseEditor, onEditCopy, onSaveChart, onChartDone, onDelete }: {
         editable: boolean, // edit, pin and delete
         songId: number,
         file: SongFile | null,
@@ -36,10 +36,13 @@
         onPlay: () => void, // put this chart in the player and play it
         transpose: number, // semitones, for charts
         activeBar: number | null, // the bar the player is on, when a chart drives it
-        editing: boolean, // `file` is open in the text editor
-        unsavedText: boolean,
+        editing: boolean, // `file` is open in an editor
+        unsavedText: boolean, // in the text editor (charts save as you type)
         onSaveText: (text: string) => Promise<void>,
         onCloseEditor: () => void,
+        onEditCopy: () => void, // a chart that isn't .bronto
+        onSaveChart: (text: string) => Promise<void>,
+        onChartDone: (chart: Chart) => void,
         onDelete: () => Promise<void>,
     } = $props();
 
@@ -49,7 +52,8 @@
     let pdfPages = $state(0);
 
     let key = $derived(document?.kind == 'chart' ? chartKey(document.chart) : document?.kind == 'iReal' ? document.song.key : undefined);
-    let isChart = $derived(document?.kind == 'chart' || document?.kind == 'iReal');
+    let isChart = $derived((document?.kind == 'chart' && !!key) || document?.kind == 'iReal');
+    const copyName = (file: SongFile) => file.name.replace(/\.[^.]*$/, '') + '.bronto';
     const transposeBy = (semitones: number) => transpose = Math.min(11, Math.max(-11, transpose + semitones));
 
     const outlineButton = 'inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-[13px] font-medium text-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-primary-300';
@@ -58,8 +62,11 @@
     const actionButton = `${actionLayout} inline-flex items-center rounded-lg border px-3 text-[13px] font-medium focus:outline-none focus:ring-4 focus:ring-primary-300`;
 </script>
 
-<section aria-label="Viewer" class="overflow-hidden border-y border-gray-200 sm:rounded-lg sm:border-x">
-    {#if file && editing}
+<!-- While editing, the chord picker may reach past the card -->
+<section aria-label="Viewer" class="{editing ? '' : 'overflow-hidden'} border-y border-gray-200 sm:rounded-lg sm:border-x">
+    {#if file && editing && document?.kind == 'chart'}
+        <ChartEditor {file} chart={document.chart} onSave={onSaveChart} onDone={onChartDone} />
+    {:else if file && editing}
         <TextEditor {songId} {file} bind:dirty={unsavedText} onSave={onSaveText} onCancel={onCloseEditor} />
     {:else if file}
         <div class="flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-gray-200 py-3 pl-4 pr-4 sm:py-2 sm:pl-5">
@@ -89,8 +96,12 @@
                     </div>
                 {/if}
                 <div class="grid w-full auto-cols-fr grid-flow-col gap-2 sm:flex sm:w-auto">
-                    {#if editable && isEditableText(file) && document}
+                    {#if editable && (document?.kind == 'markdown' || (document?.kind == 'chart' && isBronto(file)))}
                         <button type="button" class="{actionButton} border-gray-300 bg-white text-gray-900 hover:bg-gray-50" onclick={() => editing = true}><Fa icon={faPencil} size="xs" />Edit</button>
+                    {:else if editable && document?.kind == 'chart'}
+                        <button type="button" class="{actionButton} border-gray-300 bg-white text-gray-900 hover:bg-gray-50" title="Creates {copyName(file)} next to it" onclick={onEditCopy}>
+                            <Fa icon={faCopy} size="xs" />Edit a copy
+                        </button>
                     {/if}
                     {#if document?.kind != 'download'}
                         <a href={songFileUrl(songId, file, true)} class="{actionButton} border-gray-300 bg-white text-gray-900 hover:bg-gray-50"><Fa icon={faDownload} size="xs" />Download</a>
@@ -114,13 +125,11 @@
         {:else if !document}
             <div class="flex justify-center py-14"><Spinner /></div>
         {:else if document.kind == 'chart'}
-            <ChordChartView chart={document.chart} timeline={document.timeline} {transpose} {activeBar} />
+            <ChartView chart={document.chart} timeline={document.timeline} {transpose} {activeBar} />
         {:else if document.kind == 'iReal'}
             <IRealChartView song={document.song} timeline={document.timeline} {transpose} {activeBar} />
         {:else if document.kind == 'markdown'}
             <MarkdownView text={document.text} />
-        {:else if document.kind == 'text'}
-            <TextView text={document.text} />
         {:else if document.kind == 'pdf'}
             <PdfView url={document.url} bind:page={pdfPage} bind:pageCount={pdfPages} />
         {:else}

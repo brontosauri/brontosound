@@ -39,7 +39,7 @@
         isInViewer={file => isSame(page.viewerFile, file)}
         isInPlayer={file => isSame(page.playerSource?.file ?? null, file)}
         isPinned={file => page.isPinned(file)}
-        onBrowse={path => page.browse(path)} onOpen={file => page.open(file)}
+        onBrowse={path => page.browse(path)} onOpen={file => page.open(file)} onNewChart={() => page.newChart()}
         onUpload={files => page.upload(files)} onDismissUpload={upload => page.dismissUpload(upload)} />
 
     <DocumentViewer {editable} songId={song.id} file={page.viewerFile} document={page.document} error={page.documentError}
@@ -47,7 +47,8 @@
         playable={!!page.chartSource} inPlayer={page.chartInPlayer} onPlay={() => page.playChart()}
         bind:transpose={page.transpose} {activeBar}
         bind:editing={page.editing} bind:unsavedText={page.unsavedText} onCloseEditor={() => page.leaveEditor()}
-        onSaveText={text => page.saveText(page.viewerFile!, text)} onDelete={() => page.deleteFile(page.viewerFile!)} />
+        onSaveText={text => page.saveText(page.viewerFile!, text)} onEditCopy={() => page.editCopy()}
+        onSaveChart={text => page.saveChart(page.viewerFile!, text)} onChartDone={chart => page.closeChart(chart)} onDelete={() => page.deleteFile(page.viewerFile!)} />
 </div>
 
 {#if page.playerSource}

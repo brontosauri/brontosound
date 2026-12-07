@@ -3,7 +3,7 @@ import { audioContext, resumeAudio, type PlaybackEngine } from './engine';
 import { LookaheadScheduler, MediaClock } from './mediaClock';
 
 /**
- * A chord chart in the player: a metronome counting through the chart's bars.
+ * A chart in the player (one in Bars, or iReal Pro's): a metronome counting through its bars.
  * Transposing is the viewer's business, so `setTranspose` does nothing here.
  */
 export class MetronomeEngine implements PlaybackEngine {

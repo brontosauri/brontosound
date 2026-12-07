@@ -1,13 +1,13 @@
-import { ChartBuilder } from './chartBuilder';
-import type { ChordChart } from './chordChart';
+import { ParsedChartBuilder } from './parsedChartBuilder';
+import type { ParsedChart } from './parsedChart';
 import { parseChartBody } from './chordsOverLyrics';
 
 /**
  * OnSong (https://onsongapp.com/docs/features/formats/onsong): a metadata block of `Name: value` lines
  * up to the first blank line (or the first two untagged lines, as title and artist), then a free-form body.
  */
-export function parseOnSong(text: string): ChordChart {
-    const chart = new ChartBuilder();
+export function parseOnSong(text: string): ParsedChart {
+    const chart = new ParsedChartBuilder();
     const lines = text.split(/\r?\n/);
     const bodyStart = readMetadata(lines, chart);
     parseChartBody(lines.slice(bodyStart), chart);
@@ -17,7 +17,7 @@ export function parseOnSong(text: string): ChordChart {
 const TAG = /^([A-Za-z][\w -]*):\s*(.+)$/;
 
 /** Read the metadata block into the chart; returns the index of the first body line */
-function readMetadata(lines: string[], chart: ChartBuilder): number {
+function readMetadata(lines: string[], chart: ParsedChartBuilder): number {
     const { meta } = chart;
     let untagged = 0;
     let i = 0;
@@ -35,7 +35,7 @@ function readMetadata(lines: string[], chart: ChartBuilder): number {
     return i;
 }
 
-function applyTag(chart: ChartBuilder, name: string, value: string) {
+function applyTag(chart: ParsedChartBuilder, name: string, value: string) {
     const { meta } = chart;
     if (name == 'title') meta.title = value;
     else if (name == 'artist' || name == 'author') meta.subtitles.push(value);

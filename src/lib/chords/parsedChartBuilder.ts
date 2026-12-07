@@ -1,15 +1,15 @@
-import type { ChartLine, ChartMeta, ChartSection, ChordChart, SectionType } from './chordChart';
+import type { ParsedLine, ParsedMeta, ParsedSection, ParsedChart, SectionType } from './parsedChart';
 
 /**
  * Collects lines into sections while a parser reads a chart top to bottom.
  * Lines outside any explicit section go into paragraphs, which blank lines separate.
  */
-export class ChartBuilder {
-    meta: ChartMeta = { subtitles: [] };
-    private sections: ChartSection[] = [];
-    private current: ChartSection | null = null;
+export class ParsedChartBuilder {
+    meta: ParsedMeta = { subtitles: [] };
+    private sections: ParsedSection[] = [];
+    private current: ParsedSection | null = null;
     private explicit = false; // whether `current` was opened by a section start, rather than by a paragraph
-    private lastChorus: ChartSection | null = null;
+    private lastChorus: ParsedSection | null = null;
 
     startSection(type: SectionType, label?: string) {
         this.current = { type, label: label || undefined, lines: [] };
@@ -27,7 +27,7 @@ export class ChartBuilder {
         return this.current?.type;
     }
 
-    addLine(line: ChartLine) {
+    addLine(line: ParsedLine) {
         if (!this.current) {
             this.current = { type: 'none', lines: [] };
             this.sections.push(this.current);
@@ -51,13 +51,13 @@ export class ChartBuilder {
         this.sections.push({ type: 'chorus', label: label || this.lastChorus.label, lines: [], recalled: this.lastChorus });
     }
 
-    build(): ChordChart {
+    build(): ParsedChart {
         this.sections.forEach(section => section.lines = withoutTrailingSpace(section.lines));
         return { meta: this.meta, sections: this.sections.filter(section => section.lines.length > 0 || section.recalled) };
     }
 }
 
-function withoutTrailingSpace(lines: ChartLine[]): ChartLine[] {
+function withoutTrailingSpace(lines: ParsedLine[]): ParsedLine[] {
     let end = lines.length;
     while (end > 0 && lines[end - 1].kind == 'space') end--;
     return lines.slice(0, end);

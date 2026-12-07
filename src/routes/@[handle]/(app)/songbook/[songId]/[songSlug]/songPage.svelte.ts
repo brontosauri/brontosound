@@ -1,15 +1,16 @@
 import { fetchApi } from '$lib/db';
-import { playableChart, openDocument, type SongDocument } from '$lib/songFiles/songDocument';
-import { defaultFiles, slotOf } from '$lib/songFiles/fileTypes';
-import { fileAtPath, songFileUrl, type SongFile, type SongPins } from '$lib/songFiles/songFile';
+import { playableChart, openDocument, chartDocument, type SongDocument } from '$lib/songFiles/songDocument';
+import { defaultFiles, fileTypeLabel, slotOf } from '$lib/songFiles/fileTypes';
+import { fileAtPath, joinPath, songFileUrl, type SongFile, type SongPins } from '$lib/songFiles/songFile';
 import { uploadSongFile, type Upload } from '$lib/songFiles/upload';
 import type { PlayerSource } from '$lib/player/loadEngine';
-import { chartKey } from '$lib/chords/chordChart';
+import { writeBronto } from '$lib/chart/bronto';
+import { emptyChart, chartKey, type Chart } from '$lib/chart/chart';
 import { bandApi } from '$lib/bandApi';
 
 /**
  * The song page's state: the folder being browsed, the file in the viewer, what the player plays, the pins,
- * and the changes made from the page: uploads, deletions, text edits.
+ * and the changes made from the page: uploads, new charts, deletions, edits.
  * Pinned files open with the page; with nothing pinned, the first document and the first audio file do.
  */
 export class SongPageState {
@@ -75,7 +76,7 @@ export class SongPageState {
     async browse(folderPath: string) {
         this.folderPath = folderPath;
         try {
-            this.files = await fetchApi(bandApi(`/song/${this.songId}/folder?path=${encodeURIComponent(folderPath)}`));
+            this.files = await this.listFolder(folderPath);
             this.folderError = null;
         } catch (e) {
             this.files = [];
@@ -108,6 +109,64 @@ export class SongPageState {
         this.editing = false;
         this.unsavedText = false;
         return true;
+    }
+
+    /** A new chart in the folder shown, opened in the editor */
+    async newChart() {
+        if (!this.leaveEditor()) return;
+        const file = await this.createFile(this.folderPath, 'chart', '');
+        if (file) this.openInEditor(file, emptyChart());
+    }
+
+    /** The chart in the viewer as a .bronto file next to it, opened in the editor: other formats are read, never written */
+    async editCopy() {
+        const document = this.document;
+        if (document?.kind != 'chart') return;
+        const folder = document.file.path.split('/').slice(0, -1).join('/');
+        const file = await this.createFile(folder, document.file.name.replace(/\.[^.]*$/, ''), writeBronto(document.chart));
+        if (file) this.openInEditor(file, document.chart);
+    }
+
+    private openInEditor(file: SongFile, chart: Chart) {
+        this.viewerFile = file;
+        this.document = chartDocument(file, fileTypeLabel(file), chart);
+        this.documentError = null;
+        this.transpose = 0;
+        this.editing = true;
+    }
+
+    /** Saving as you type: the editor stays open */
+    async saveChart(file: SongFile, text: string) {
+        await fetchApi(songFileUrl(this.songId, file), { method: 'PUT', body: text });
+    }
+
+    /** Done editing: the viewer shows the chart as saved */
+    closeChart(chart: Chart) {
+        if (this.viewerFile) this.document = chartDocument(this.viewerFile, fileTypeLabel(this.viewerFile), chart);
+        this.editing = false;
+    }
+
+    /** A .bronto file in a folder, as an upload is made: shown there while it's sent, with what went wrong if it fails */
+    private async createFile(folder: string, baseName: string, text: string): Promise<SongFile | null> {
+        const taken = (folder == this.folderPath ? this.files : await this.listFolder(folder)).map(file => file.name);
+        let name = `${baseName}.bronto`;
+        for (let n = 2; taken.includes(name); n++) name = `${baseName} ${n}.bronto`;
+
+        this.uploads.push({ file: new File([text], name), folder, progress: null, error: null });
+        const upload = this.uploads.at(-1)!; // the reactive copy
+        try {
+            await uploadSongFile(this.songId, upload, fraction => upload.progress = fraction);
+        } catch (e) {
+            upload.error = (e as Error).message;
+            return null;
+        }
+        this.uploads = this.uploads.filter(other => other !== upload);
+        await this.browse(this.folderPath);
+        return fileAtPath(joinPath(folder, name));
+    }
+
+    private listFolder(folderPath: string): Promise<SongFile[]> {
+        return fetchApi(bandApi(`/song/${this.songId}/folder?path=${encodeURIComponent(folderPath)}`));
     }
 
     async saveText(file: SongFile, text: string) {

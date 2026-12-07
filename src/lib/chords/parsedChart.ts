@@ -1,34 +1,35 @@
 /**
- * A lyrics-and-chords chart, as read from ChordPro, OnSong or chords-over-lyrics text (docs/songPage.md).
- * iReal Pro charts are bar grids and have their own model, in iRealPro.ts.
+ * A chart as the OnSong and chords-over-lyrics parsers read it, in sections, before it becomes a `Chart` (src/lib/chart/),
+ * which the song page draws and edits. iReal Pro charts are bar grids and have their own model, in iRealPro.ts.
  */
-export interface ChordChart {
-    meta: ChartMeta;
-    sections: ChartSection[];
+export interface ParsedChart {
+    meta: ParsedMeta;
+    sections: ParsedSection[];
 }
 
-export interface ChartMeta {
+export interface ParsedMeta {
     title?: string;
     subtitles: string[]; // subtitle, artist, composer… in the order found
     key?: string;
     capo?: string;
     tempo?: number; // bpm
     time?: string; // "4/4"
+    barsPerLine?: number; // .bronto's `{x_bars_per_line}`
 }
 
 /** How a section renders: chorus is set apart, tab is monospace, grid is a bar grid */
 export type SectionType = 'verse' | 'chorus' | 'bridge' | 'tab' | 'grid' | 'none';
 
-export interface ChartSection {
+export interface ParsedSection {
     type: SectionType;
     label?: string;
-    lines: ChartLine[];
+    lines: ParsedLine[];
     /** For a chorus recall (`{chorus}`): the chorus played again here, shown by its label only */
-    recalled?: ChartSection;
+    recalled?: ParsedSection;
 }
 
-export type ChartLine =
-    | { kind: 'lyrics', segments: ChordSegment[] } // a chords-only line has empty lyrics
+export type ParsedLine =
+    | { kind: 'lyrics', segments: ChordSegment[], time?: number } // a chords-only line has empty lyrics; `time`: an LRC timestamp, in seconds
     | { kind: 'comment', text: string, style: 'normal' | 'italic' | 'box' }
     | { kind: 'tab', text: string }
     | { kind: 'grid', row: GridRow }
@@ -60,16 +61,8 @@ export interface BarLine {
     volta?: string; // ending number, written on the bar line that opens it
 }
 
-/** The chart's key, or its first chord when it doesn't say: used to spell transposed chords */
-export function chartKey(chart: ChordChart): string | undefined {
-    return chart.meta.key ?? chart.sections
-        .flatMap(section => section.lines)
-        .flatMap(line => line.kind == 'lyrics' ? line.segments : [])
-        .find(segment => segment.chord)?.chord;
-}
-
 const SECTION_NAMES: Record<SectionType, string> = {
     verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge', tab: 'Tab', grid: 'Grid', none: '',
 };
 
-export const sectionName = (section: ChartSection): string => section.label ?? SECTION_NAMES[section.type];
+export const sectionName = (section: ParsedSection): string => section.label ?? SECTION_NAMES[section.type];
