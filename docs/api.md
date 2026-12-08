@@ -42,7 +42,7 @@ As the songs (`songbook.ts`, `songs.ts`) and gigs (`live.ts`, `venues.ts`, `gigs
 
 Checks: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (the route table test fails when table and `+server.ts` files differ). Then the pages and the API on the agent instance (`agent` in `.claude/launch.json`; `fetch('/api/v1/…')` from the page works with the session cookie, or a token from Profile → Apps).
 
-**Data**: the schema follows the entities (`synchronize`), so renaming a column drops it: rename the property and keep the column with `@Column({ name: 'oldName' })`. Enum columns carry a `CHECK`: a value leaves the TS enum only after an upgrade step converted its rows and every instance ran it (until then the column's `enum:` lists it, as `LiveVenueLink.source` does with `GOOGLE_MAPS`).
+**Data**: a change to an entity comes with its migration, which converts the rows it needs to ([upgrades.md](upgrades.md)).
 
 ## Not done yet
 

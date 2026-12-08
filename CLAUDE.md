@@ -16,6 +16,7 @@ npm run release:dry  # preview the release
 npm run init         # create config/config.json (authSecret, admin password) and data/; until then pages show how
 npm run -s hash-password  # hash for adminPasswordHash in config/config.json
 npm run fetch-soundfont   # download FluidR3_GM into data/soundfonts (MIDI playback)
+npm run -s generate-migration <Name>  # the migration of what the entities changed
 ```
 
 Docker build/run instructions: see [README.md](README.md).
@@ -37,7 +38,7 @@ Keep the code elegant, minimal, modular and readable. Your edits should be strai
 
 **Every line a developer reads must matter today.** Code that is read has to be beautiful, consistent and minimal:
 
-- **No compatibility code.** The app handles the data of its own release only: no fallbacks for what older versions wrote, no branches for one-off cases. Bringing older data up to date is an upgrade step ([docs/upgrades.md](docs/upgrades.md)), kept apart in `src/upgrades/` and deleted once every instance has run it.
+- **No compatibility code.** The app handles the data of its own release only: no fallbacks for what older versions wrote, no branches for one-off cases. Bringing older data up to date is a migration (database) or an upgrade step (files) ([docs/upgrades.md](docs/upgrades.md)), never code in the app.
 - **One concept, one model.** A thing works the same wherever it lives: a band's files are its folder with a folder per kind, on herd storage as on WebDAV. Never branch a model for one place; fix the inconsistency instead of working around it.
 - **Readable, not compressed.** Concise means no redundant code and no needless logic, not fewer characters. One idea per line: name intermediate values, write a function's steps as statements, prefer `if` to chained ternaries and `&&` tricks, and split a line that needs rereading.
 
@@ -51,7 +52,7 @@ Conventional Commits (`feat:`, `fix:`, `refactor:`, …) — `standard-version` 
 
 - A herd of bands, see [docs/herd.md](docs/herd.md). `src/routes/@[handle]/(app)/**` — a band's UI, at `/@<handle>/…` (Dashboard: `/dashboard`); `/me` your profile and bands, `/admin` the herd's. Never save client input as is: it is parsed by zod schemas, an endpoint's in the route table, a form action's in its `formAction()` ([forms.ts](src/lib/server/forms.ts)); ids, authorship, band and relations are the server's.
 - The API, `/api/v1` ([docs/api.md](docs/api.md)): every operation is in the route table [routes.ts](src/lib/api/routes.ts), with its permission and zod schemas; each `+server.ts` binds its handlers with `endpoint()`, and the browser calls them with `api()` ([src/lib/api](src/lib/api/index.ts)). A resource has one type, the API's, which `src/lib/server` hands endpoints and page loads alike.
-- `src/lib/dbEntities/*.ts` — TypeORM entities. Registered in the `entities` array in [src/lib/db.ts](src/lib/db.ts) — new entities must be added there. `synchronize: true`, no migrations. DB at `data/database/database.sqlite`.
+- `src/lib/dbEntities/*.ts` — TypeORM entities. Registered in the `entities` array in [src/lib/db.ts](src/lib/db.ts) — new entities must be added there. The schema is the migrations' in `src/lib/migrations/`: change an entity, then `npm run -s generate-migration <Name>` ([docs/upgrades.md](docs/upgrades.md)). DB at `data/database/database.sqlite`.
 - Most entities extend `UserCreatedEntity` (id, createdBy, lastModifiedBy, creationDate).
 - [src/lib/db.ts](src/lib/db.ts) — `TypeOrm.getDb()/getRepository()` singleton.
 - Entities stay on the server: page loads hand the browser the API's types (plain JSON), from `src/lib/server`.
@@ -60,7 +61,7 @@ Conventional Commits (`feat:`, `fix:`, `refactor:`, …) — `standard-version` 
 - Outgoing email, when herd admins set SMTP: [mail.ts](src/lib/server/mail.ts); flows that need it fall back to links people pass on.
 - Herd settings: in the database, cached by [src/lib/server/herdSettings.ts](src/lib/server/herdSettings.ts); never send them raw to the client — use `safeHerdSettings()`. `config/config.json`, from [config/config.template.json](config/config.template.json) (operator-only, read by [instanceConfig.ts](src/lib/server/instanceConfig.ts)) holds `authSecret` and the built-in admin's `adminPasswordHash`; `ORIGIN` and `AUTH_URL` stay env vars. Band settings are on the `Band`.
 - Backline (the band's companion app for playing live) signs in with OAuth and hosts the band's live session through the API (`…/backline/live`); members and PIN guests join it on `/@<handle>/backline/live` (a public route: it checks access itself). See [docs/backline.md](docs/backline.md); code in `src/lib/server/backline/`.
-- Data upgrades: [src/upgrades/](src/upgrades/index.ts) runs, at startup, what brings an older instance's data to this release ([docs/upgrades.md](docs/upgrades.md)).
+- Upgrades: [src/upgrades/](src/upgrades/index.ts) runs, at startup, the database's migrations then the files' upgrade steps, which bring an older instance's data to this release ([docs/upgrades.md](docs/upgrades.md)).
 - Song files (readme, chordpro) live in file storage, not the DB: `PersistedStorage` in [src/lib/server/storage.ts](src/lib/server/storage.ts), per band via `bandStorage()` ([bands.ts](src/lib/server/bands.ts)): the band's folder, in `data/files/` or on its own WebDAV, with a folder per kind of file: songs in `songsFolderOf(band)` (`Songs/`, or the one WebDAV owners name). Paths are relative to the band's folder and can't leave it; never build paths from client input without `isFolderName()` or the song-scoped helpers in [songFolder.ts](src/lib/server/songFolder.ts).
 - Song page: folder browser, viewer (charts in every format drawn the same way, PDF…), chart editor and practice player, see [docs/songPage.md](docs/songPage.md). Charts are saved as `.bronto` (ChordPro with bars, timestamps and sections, read by Backline too): [docs/bronto.md](docs/bronto.md).
 - Venue maps: the provider (OpenStreetMap, Mapbox, HERE, Google) is chosen by `mapsProvider` in herd settings, see [docs/maps.md](docs/maps.md); code in `src/lib/maps/` and `src/lib/components/maps/`.

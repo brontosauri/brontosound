@@ -21,7 +21,8 @@
     "update-version-file": "node scripts/update-version.js",
     "init": "vite-node --root scripts scripts/init.js",
     "hash-password": "vite-node --root scripts scripts/hash-password.js",
-    "fetch-soundfont": "vite-node --root scripts scripts/fetch-soundfont.js"
+    "fetch-soundfont": "vite-node --root scripts scripts/fetch-soundfont.js",
+    "generate-migration": "node scripts/generate-migration.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

@@ -39,9 +39,7 @@ export class LiveVenueLink extends LocationLink {
     @Column({type: 'boolean', default: false})
     hidden?: boolean = false
 
-    // GOOGLE_MAPS: links found before other maps providers, which upgrade step 20261208-maps-provider-links makes
-    // MAPS_PROVIDER. Drop it once every instance ran the step: until then the column's CHECK must allow it
-    @Column({ type: 'simple-enum', enum: [...Object.values(LiveVenueLinkSource), 'GOOGLE_MAPS'] })
+    @Column({ type: 'simple-enum', enum: LiveVenueLinkSource })
     source: LiveVenueLinkSource
 
     @ManyToOne(() => LiveVenue, venue => venue.links, { onDelete: 'CASCADE' })

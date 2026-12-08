@@ -1,15 +1,21 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import TypeOrm from '$lib/db';
 import { localDataRoot } from '$lib/server/config';
+import { adoptMigrations } from './adoptMigrations';
 
-// Upgrade steps (docs/upgrades.md): what brings an instance's data from the previous release to this one. Each is a file
-// here, `<yyyymmdd>-<what>.ts`, its default export the step; each runs once per instance, in name order, at startup
+// Brings an instance's data to this release, at startup (docs/upgrades.md): the database's migrations
+// (src/lib/migrations), then the upgrade steps of its files. Each step is a file here, `<yyyymmdd>-<what>.ts`, its
+// default export the step; each runs once per instance, in name order
 
 type Step = () => Promise<void>;
 
 const steps = import.meta.glob<Step>('./[0-9]*.ts', { import: 'default' });
 
-/** Runs the steps this instance's data hasn't been through */
+/** Runs the migrations and steps this instance's data hasn't been through */
 export async function upgradeData(): Promise<void> {
+    const db = await TypeOrm.getDb();
+    await adoptMigrations(db);
+    await db.runMigrations({ transaction: 'each' });
     await runSteps(steps, `${localDataRoot}/upgrades.json`);
 }
 
@@ -29,7 +35,7 @@ export async function runSteps(steps: Record<string, () => Promise<Step>>, recor
     }
     const done: string[] = JSON.parse(readFileSync(record, 'utf-8')).done ?? [];
     for (const file of files.filter(file => !done.includes(nameOf(file)))) {
-        console.info(`Upgrading the data: ${nameOf(file)}`);
+        console.info(`Files: running upgrade step ${nameOf(file)}`);
         await (await steps[file]())();
         done.push(nameOf(file));
         save(done);
