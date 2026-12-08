@@ -27,7 +27,7 @@ Users and bands share one namespace of handles (`/@lucia`, `/@the-ammonites`), c
 
 A band's pages are at `/@<handle>/…` (the `(app)` route group; its Dashboard at `/@<handle>/dashboard`, as `/@<handle>` is its public profile) and its API at `/@<handle>/api/…`; `/@<handle>/app/…`, their old address, redirects. [hooks.server.ts](../src/hooks.server.ts) finds the user's membership (404 for anyone else, herd admins included) and adds its permissions to the session; endpoints get the band from `requireBandPermission()` and scope every query to it. `/app` sends you to your band, or to your Home (`/home`: your bands and invites; signing in lands there, and on `/`) if you have several.
 
-Every band-owned row (songs, tags, song folders, venues, gigs, contacts, Backline links) has a `band`; deleting a band cascades.
+Every band-owned row (songs, tags, song folders, venues, gigs, contacts) has a `band`; deleting a band cascades.
 
 ## Members and invites
 

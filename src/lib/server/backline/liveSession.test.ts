@@ -6,8 +6,9 @@ import { admitGuest, announce, clientFor, dropHost, dropHostOf, hostFor, isLiveG
 import { Mailbox } from './mailbox';
 
 const BAND = 1, OTHER_BAND = 2;
-const backline = { band: BAND, instance: 'a', tokenHash: 'hash', user: 1, by: 'Anna', public: true, pin: '123456', page: '<p>remote</p>' };
-const otherBackline = { band: OTHER_BAND, instance: 'z', tokenHash: 'other', user: 2, by: 'Zoe', public: true, pin: '999999', page: '<p>other</p>' };
+const backline = { band: BAND, instance: 'a', token: 5, user: 1, by: 'Anna', public: true, pin: '123456', page: '<p>remote</p>' };
+const anna = { user: 1, token: 5 }, zoe = { user: 2, token: 6 };
+const otherBackline = { band: OTHER_BAND, instance: 'z', token: 6, user: 2, by: 'Zoe', public: true, pin: '999999', page: '<p>other</p>' };
 
 describe('mailbox', () => {
     it('keeps messages until a later pull confirms them', async () => {
@@ -27,7 +28,7 @@ describe('mailbox', () => {
 });
 
 describe('live session', () => {
-    beforeEach(() => ['hash', 'other'].forEach(dropHost));
+    beforeEach(() => [5, 6].forEach(dropHost));
 
     it('is live once a Backline announces, with the page it sent', () => {
         expect(liveBackline(BAND)).toBeNull();
@@ -63,11 +64,11 @@ describe('live session', () => {
 
     it('passes messages both ways', async () => {
         announce(backline);
-        const host = hostFor(BAND, 'a', 'hash');
+        const host = hostFor(BAND, 'a', anna);
         const id = join(BAND, 'user:1', 'Anna', false, 2)!;
         toHost(id, ['{"t":"hello"}']);
-        expect((await host.inbox.pull(0)).items).toEqual([{ c: id, join: 'Anna' }, { c: id, m: '{"t":"hello"}' }]);
-        toClients(host, [{ c: id, m: '{"t":"hi"}' }, { c: 'nobody', m: 'lost' }]);
+        expect((await host.inbox.pull(0)).items).toEqual([{ seat: id, joined: 'Anna' }, { seat: id, message: '{"t":"hello"}' }]);
+        toClients(host, [{ seat: id, message: '{"t":"hi"}' }, { seat: 'nobody', message: 'lost' }]);
         expect((await clientFor(id).inbox.pull(0)).items).toEqual(['{"t":"hi"}']);
     });
 
@@ -75,9 +76,15 @@ describe('live session', () => {
         announce(backline);
         const id = join(BAND, 'user:1', 'Anna', false, 2)!;
         announce({ ...backline, instance: 'b' });
-        expect(() => hostFor(BAND, 'a', 'hash')).toThrow();
+        expect(() => hostFor(BAND, 'a', anna)).toThrow();
         expect(() => clientFor(id)).toThrow();
-        expect(hostFor(BAND, 'b', 'hash').instance).toBe('b');
+        expect(hostFor(BAND, 'b', anna).instance).toBe('b');
+    });
+
+    it("answers only the sign-in Backline announced with", () => {
+        announce(backline);
+        expect(() => hostFor(BAND, 'a', { user: 1, token: 7 })).toThrow(expect.objectContaining({ status: 403 }));
+        expect(() => hostFor(BAND, 'a', { user: 1, token: null })).toThrow(expect.objectContaining({ status: 403 }));
     });
 
     it('seats as many guests as the band may have, and members always', () => {
@@ -97,28 +104,28 @@ describe('live session', () => {
         const second = join(OTHER_BAND, 'user:1', 'Anna', false, 2)!;
         expect(() => clientFor(first)).toThrow(expect.objectContaining({ status: 409 }));
         expect(clientFor(second).band).toBe(OTHER_BAND);
-        expect((await hostFor(BAND, 'a', 'hash').inbox.pull(0)).items).toEqual([{ c: first, join: 'Anna' }, { c: first, leave: true }]);
+        expect((await hostFor(BAND, 'a', anna).inbox.pull(0)).items).toEqual([{ seat: first, joined: 'Anna' }, { seat: first, left: true }]);
     });
 });
 
 describe("bands' live sessions", () => {
-    beforeEach(() => ['hash', 'other'].forEach(dropHost));
+    beforeEach(() => [5, 6].forEach(dropHost));
 
     it('run side by side, each with its own Backline, guests and messages', async () => {
         announce(backline);
         announce(otherBackline);
-        expect(hostFor(BAND, 'a', 'hash').band).toBe(BAND);
-        expect(hostFor(OTHER_BAND, 'z', 'other').band).toBe(OTHER_BAND);
+        expect(hostFor(BAND, 'a', anna).band).toBe(BAND);
+        expect(hostFor(OTHER_BAND, 'z', zoe).band).toBe(OTHER_BAND);
 
         expect(admitGuest(BAND, '999999')).toBeNull();
         const token = admitGuest(OTHER_BAND, '999999')!;
         expect(isLiveGuest(BAND, token)).toBe(false);
         expect(isLiveGuest(OTHER_BAND, token)).toBe(true);
 
-        const anna = join(BAND, 'user:1', 'Anna', false, 2)!;
-        toClients(hostFor(OTHER_BAND, 'z', 'other'), [{ c: anna, m: 'not for Anna' }]);
-        toClients(hostFor(BAND, 'a', 'hash'), [{ c: anna, m: 'for Anna' }]);
-        expect((await clientFor(anna).inbox.pull(0)).items).toEqual(['for Anna']);
+        const annasSeat = join(BAND, 'user:1', 'Anna', false, 2)!;
+        toClients(hostFor(OTHER_BAND, 'z', zoe), [{ seat: annasSeat, message: 'not for Anna' }]);
+        toClients(hostFor(BAND, 'a', anna), [{ seat: annasSeat, message: 'for Anna' }]);
+        expect((await clientFor(annasSeat).inbox.pull(0)).items).toEqual(['for Anna']);
     });
 
     it('may share a PIN', () => {
@@ -140,12 +147,12 @@ describe("bands' live sessions", () => {
     it('end one at a time', () => {
         announce(backline);
         announce(otherBackline);
-        dropHost('hash');
+        dropHost(5);
         expect(liveBackline(BAND)).toBeNull();
         expect(liveBackline(OTHER_BAND)).not.toBeNull();
     });
 
-    it('end when who linked it leaves the band', () => {
+    it('end when who hosts it leaves the band', () => {
         announce(backline);
         dropHostOf(BAND, 2);
         expect(liveBackline(BAND)).not.toBeNull();

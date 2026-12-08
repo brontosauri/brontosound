@@ -28,7 +28,7 @@
     function relay(frame: HTMLIFrameElement) {
         const toFrame = (text: string) => frame.contentWindow?.postMessage(text, '*');
         let seated = false;
-        const mailbox = openMailbox(data.mailbox, {
+        const mailbox = openMailbox(data.bandId!, {
             opened() {
                 full = false;
                 toFrame('{"t":"open"}');

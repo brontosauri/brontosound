@@ -2,7 +2,6 @@ import { changePassword, countLoginAttempt, verifyCurrentPassword, getProfile, M
 import { authorize } from '$lib/server/access';
 import { confirmTwoStep, resetTwoStep, startTwoStepSetup, twoStepSetupUri, useTwoStepCode } from '$lib/server/twoStep';
 import QRCode from 'qrcode';
-import { listLinks, removeLink } from '$lib/server/backline/links';
 import { createPersonalToken, listTokens, revokeToken, TokenForm } from '$lib/server/apiTokens';
 import { DetailsForm, ProfileForm, saveAvatar, saveDetails, saveProfile } from '$lib/server/profile';
 import { deleteOwnAccount } from '$lib/server/userAdmin';
@@ -22,7 +21,6 @@ export const load = (async ({ locals }) => {
         profile,
         twoStepSetup: await twoStepSetupView(user.id, profile.login),
         tokens: await listTokens(user),
-        backlineLinks: await listLinks(user.id),
     };
 }) satisfies PageServerLoad;
 
@@ -108,6 +106,4 @@ export const actions = {
         return { token: await createPersonalToken(access.user, fields) };
     }, 'tokenError'),
     revokeToken: formAction('account.write', z.object({ id: Id }), ({ access, fields }) => revokeToken(access.user, fields.id)),
-
-    unlinkBackline: formAction('account.write', z.object({ id: Id }), ({ access, fields }) => removeLink(access.user.id, fields.id)),
 } satisfies Actions;

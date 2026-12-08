@@ -23,9 +23,9 @@ export function bandAppUrl(handle: string, path = ''): string {
     return `/@${handle}${path || '/dashboard'}`;
 }
 
-/** Where a band's live session is joined, members and guests alike: `/@<handle>/backline/live…` */
-export function bandBacklineUrl(handle: string, path = ''): string {
-    return `/@${handle}/backline/live${path}`;
+/** Where a band's live session is joined, members and guests alike */
+export function bandBacklineUrl(handle: string): string {
+    return `/@${handle}/backline/live`;
 }
 
 export function buildVenueUrl(handle: string, venue: Pick<Venue, 'id' | 'name'>): string {

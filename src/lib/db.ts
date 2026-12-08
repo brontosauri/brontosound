@@ -4,7 +4,6 @@ import { Song, SongFolder, SongTag } from "$lib/dbEntities/song"
 import { LiveGig, LiveGigInteraction, LiveVenue, LiveVenueLink, LiveVenueLocation } from "./dbEntities/live";
 import { ApiToken, HerdInvite, PasswordLink, User, UserAccount } from "./dbEntities/user";
 import { Contact } from "./dbEntities/contacts";
-import { BacklineLink } from "./dbEntities/backline";
 import { Band, Invite, InviteLink, Membership } from "./dbEntities/band";
 import { HerdSettings } from "./dbEntities/herd";
 import { Picture } from "./dbEntities/picture";
@@ -46,7 +45,6 @@ class TypeOrm {
             LiveVenueLink,
             LiveGig,
             LiveGigInteraction,
-            BacklineLink,
           ],
           synchronize: true,
           logging: false,

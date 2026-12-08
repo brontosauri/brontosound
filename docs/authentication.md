@@ -17,7 +17,7 @@ Lost device: a herd admin resets it in **Admin → Users**. For the default admi
 
 ## API tokens
 
-Scripts call the API ([api-plan.md](api-plan.md)) with a token, `Authorization: Bearer <token>`, made in Profile → Apps with a name and scopes; it is shown once, and only its hash is kept ([apiTokens.ts](../src/lib/server/apiTokens.ts)). Scopes are the permissions the API's operations need ([scopes.ts](../src/lib/api/scopes.ts)): a token does what they allow, within what its person may. A token wins over cookies, and works on `/api/v1` only: pages and their forms (passwords, two-step, tokens) need a session. Profile → Apps lists tokens, with when each was last used (to the hour), and revokes them; suspending or removing the person revokes them all.
+Scripts call the API ([api.md](api.md)) with a token, `Authorization: Bearer <token>`, made in Profile → Apps with a name and scopes; it is shown once, and only its hash is kept ([apiTokens.ts](../src/lib/server/apiTokens.ts)). Scopes are the permissions the API's operations need ([scopes.ts](../src/lib/api/scopes.ts)): a token does what they allow, within what its person may. A token wins over cookies, and works on `/api/v1` only: pages and their forms (passwords, two-step, tokens) need a session. Profile → Apps lists tokens, with when each was last used (to the hour), and revokes them (a live session a token hosts ends with it); suspending or removing the person revokes them all.
 
 Apps (Backline, mobile apps, MCP clients) get theirs with OAuth 2.1 ([oauth/](../src/lib/server/oauth/)), found from `/.well-known/oauth-authorization-server` (RFC 8414), or from the `WWW-Authenticate` of the API's 401s, which points to `/.well-known/oauth-protected-resource` (RFC 9728):
 
@@ -44,19 +44,19 @@ User `admin` (no email) is created at startup. Its password hash is `adminPasswo
 
 ## Roles
 
-A herd role (`admin`, `user`) and a role in each band (`owner`, `editor`, `viewer`): see [herd.md](herd.md). Herd admins add and remove users in **Admin → Users**. Profile, player preferences, tokens and Backline links are the user's own.
+A herd role (`admin`, `user`) and a role in each band (`owner`, `editor`, `viewer`): see [herd.md](herd.md). Herd admins add and remove users in **Admin → Users**. Profile, player preferences and tokens are the user's own.
 
 ## Permissions
 
 Each request's `Access` ([access.ts](../src/lib/server/access.ts)) holds what the caller may do:
 
 - a signed-in person: `account.read`, `account.write`, and `herd.admin` for herd admins (with two-step verification, when the herd asks admins for it);
-- inside a band, its member: their role's (viewer `band.read`, `songbook.read`, `live.read`, `backline.join`; editor also `songbook.write`, `live.write`; owner also `band.manage`, `members.manage`), none while the band is suspended;
+- inside a band, its member: their role's (viewer `band.read`, `songbook.read`, `live.read`, `backline.join`; editor also `songbook.write`, `live.write`, `backline.host`; owner also `band.manage`, `members.manage`), none while the band is suspended;
 - inside a band, a live guest (who typed the PIN of its live Backline): `backline.join`.
 
 A token's are those within its scopes. Until they accept the Terms, a person may do nothing. `authorize()` is the only check: 401 for visitors, 404 inside a band the caller isn't in (it doesn't show it exists), 403 with the reason otherwise. The hook checks each route's permission (`routePermission()`: band pages `band.read`, `/admin` `herd.admin`, others `account.read`, some open to anyone); loads, actions and endpoints check finer ones. The UI hides what `can()` refuses.
 
-Removing a user (an admin's choice, or their own) deletes their password, linked accounts, tokens, memberships, invites and Backline links (cutting off their Backline if live), signs them out everywhere, and sets `removedDate`; the last owner of a band can't be removed. The row stays, anonymised as "Former member", so what they added keeps an author; inviting the same email again creates a new account.
+Removing a user (an admin's choice, or their own) deletes their password, linked accounts, tokens (cutting off their Backline if live), memberships and invites, signs them out everywhere, and sets `removedDate`; the last owner of a band can't be removed. The row stays, anonymised as "Former member", so what they added keeps an author; inviting the same email again creates a new account.
 
 ## Linked accounts
 

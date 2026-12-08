@@ -1,6 +1,6 @@
 // The bands' live sessions: for each band, the one Backline app that announced its Live page, and the browsers
-// watching it on /@<handle>/backline/live. Kept in memory. This server only decides who gets in and passes messages along:
-// it never reads them, and the page the browsers show is the one Backline sent (see docs/backline.md).
+// watching it on /@<handle>/backline/live. Kept in memory; the API reaches them through live.ts. This server only
+// decides who gets in and passes messages along: it never reads them, and the page the browsers show is the one Backline sent (see docs/backline.md).
 
 import { error } from '@sveltejs/kit';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -10,15 +10,19 @@ import { herdSettings } from '../herdSettings';
 const GONE_MS = 45_000; // without a pull for this long, Backline or a browser is gone
 const REPLACED_MS = 12 * 60 * 60_000; // how long a seat taken over by its person's other window stays told so
 
-/** What Backline receives: a browser joined, left, or sent message `m` */
-type HostItem = { c: string, join?: string, leave?: true, m?: string };
+/** What Backline receives: a browser took a seat (`joined`, their name), left it, or sent a message */
+type HostItem = { seat: string, joined?: string, left?: true, message?: string };
 
-interface Host {
+/** Who hosts: a person, and the API token their Backline signed in with (null: a session) */
+export interface HostSignIn {
+    user: number;
+    token: number | null;
+}
+
+interface Host extends HostSignIn {
     band: number;      // the id of the band it plays for
     instance: string;  // names one run of the Backline app
-    tokenHash: string; // of the link it signed in with
-    user: number;      // the id of who linked it
-    by: string;        // their name
+    by: string;        // the name of who hosts
     since: Date;       // when it went live
     public: boolean;   // anyone with the PIN gets in; else band members only
     pin: string;
@@ -55,7 +59,7 @@ function end(host: Host): void {
 function leave(id: string, client: Client): void {
     clients.delete(id);
     client.inbox.release();
-    hosts.get(client.band)?.inbox.push({ c: id, leave: true });
+    hosts.get(client.band)?.inbox.push({ seat: id, left: true });
 }
 
 // Forgets whoever stopped pulling
@@ -68,11 +72,9 @@ function sweep(): void {
 
 // ---- Backline's side ----
 
-export interface Announcement {
+export interface Announcement extends HostSignIn {
     band: number;
     instance: string;
-    tokenHash: string;
-    user: number;
     by: string;
     public: boolean;
     pin: string;
@@ -96,8 +98,11 @@ export function announce(a: Announcement): { next: number, ice: string[] } {
     return { next: host.inbox.next, ice: herdSettings().backlineStunServers };
 }
 
-/** The band's live Backline, if it is the one asking: 404 when none is live, 409 when another one took over */
-export function hostFor(band: number, instance: string, tokenHash: string): Host {
+/**
+ * The band's live Backline, if it is the one asking: 404 when none is live, 409 when another one took over, 403 when
+ * it announced with another sign-in
+ */
+export function hostFor(band: number, instance: string, { user, token }: HostSignIn): Host {
     sweep();
     const host = hosts.get(band);
     if (!host) {
@@ -106,18 +111,18 @@ export function hostFor(band: number, instance: string, tokenHash: string): Host
     if (host.instance !== instance) {
         error(409, 'Another Backline took over');
     }
-    if (host.tokenHash !== tokenHash) {
-        error(401, 'Unknown token');
+    if (host.user !== user || host.token !== token) {
+        error(403, 'Announced with another sign-in');
     }
     return host;
 }
 
 /** Messages from Backline to its band's browsers */
-export function toClients(host: Host, items: { c: string, m: string }[]): void {
-    for (const { c, m } of items) {
-        const client = clients.get(c);
+export function toClients(host: Host, items: { seat: string, message: string }[]): void {
+    for (const { seat, message } of items) {
+        const client = clients.get(seat);
         if (client?.band === host.band) {
-            client.inbox.push(m);
+            client.inbox.push(message);
         }
     }
 }
@@ -128,12 +133,12 @@ export function endBandSession(band: number): void {
     if (host) end(host);
 }
 
-/** A link was removed: its Backline is no longer welcome */
-export function dropHost(tokenHash: string): void {
-    hosts.forEach(host => host.tokenHash === tokenHash && end(host));
+/** An API token was revoked: the Backline that announced with it goes offline */
+export function dropHost(token: number): void {
+    hosts.forEach(host => host.token === token && end(host));
 }
 
-/** Who linked the band's live Backline left the band: it goes offline */
+/** Who hosts the band's live Backline left the band: it goes offline */
 export function dropHostOf(band: number, user: number): void {
     const host = hosts.get(band);
     if (host?.user === user) end(host);
@@ -160,7 +165,10 @@ export function liveBackline(band: number): LiveBackline | null {
     return { by: host.by, since: host.since, public: host.public, joined, page: host.page };
 }
 
-/** The cookie holding a visitor's guest token, on the band's /@<handle>/backline/live, until Backline changes the PIN */
+/**
+ * The cookie holding a visitor's guest token, until Backline changes the PIN. Site-wide, as the live page and the API's
+ * seats both read it; the token lets into its band's session only
+ */
 export const GUEST_COOKIE = 'backlineGuest';
 
 /** Whether the guest token lets its visitor into the band's live session: while its Backline shares publicly */
@@ -203,7 +211,7 @@ export function join(band: number, person: string, name: string, guest: boolean,
     }
     const id = randomBytes(8).toString('hex');
     clients.set(id, { band, person, name, guest, inbox: new Mailbox() });
-    hosts.get(band)?.inbox.push({ c: id, join: name });
+    hosts.get(band)?.inbox.push({ seat: id, joined: name });
     return id;
 }
 
@@ -226,7 +234,7 @@ export function clientFor(id: string): Client {
 /** Messages from a browser to its band's Backline */
 export function toHost(id: string, messages: string[]): void {
     const host = hosts.get(clientFor(id).band);
-    for (const m of messages) {
-        host?.inbox.push({ c: id, m });
+    for (const message of messages) {
+        host?.inbox.push({ seat: id, message });
     }
 }

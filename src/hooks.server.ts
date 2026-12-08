@@ -41,7 +41,7 @@ export const accessHandle: Handle = async ({ event, resolve }) => {
 
 // MCP clients find out how to get a token from the API's 401s (RFC 9728)
 export const bearerChallengeHandle: Handle = async ({ event, resolve }) => {
-    if (!event.route.id?.startsWith(`${API_ROOT}/`)) return resolve(event);
+    if (!isApiRoute(event.route.id)) return resolve(event);
     let response: Response;
     try {
         response = await resolve(event);

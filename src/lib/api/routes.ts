@@ -6,6 +6,7 @@ import { Me, MeChanges, MyBand, NewPasswordCheck, PasswordCheck } from './accoun
 import { Member } from './band';
 import { NewSong, Pins, Song, SongChanges, SongFile, SongsFolder, Tags } from './songbook';
 import { Gig, GigChanges, Interaction, NewGig, NewInteraction, NewVenue, Place, Venue, VenueChanges } from './live';
+import { After, Announcement, HostInbox, HostMessages, Instance, LiveSession, Seat, SeatInbox, SeatMessages } from './backline';
 
 // The API (docs/api.md): every operation, keyed by its method and its path under API_ROOT as SvelteKit names the
 // route, with who may call it and the shape of what goes in and out. The hook authorizes by it, `endpoint()` parses
@@ -28,6 +29,7 @@ const songFile = song.extend({ path: z.string().min(1).max(4096).describe('Relat
 const venue = band.extend({ venue: Id.describe("The venue's id") });
 const venueLink = venue.extend({ link: Id.describe("The link's id") });
 const gig = band.extend({ gig: Id.describe("The gig's id") });
+const seat = band.extend({ seat: z.string().regex(/^[0-9a-f]{16}$/).describe("The seat's id") });
 const soundfontFile = z.object({ soundfont: z.string().min(1).max(255).describe('Its name'), file: z.string().min(1).max(255) });
 const picture = z.object({ id: z.guid().describe("The picture's id") });
 
@@ -86,6 +88,21 @@ export const routes = {
     'GET /bands/[band]/gigs/[gig]': { permission: 'live.read', summary: 'A gig', params: gig, response: Gig },
     'PATCH /bands/[band]/gigs/[gig]': { permission: 'live.write', summary: 'Change a gig', params: gig, body: GigChanges, response: Gig },
     'POST /bands/[band]/gigs/[gig]/interactions': { permission: 'live.write', summary: 'Add an interaction to the gig', params: gig, body: NewInteraction, response: Interaction },
+
+    'PUT /bands/[band]/backline/live': { permission: 'backline.host', summary: "Go live as the band's Backline", params: band, body: Announcement, response: LiveSession },
+    'GET /bands/[band]/backline/live/host': {
+        permission: 'backline.host', summary: "Wait for what the browsers do (409: another Backline took over)", params: band,
+        query: z.object({ instance: Instance, after: After }), response: HostInbox,
+    },
+    'POST /bands/[band]/backline/live/host': {
+        permission: 'backline.host', summary: 'Send messages to browsers', params: band, query: z.object({ instance: Instance }), body: SeatMessages,
+    },
+    'POST /bands/[band]/backline/live/seats': { permission: 'backline.join', summary: 'Take a seat in the live session (503: it is full)', params: band, response: Seat },
+    'GET /bands/[band]/backline/live/seats/[seat]': {
+        permission: 'backline.join', summary: "Wait for Backline's messages (409: the person took a seat elsewhere; 410: take one again)", params: seat,
+        query: z.object({ after: After }), response: SeatInbox,
+    },
+    'POST /bands/[band]/backline/live/seats/[seat]': { permission: 'backline.join', summary: 'Send messages to Backline', params: seat, body: HostMessages },
 } as const satisfies Record<string, Operation>;
 
 export type Routes = typeof routes;

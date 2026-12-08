@@ -15,6 +15,8 @@ export const SCOPES: Record<Scope, string> = {
     'songbook.write': 'Add, change and delete songs and their files',
     'live.read': 'See venues and gigs',
     'live.write': 'Add and change venues and gigs',
+    'backline.host': "Host your bands' live sessions",
+    'backline.join': "Join your bands' live sessions",
 };
 
 export const SCOPE_NAMES = Object.keys(SCOPES) as Scope[];

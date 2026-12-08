@@ -4,6 +4,7 @@ import TypeOrm from '$lib/db';
 import { ApiToken, type User } from '$lib/dbEntities/user';
 import { SCOPE_NAMES, type Scope } from '$lib/api/scopes';
 import { Checkbox } from '$lib/schemas';
+import { dropHost } from './backline/liveSession';
 import { hashToken, newToken } from './tokens';
 import { findActiveUser } from './users';
 
@@ -50,23 +51,29 @@ export async function issueToken(user: User, { name, client, scopes }: Pick<ApiT
 }
 
 export async function revokeToken(user: User, id: number): Promise<void> {
-    const tokens = await TypeOrm.getRepository(ApiToken);
-    const { affected } = await tokens.delete({ id, createdBy: { id: user.id } });
-    if (!affected) error(404, 'No such token');
+    const token = await (await TypeOrm.getRepository(ApiToken)).findOneBy({ id, createdBy: { id: user.id } });
+    if (!token) error(404, 'No such token');
+    await revoke([token]);
 }
 
 /** Whoever holds a token may revoke it, as apps do when signing out (`/oauth/revoke`); an unknown one is gone already */
 export async function revokeSecret(secret: string): Promise<void> {
-    await (await TypeOrm.getRepository(ApiToken)).delete({ tokenHash: hashToken(secret) });
+    await revoke(await (await TypeOrm.getRepository(ApiToken)).findBy({ tokenHash: hashToken(secret) }));
 }
 
 /** A removed or suspended person's tokens go */
 export async function removeTokensOf(userId: number): Promise<void> {
-    await (await TypeOrm.getRepository(ApiToken)).delete({ createdBy: { id: userId } });
+    await revoke(await (await TypeOrm.getRepository(ApiToken)).findBy({ createdBy: { id: userId } }));
+}
+
+/** Tokens go, and so do the live sessions they host */
+async function revoke(tokens: ApiToken[]): Promise<void> {
+    tokens.forEach(token => dropHost(token.id));
+    await (await TypeOrm.getRepository(ApiToken)).remove(tokens);
 }
 
 /** Who a token's secret signs in, and its scopes; null for an unknown token, or a person who may not sign in */
-export async function findToken(secret: string): Promise<{ user: User, scopes: Scope[] } | null> {
+export async function findToken(secret: string): Promise<{ id: number, user: User, scopes: Scope[] } | null> {
     const tokens = await TypeOrm.getRepository(ApiToken);
     const token = await tokens.findOneBy({ tokenHash: hashToken(secret) });
     const user = token && await findActiveUser(token.createdBy.id);
@@ -75,5 +82,5 @@ export async function findToken(secret: string): Promise<{ user: User, scopes: S
     if (!token.lastUsedDate || now.getTime() - token.lastUsedDate.getTime() > TOUCH_MS) {
         await tokens.update(token.id, { lastUsedDate: now });
     }
-    return { user, scopes: token.scopes };
+    return { id: token.id, user, scopes: token.scopes };
 }

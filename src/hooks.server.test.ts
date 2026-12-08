@@ -35,11 +35,11 @@ describe('access guard', () => {
     });
 
     it('lets visitors into public routes and 404s', async () => {
-        for (const route of ['/', '/signin', '/signout', '/backline/host', '/backline/link']) {
+        for (const route of ['/', '/signin', '/signout']) {
             expect(await visit(route, route)).toBe(200);
         }
         expect(await visit('/@band/backline/live', '/@[handle]/backline/live')).toBe(200);
-        expect(await visit('/@band/backline/live/client', '/@[handle]/backline/live/client', undefined, { handle: 'band' })).toBe(401);
+        expect(await visit('/api/v1/bands/7/backline/live/seats', '/api/v1/bands/[band]/backline/live/seats', undefined, { band: '7' }, 'POST')).toBe(401);
         expect(await visit('/@band/backline', '/@[handle]/(app)/backline')).toBe(303);
         expect(await visit('/nowhere', null)).toBe(200);
     });

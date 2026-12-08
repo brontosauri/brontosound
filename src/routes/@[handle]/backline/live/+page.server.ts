@@ -5,7 +5,6 @@ import { admitGuest, GUEST_COOKIE, liveBackline } from '$lib/server/backline/liv
 import { findBand } from '$lib/server/bands';
 import { can } from '$lib/permissions';
 import { countLoginAttempt, MAX_LOGIN_ATTEMPTS } from '$lib/server/users';
-import { bandBacklineUrl } from '$lib/misc';
 import type { Actions, PageServerLoad } from './$types';
 
 // The band's live session: its members get in, and visitors with the PIN while Backline shares publicly. Any handle
@@ -15,7 +14,7 @@ export const load = (async ({ params, locals }) => {
     const live = band && liveBackline(band.id);
     const admitted = !!live && can(locals.access, 'backline.join');
     return {
-        mailbox: bandBacklineUrl(params.handle, '/client'),
+        bandId: band?.id ?? null,
         page: admitted ? live.page : null, // the remote, as the live Backline sent it
         asksPin: !!live?.public && !admitted,
     };
@@ -27,6 +26,6 @@ export const actions = {
         const band = await findBand({ handle: params.handle! });
         const token = band && admitGuest(band.id, fields.pin);
         if (!token) error(400, 'Wrong PIN');
-        cookies.set(GUEST_COOKIE, token, { path: bandBacklineUrl(params.handle!), maxAge: 12 * 60 * 60 });
+        cookies.set(GUEST_COOKIE, token, { path: '/', maxAge: 12 * 60 * 60 });
     }, 'pinError'),
 } satisfies Actions;

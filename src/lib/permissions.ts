@@ -5,7 +5,8 @@
 export type HerdPermission = 'account.read' | 'account.write' | 'herd.admin';
 
 /** Inside a band: its members', by their role */
-export type MemberPermission = 'band.read' | 'band.manage' | 'members.manage' | 'songbook.read' | 'songbook.write' | 'live.read' | 'live.write';
+export type MemberPermission =
+    'band.read' | 'band.manage' | 'members.manage' | 'songbook.read' | 'songbook.write' | 'live.read' | 'live.write' | 'backline.host';
 
 /** Inside a band: a live guest's, who typed the PIN of its live Backline; members have them too */
 export type GuestPermission = 'backline.join';

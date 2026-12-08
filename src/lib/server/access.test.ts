@@ -23,7 +23,7 @@ const person = (fields: Partial<User> = {}) => ({ id: 1, herdRole: HerdRole.USER
 /** A person's access inside the band, with `role` in it, or not in it */
 async function memberAccess(role: BandRole | null, user = person()): Promise<Access> {
     membership = role ? { id: 3, role, band } as Membership : null;
-    return accessOf({ user, scopes: null, guestToken: null }, { handle: band.handle });
+    return accessOf({ user, token: null, guestToken: null }, { handle: band.handle });
 }
 
 function statusOf(access: Access, permission: Permission): number {
@@ -58,6 +58,12 @@ describe('authorize', () => {
         expect(statusOf(access, 'band.manage')).toBe(403);
     });
 
+    it("lets editors host the band's live session, and viewers join it", async () => {
+        expect(statusOf(await memberAccess(BandRole.EDITOR), 'backline.host')).toBe(200);
+        expect(statusOf(await memberAccess(BandRole.VIEWER), 'backline.host')).toBe(403);
+        expect(statusOf(await memberAccess(BandRole.VIEWER), 'backline.join')).toBe(200);
+    });
+
     it('gives the band of the request', async () => {
         expect(authorize(await memberAccess(BandRole.OWNER), 'members.manage').band.handle).toBe('the-ammonites');
     });
@@ -70,7 +76,7 @@ describe('authorize', () => {
     });
 
     it('asks visitors to sign in', async () => {
-        const visitor = await accessOf({ user: null, scopes: null, guestToken: null }, { handle: band.handle });
+        const visitor = await accessOf({ user: null, token: null, guestToken: null }, { handle: band.handle });
         expect(statusOf(visitor, 'band.read')).toBe(401);
         expect(statusOf(visitor, 'account.read')).toBe(401);
     });
@@ -83,7 +89,7 @@ describe('authorize', () => {
 
     it("gives nothing in a band the herd's admins suspended", async () => {
         membership = { id: 3, role: BandRole.OWNER, band: { ...band, suspendedDate: new Date() } } as Membership;
-        const access = await accessOf({ user: person(), scopes: null, guestToken: null }, { handle: band.handle });
+        const access = await accessOf({ user: person(), token: null, guestToken: null }, { handle: band.handle });
         expect(statusOf(access, 'band.read')).toBe(403);
         expect(statusOf(access, 'account.read')).toBe(200);
     });
@@ -96,7 +102,7 @@ describe('authorize', () => {
 
     it("keeps a token within its scopes, and says which it lacks", async () => {
         membership = { id: 3, role: BandRole.VIEWER, band } as Membership;
-        const access = await accessOf({ user: person(), scopes: new Set(['songbook.read', 'songbook.write']), guestToken: null }, { id: band.id });
+        const access = await accessOf({ user: person(), token: { id: 1, scopes: new Set(['songbook.read', 'songbook.write']) }, guestToken: null }, { id: band.id });
         expect(statusOf(access, 'songbook.read')).toBe(200);
         expect(statusOf(access, 'songbook.write')).toBe(403); // a viewer's token does what a viewer may
         expect(statusOf(access, 'live.read')).toBe(403);
@@ -105,11 +111,11 @@ describe('authorize', () => {
 
     it('lets live guests join, and nothing else', async () => {
         liveGuest = true;
-        const guest = await accessOf({ user: null, scopes: null, guestToken: 'token' }, { handle: band.handle });
-        expect(authorize(guest, 'backline.join').band.id).toBe(band.id);
+        const guest = await accessOf({ user: null, token: null, guestToken: 'token' }, { handle: band.handle });
+        expect(authorize(guest, 'backline.join')).toMatchObject({ band: { id: band.id }, guestToken: 'token' });
         expect(statusOf(guest, 'band.read')).toBe(403);
         liveGuest = false;
-        expect(statusOf(await accessOf({ user: null, scopes: null, guestToken: 'token' }, { handle: band.handle }), 'backline.join')).toBe(401);
+        expect(statusOf(await accessOf({ user: null, token: null, guestToken: 'token' }, { handle: band.handle }), 'backline.join')).toBe(401);
     });
 });
 
@@ -120,7 +126,6 @@ describe('routePermission', () => {
         expect(permission('/@[handle]/(app)/dashboard')).toBe('band.read');
         expect(permission('/@[handle]')).toBeNull();
         expect(permission('/@[handle]/backline/live')).toBeNull();
-        expect(permission('/@[handle]/backline/live/client')).toBe('backline.join');
     });
 
     it('asks herd admins on admin pages, and a signed-in person elsewhere', () => {

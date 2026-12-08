@@ -2,7 +2,6 @@
     import { Button, Label } from "flowbite-svelte";
     import SignOut from "../signin/SignOut.svelte";
     import ApiTokens from "./ApiTokens.svelte";
-    import BacklineLinks from "./BacklineLinks.svelte";
     import TwoStepSettings from "./TwoStepSettings.svelte";
     import { MIN_PASSWORD_LENGTH } from "$lib/passwordPolicy";
     import PasswordInput from "$lib/components/PasswordInput.svelte";
@@ -39,8 +38,6 @@
     <TwoStepSettings enabled={data.profile.twoStepEnabled} setup={data.twoStepSetup} hasPassword={data.profile.hasPassword} error={form?.twoStepError} />
 
     <ApiTokens tokens={data.tokens} created={form?.token} error={form?.tokenError} />
-
-    <BacklineLinks links={data.backlineLinks} />
 
     <SettingsCard title="Sign out">
         <div class="flex flex-wrap gap-3">

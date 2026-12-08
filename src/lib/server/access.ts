@@ -17,8 +17,15 @@ export interface Access {
     user: User | null;                   // the person signed in
     band: Band | null;                   // the request's band, when the caller is in it: a member, or a live guest
     membership: Membership | null;       // the caller's, in `band`
-    scopes: ReadonlySet<Permission> | null; // a token's, the most it may do; null for a session
+    token: SignedToken | null;           // the token the person signed in with; null for a session
+    guestToken: string | null;           // the live guest token that let the caller into `band`
     permissions: ReadonlySet<Permission>;
+}
+
+/** An API token, as the caller signed in with it: its scopes are the most it may do */
+export interface SignedToken {
+    id: number;
+    scopes: ReadonlySet<Permission>;
 }
 
 /** What `authorize()` grants: who the caller is, as far as the permission needs */
@@ -31,15 +38,15 @@ export type Granted<P extends Permission> =
     : P extends GuestPermission ? GuestAccess
     : never;
 
-/** How the caller signed in: as a person (with a token's scopes, or a session), and as a guest of a band's live session */
+/** How the caller signed in: as a person (with a token, or a session), and as a guest of a band's live session */
 export interface Identity {
     user: User | null;
-    scopes: ReadonlySet<Permission> | null;
+    token: SignedToken | null;
     guestToken: string | null;
 }
 
 const VIEWER: BandPermission[] = ['band.read', 'songbook.read', 'live.read', 'backline.join'];
-const EDITOR: BandPermission[] = [...VIEWER, 'songbook.write', 'live.write'];
+const EDITOR: BandPermission[] = [...VIEWER, 'songbook.write', 'live.write', 'backline.host'];
 const ROLE_PERMISSIONS: Record<BandRole, BandPermission[]> = {
     [BandRole.VIEWER]: VIEWER,
     [BandRole.EDITOR]: EDITOR,
@@ -53,15 +60,15 @@ export async function identify(event: RequestEvent): Promise<Identity> {
     if (token) return await tokenIdentity(token, event.route.id);
     const userId = Number((await event.locals.auth())?.user?.id);
     const user = userId ? await findActiveUser(userId) : null; // looked up every time: removed users lose access at once
-    return { user, scopes: null, guestToken: event.cookies.get(GUEST_COOKIE) ?? null };
+    return { user, token: null, guestToken: event.cookies.get(GUEST_COOKIE) ?? null };
 }
 
 /** Tokens sign in to the API only: pages and their forms (passwords, two-step, tokens) are a session's */
 async function tokenIdentity(token: string, routeId: string | null): Promise<Identity> {
-    if (!routeId?.startsWith(`${API_ROOT}/`)) error(401, 'Tokens sign in to the API only');
+    if (!isApiRoute(routeId)) error(401, 'Tokens sign in to the API only');
     const found = await findToken(token);
     if (!found) error(401, 'Unknown token');
-    return { user: found.user, scopes: new Set(found.scopes), guestToken: null };
+    return { user: found.user, token: { id: found.id, scopes: new Set(found.scopes) }, guestToken: null };
 }
 
 /** The band a request is about: `[band]`, its id, in the API; `[handle]` on pages */
@@ -71,7 +78,7 @@ export function bandKeyOf(params: Partial<Record<string, string>>): BandKey | nu
 }
 
 /** What the caller may do, inside `band` if the request is about one, within a token's scopes */
-export async function accessOf({ user, scopes, guestToken }: Identity, bandKey: BandKey | null): Promise<Access> {
+export async function accessOf({ user, token, guestToken }: Identity, bandKey: BandKey | null): Promise<Access> {
     const membership = user && bandKey ? await findMembership(bandKey, user.id) : null;
     const guestOf = !membership && guestToken && bandKey ? await liveGuestBand(bandKey, guestToken) : null;
     const band = membership?.band ?? guestOf;
@@ -82,8 +89,8 @@ export async function accessOf({ user, scopes, guestToken }: Identity, bandKey: 
         ...(person && membership && active ? ROLE_PERMISSIONS[membership.role] : []),
         ...(guestOf && active ? GUEST_PERMISSIONS : []),
     ];
-    const permissions = scopes ? granted.filter(permission => scopes.has(permission)) : granted;
-    return { user, band, membership, scopes, permissions: new Set(permissions) };
+    const permissions = token ? granted.filter(permission => token.scopes.has(permission)) : granted;
+    return { user, band, membership, token, guestToken: guestOf ? guestToken : null, permissions: new Set(permissions) };
 }
 
 function herdPermissionsOf(user: User): HerdPermission[] {
@@ -105,22 +112,22 @@ export function authorize<P extends Permission>(access: Access, permission: P): 
     return access as Granted<P>;
 }
 
-function refusal({ user, band, scopes }: Access, permission: Permission): [number, string] {
+function refusal({ user, band, token }: Access, permission: Permission): [number, string] {
     if (!user && !band) return [401, 'Sign in first'];
     if (user?.mustAcceptTerms) return [403, 'Accept the Terms first'];
     if (isBandPermission(permission)) {
         if (!band) return [404, 'Not found']; // a band shows only to its members: others don't see it exists
         if (band.suspendedDate) return [403, `The herd's admins suspended this band: ${band.suspensionReason ?? 'ask them why'}`];
     }
-    if (scopes && !scopes.has(permission)) return [403, `The token lacks the ${permission} scope`];
+    if (token && !token.scopes.has(permission)) return [403, `The token lacks the ${permission} scope`];
     if (permission === 'herd.admin' && user?.herdRole === HerdRole.ADMIN) {
         return [403, 'Herd admins need two-step verification: turn it on in your profile, then come back'];
     }
     return [403, `This needs the ${permission} permission`];
 }
 
-// Routes anyone may open: they check what they show themselves. Backline's (`/backline/…`) sign in with its token.
-// The API's docs are a page, not one of its operations. Apps get tokens from OAuth's endpoints with a code or a token
+// Routes anyone may open: they check what they show themselves. The API's docs are a page, not one of its operations.
+// Apps get tokens from OAuth's endpoints with a code or a token
 const OPEN_ROUTES = new Set([
     '/', '/rules', '/[document=legal]/[[date]]', '/signin', '/signout', '/join', '/join/[token]', '/set-password/[token]',
     '/forgot', '/confirm/[token]', '/welcome/[token]', '/accept', '/@[handle]', '/@[handle]/backline/live', `${API_ROOT}/docs`,
@@ -132,9 +139,8 @@ const OPEN_ROUTES = new Set([
  * (`/%61pi/…` matches `/api/…`). Null for routes anyone may open, and for no route (a 404 has nothing to guard)
  */
 export function routePermission(routeId: string | null, method: string): Permission | null {
-    if (routeId === null || OPEN_ROUTES.has(routeId) || routeId.startsWith('/backline/')) return null;
-    if (routeId.startsWith(`${API_ROOT}/`)) return operationPermission(routeId, method);
-    if (routeId === '/@[handle]/backline/live/client') return 'backline.join';
+    if (routeId === null || OPEN_ROUTES.has(routeId)) return null;
+    if (isApiRoute(routeId)) return operationPermission(routeId, method);
     if (/^\/@\[handle\]\/\(app\)(\/|$)/.test(routeId)) return 'band.read';
     if (/^\/admin(\/|$)/.test(routeId)) return 'herd.admin';
     return 'account.read';
@@ -149,6 +155,5 @@ function operationPermission(routeId: string, method: string): Permission | null
 
 /** Endpoints that answer JSON: refused with an error, where pages redirect */
 export function isApiRoute(routeId: string | null): boolean {
-    if (routeId === null) return false;
-    return routeId.startsWith(`${API_ROOT}/`) || routeId === '/@[handle]/backline/live/client';
+    return !!routeId?.startsWith(`${API_ROOT}/`);
 }
