@@ -1,18 +1,21 @@
 import { googleClient, herdSettings, Registrations } from '$lib/server/herdSettings';
 import { emailReady } from '$lib/server/mail';
 import { upcomingChanges } from '$lib/server/legal/documents';
+import { meOf } from '$lib/server/account';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = async (event) => {
-  const session = event.locals['brontoSession'];
+export const load: LayoutServerLoad = async ({ locals }) => {
+  const { user } = locals.access;
+  const me = user && meOf(user);
   return {
     herdName: herdSettings().herdName,
     herdContact: herdSettings().contactEmail,
     registrationsOpen: herdSettings().registrations == Registrations.OPEN,
     emailReady: emailReady(),
     googleSignIn: !!googleClient(),
-    locale: session?.user.locale ?? herdSettings().locale, // for dates ($lib/dates.ts)
-    brontoSession: session,
-    legalChanges: session ? await upcomingChanges() : [], // published, not yet in force
+    locale: me?.locale ?? herdSettings().locale, // for dates ($lib/dates.ts)
+    user: me,
+    avatar: me ? me.avatar ?? (await locals.auth())?.user?.image ?? null : null, // theirs, else Google's
+    legalChanges: user ? await upcomingChanges() : [], // published, not yet in force
   }
 };

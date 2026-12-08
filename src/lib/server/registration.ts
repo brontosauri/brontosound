@@ -1,16 +1,18 @@
 import { error, type Cookies } from '@sveltejs/kit';
+import { z } from 'zod';
 import { getRequestEvent } from '$app/server';
 import TypeOrm from '$lib/db';
 import type { InviteLink } from '$lib/dbEntities/band';
 import { HerdRole, User, UserAccount } from '$lib/dbEntities/user';
-import { claimHandle, validHandle } from './handles';
+import { Email, Handle } from '$lib/schemas';
+import { claimHandle } from './handles';
 import { herdSettings, Registrations } from './herdSettings';
 import { findHerdInvite, useHerdInvite } from './herdInvites';
 import { findLink } from './inviteLinks';
 import { hashPassword } from './password';
 import { newToken } from './tokens';
 import { checkSignUpRoom, recordSignUp } from './signUpLimit';
-import type { TermsAcceptance } from './legal/acceptance';
+import { termsAcceptance, TermsForm, type TermsAcceptance } from './legal/acceptance';
 import { findUserByLogin, isUniqueViolation, newPasswordProblem, normalizeEmail } from './users';
 
 // Joining the herd (/join), as its registrations allow: open, with a band's invite link, or not at all; or with
@@ -37,15 +39,22 @@ export async function mayJoin(inviteToken: string | null | undefined): Promise<b
         || (registrations == Registrations.INVITE && !!inviteToken && (await findLink(inviteToken))?.end === null);
 }
 
-type AccountInput = { name: unknown, handle: unknown, password: unknown } & TermsAcceptance;
+/** What everyone picks for a new account, and the Terms they accept (/welcome/<token>) */
+export const AccountForm = z.object({
+    name: z.string().trim().min(1, 'Your display name, please').max(100),
+    handle: Handle,
+    password: z.string(),
+}).extend(TermsForm.shape);
+
+/** Joining with an email (/join) */
+export const SignUpForm = AccountForm.extend({ email: Email });
 
 /** A new user with a password, refused when they may not join, or their address created enough accounts this hour */
-export async function register(input: AccountInput & { email: unknown }, inviteToken: string | null): Promise<User> {
+export async function register(input: z.output<typeof SignUpForm>, inviteToken: string | null): Promise<User> {
     const address = getRequestEvent().getClientAddress();
     checkSignUpRoom(address);
     if (!await mayJoin(inviteToken)) error(403, "This herd isn't open to new people right now");
-    const email = normalizeEmail(String(input.email ?? ''));
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error(400, 'Invalid email address');
+    const email = normalizeEmail(input.email);
     const account = await accountFields(input);
     return claimHandle(account.handle, async () => {
         if (await findUserByLogin(email)) error(409, 'There is already an account with this email: sign in instead');
@@ -59,7 +68,7 @@ export async function register(input: AccountInput & { email: unknown }, inviteT
  * A new user from a herd admin's invite (herdInvites.ts), with its herd role and email: the link came there. A link
  * invite has none: they sign in with their handle
  */
-export async function acceptHerdInvite(token: string, input: AccountInput): Promise<User> {
+export async function acceptHerdInvite(token: string, input: z.output<typeof AccountForm>): Promise<User> {
     const invite = await findHerdInvite(token);
     if (!invite) error(404, 'This invitation has expired, or was used already');
     const account = await accountFields(input);
@@ -70,15 +79,12 @@ export async function acceptHerdInvite(token: string, input: AccountInput): Prom
     });
 }
 
-/** What everyone picks for a new account, checked: display name, handle and password (hashed); and their acceptance */
-async function accountFields(input: AccountInput): Promise<Pick<User, 'name' | 'handle' | 'passwordHash'> & TermsAcceptance & { handle: string }> {
-    const name = String(input.name ?? '').trim().slice(0, 100);
-    const handle = validHandle(input.handle);
-    const password = String(input.password ?? '');
-    if (!name) error(400, 'Your display name, please');
+/** A new account's fields: the Terms accepted, the password checked and hashed */
+async function accountFields({ name, handle, password, ...boxes }: z.output<typeof AccountForm>): Promise<Pick<User, 'name' | 'passwordHash'> & TermsAcceptance & { handle: string }> {
+    const acceptance = await termsAcceptance(boxes);
     const problem = await newPasswordProblem(password);
     if (problem) error(400, problem);
-    return { name, handle, passwordHash: await hashPassword(password), termsAcceptedAt: input.termsAcceptedAt, termsVersion: input.termsVersion };
+    return { name, handle, passwordHash: await hashPassword(password), ...acceptance };
 }
 
 async function saveNewUser(fields: Partial<User>): Promise<User> {

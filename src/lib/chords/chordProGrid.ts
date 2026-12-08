@@ -30,11 +30,17 @@ export function parseGridLine(line: string): ParsedLine {
 function parseBarLine(token: string): BarLine {
     const [, closesRepeat, mark, volta] = BAR_LINE.exec(token)!;
     return {
-        style: mark == '|' ? 'double' : mark == '.' ? 'end' : 'single',
+        style: barLineStyle(mark),
         repeatStart: mark == ':',
         repeatEnd: closesRepeat == ':',
         volta: volta || undefined,
     };
+}
+
+function barLineStyle(mark: string): BarLine['style'] {
+    if (mark == '|') return 'double';
+    if (mark == '.') return 'end';
+    return 'single';
 }
 
 /** "." is an empty beat; "~" joins chords that share a beat */

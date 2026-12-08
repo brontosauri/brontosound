@@ -1,4 +1,7 @@
 import type { ParamMatcher } from '@sveltejs/kit';
 import { LegalDocument } from '$lib/dbEntities/legal';
 
-export const match = ((param: string): param is LegalDocument => Object.values<string>(LegalDocument).includes(param)) satisfies ParamMatcher;
+const documents: string[] = Object.values(LegalDocument);
+
+/** `/terms`, `/privacy`: the legal documents */
+export const match: ParamMatcher = (param): param is LegalDocument => documents.includes(param);

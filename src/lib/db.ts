@@ -1,8 +1,8 @@
 import "reflect-metadata"
-import { DataSource, type Repository, type DeepPartial, type EntityTarget, type ObjectLiteral } from "typeorm"
+import { DataSource, type Repository, type EntityTarget, type ObjectLiteral } from "typeorm"
 import { Song, SongFolder, SongTag } from "$lib/dbEntities/song"
 import { LiveGig, LiveGigInteraction, LiveVenue, LiveVenueLink, LiveVenueLocation } from "./dbEntities/live";
-import { HerdInvite, PasswordLink, User, UserAccount, UserCreatedEntity } from "./dbEntities/user";
+import { HerdInvite, PasswordLink, User, UserAccount } from "./dbEntities/user";
 import { Contact } from "./dbEntities/contacts";
 import { BacklineLink } from "./dbEntities/backline";
 import { Band, Invite, InviteLink, Membership } from "./dbEntities/band";
@@ -10,7 +10,6 @@ import { HerdSettings } from "./dbEntities/herd";
 import { Picture } from "./dbEntities/picture";
 import { ProfileReport } from "./dbEntities/report";
 import { LegalVersion } from "./dbEntities/legal";
-import { instanceToPlain, plainToClass, type ClassConstructor } from "class-transformer";
 
 class TypeOrm {
   private static instance: Promise<DataSource> | null = null;
@@ -66,21 +65,3 @@ class TypeOrm {
   }
 }
 export default TypeOrm;
-
-export async function saveEntityViaApi<Type>(entityCls: ClassConstructor<Type>, entityObject: Type | DeepPartial<UserCreatedEntity>, endpoint: string): Promise<Type> {
-  const body = entityObject instanceof entityCls ? instanceToPlain(entityObject) : entityObject;
-  const jsonResponse = await fetchApi(endpoint, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
-  return plainToClass(entityCls, jsonResponse) as Type;
-}
-
-/** Client-side fetch of an /api endpoint: returns the parsed JSON, throws with the server's error message */
-export async function fetchApi<T = unknown>(input: RequestInfo, init?: RequestInit): Promise<T> {
-  const res = await fetch(input, init);
-  const body = await res.json().catch(() => null);
-  if (!res.ok)
-    throw new Error(body?.message ?? res.statusText);
-  return body;
-}

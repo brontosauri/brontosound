@@ -8,7 +8,11 @@
 
     let { user }: { user: UserListItem } = $props();
     const roles = Object.values(HerdRole).map(role => ({ value: role, name: role }));
-    const confirmed = (question: string) => ({ cancel }: { cancel: () => void }) => { if (!confirm(question)) cancel(); };
+    function confirmed(question: string) {
+        return ({ cancel }: { cancel: () => void }) => {
+            if (!confirm(question)) cancel();
+        };
+    }
 </script>
 
 <div class="flex flex-wrap items-end gap-6 py-2">

@@ -37,7 +37,7 @@ Owners invite by @handle: the invite waits on that person's Home and in the band
 
 - `/`: the herd's home: name, tagline, how to join, its public bands.
 - `/@handle` ([publicProfiles.ts](../src/lib/server/publicProfiles.ts)): a band's profile (about, links, confirmed gigs to come, members whose profile allows it) or a person's (about, instruments, bands). Public, or hidden: then only bandmates see it. Signed-in people report profiles to admins ([reports.ts](../src/lib/server/reports.ts)).
-- `/rules`: the herd's rules. `/terms` and `/privacy`: its legal texts, past versions at `/terms/<date>`. Pictures (avatars, logos) are served at `/pictures/<id>` ([pictures.ts](../src/lib/server/pictures.ts)): PNG, JPEG or WebP, checked by their bytes.
+- `/rules`: the herd's rules. `/terms` and `/privacy`: its legal texts, past versions at `/terms/<date>`. Pictures (avatars, logos) are public at `/api/v1/pictures/<id>` ([pictures.ts](../src/lib/server/pictures.ts)): PNG, JPEG or WebP, checked by their bytes.
 
 ## Settings
 

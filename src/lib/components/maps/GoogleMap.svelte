@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from "svelte";
     import { googlePlaceToPlace, loadGoogleMaps, type GooglePlace } from "$lib/maps/google";
-    import type { Place } from "$lib/maps/place";
+    import type { Place } from "$lib/api/live";
     import SelectedPlace from "./SelectedPlace.svelte";
 
     export let token: string;

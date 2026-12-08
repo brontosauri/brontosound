@@ -93,11 +93,17 @@ export function iRealPlayOrder(bars: IRealBar[]): number[] {
         play();
     });
 
-    if (codas == 1 && at.coda) at.outro = at.coda = at.coda - 1; // a lone coda sign starts an outro
+    if (codas == 1 && at.coda) { // a lone coda sign starts an outro
+        at.coda--;
+        at.outro = at.coda;
+    }
     let last = at.coda && at.outro ? at.coda : played.length;
     if (at.end && (at.outro > at.end || !at.outro)) last = at.end + 1;
     const order = played.slice(0, last);
-    if (at.outro && (!at.end || at.end >= at.outro)) order.push(...played.slice(at.outro, at.end ? at.end + 1 : undefined));
+    if (at.outro && (!at.end || at.end >= at.outro)) {
+        const outroEnd = at.end ? at.end + 1 : undefined;
+        order.push(...played.slice(at.outro, outroEnd));
+    }
     return order;
 }
 

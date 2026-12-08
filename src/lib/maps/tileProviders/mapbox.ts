@@ -1,4 +1,5 @@
-import { fetchJson, newLocation, placeLinks, SEARCH_LIMIT, type Place, type SearchArea } from '$lib/maps/place';
+import { fetchJson, placeLinks, SEARCH_LIMIT, type SearchArea } from '$lib/maps/place';
+import type { Place } from '$lib/api/live';
 import type { TileProvider } from './tileProvider';
 
 const STYLE = 'mapbox/streets-v12';
@@ -53,7 +54,7 @@ async function searchMapbox(token: string, query: string, area: SearchArea): Pro
 
 function toPlace({ properties: p }: MapboxFeature): Place {
     return {
-        location: newLocation({
+        location: {
             latitude: p.coordinates.latitude,
             longitude: p.coordinates.longitude,
             poiName: p.name,
@@ -63,7 +64,7 @@ function toPlace({ properties: p }: MapboxFeature): Place {
             city: p.context.place?.name,
             postalCode: p.context.postcode?.name,
             country: p.context.country?.name,
-        }),
+        },
         links: placeLinks({ website: p.metadata?.website, phone: p.metadata?.phone }),
     };
 }

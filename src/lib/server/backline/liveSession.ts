@@ -160,10 +160,13 @@ export function liveBackline(band: number): LiveBackline | null {
     return { by: host.by, since: host.since, public: host.public, joined, page: host.page };
 }
 
-/** Band members always get in; others with a guest token for the band, while its Backline shares publicly */
-export function mayEnter(band: number, member: boolean, guestToken: string | undefined): boolean {
+/** The cookie holding a visitor's guest token, on the band's /@<handle>/backline/live, until Backline changes the PIN */
+export const GUEST_COOKIE = 'backlineGuest';
+
+/** Whether the guest token lets its visitor into the band's live session: while its Backline shares publicly */
+export function isLiveGuest(band: number, guestToken: string): boolean {
     const host = hosts.get(band);
-    return !!host && (member || (host.public && !!guestToken && host.guests.has(guestToken)));
+    return !!host?.public && host.guests.has(guestToken);
 }
 
 /** A guest token for the band's public session, if `pin` is its PIN; else null */

@@ -1,5 +1,5 @@
 import { fileKind } from './fileTypes';
-import type { SongFile } from './songFile';
+import type { SongFile } from '$lib/api/songbook';
 
 /**
  * An audio file and its chart go together: `<audio>.bronto` next to it, its lines synced with it (docs/songPage.md).

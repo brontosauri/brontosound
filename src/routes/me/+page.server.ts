@@ -1,20 +1,26 @@
 import { changePassword, countLoginAttempt, verifyCurrentPassword, getProfile, MAX_LOGIN_ATTEMPTS, newPasswordProblem, signOutEverywhere, TooManyLoginAttempts } from '$lib/server/users';
+import { authorize } from '$lib/server/access';
 import { confirmTwoStep, resetTwoStep, startTwoStepSetup, twoStepSetupUri, useTwoStepCode } from '$lib/server/twoStep';
 import QRCode from 'qrcode';
 import { listLinks, removeLink } from '$lib/server/backline/links';
-import { pickHandle, saveAvatar, saveDetails, saveProfile } from '$lib/server/profile';
+import { DetailsForm, ProfileForm, saveAvatar, saveDetails, saveProfile } from '$lib/server/profile';
 import { deleteOwnAccount } from '$lib/server/userAdmin';
-import { fail, isHttpError, redirect } from '@sveltejs/kit';
+import { formAction, NoFields } from '$lib/server/forms';
+import { PictureForm } from '$lib/server/pictures';
+import { Id } from '$lib/schemas';
+import { error, redirect } from '@sveltejs/kit';
+import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals }) => {
-    const profile = await getProfile(locals.brontoSession!.user.id);
+    const { user } = authorize(locals.access, 'account.read');
+    const profile = await getProfile(user.id);
     return {
         pageTitle: "Your profile",
         breadcrumb: [{title: "Your profile"}],
         profile,
-        twoStepSetup: await twoStepSetupView(locals.brontoSession!.user.id, profile.login),
-        backlineLinks: await listLinks(locals.brontoSession!.user.id),
+        twoStepSetup: await twoStepSetupView(user.id, profile.login),
+        backlineLinks: await listLinks(user.id),
     };
 }) satisfies PageServerLoad;
 
@@ -25,115 +31,76 @@ async function twoStepSetupView(userId: number, login: string) {
 }
 
 const WRONG_CODE = 'Wrong code. Enter the one your app shows now.';
-const tooManyCodes = (userId: number) => countLoginAttempt(`two-step:${userId}`) > MAX_LOGIN_ATTEMPTS;
+const TOO_MANY_ATTEMPTS = 'Too many attempts. Try again in 15 minutes.';
 
-export const actions = {
-    saveDetails: async ({ request, locals }) => asSelf(async () => {
-        const form = await request.formData();
-        if (form.get('handle')) await pickHandle(locals.brontoSession!.user, form.get('handle'));
-        await saveDetails(locals.brontoSession!.user, form);
-        return {};
-    }),
-    saveProfile: async ({ request, locals }) => asSelf(async () => {
-        await saveProfile(locals.brontoSession!.user, await request.formData());
-        return {};
-    }),
-    uploadAvatar: async ({ request, locals }) => asSelf(async () => {
-        await saveAvatar(locals.brontoSession!.user, (await request.formData()).get('picture'));
-        return {};
-    }),
-    deleteAccount: async ({ request, locals }) => {
-        const result = await asSelf(async () => {
-            if ((await request.formData()).get('confirmation') !== 'delete') return fail(400, { deleteError: 'Type "delete" to confirm' });
-            await deleteOwnAccount(locals.brontoSession!.user);
-            return { deleted: true };
-        }, 'deleteError');
-        if ('deleted' in result) redirect(303, '/');
-        return result;
-    },
-
-    changePassword: async ({ request, locals }) => {
-        const data = await request.formData();
-        const { user } = locals.brontoSession!;
-        const profile = await getProfile(user.id);
-        if (profile.isDefaultAdmin) {
-            return fail(400, { error: 'This password is set in config.json' });
-        }
-        // Users who only signed in with Google have no password to confirm yet
-        if (profile.hasPassword) {
-            try {
-                if (!await verifyCurrentPassword(user.id, String(data.get('currentPassword') ?? ''))) {
-                    return fail(400, { error: 'Current password is wrong' });
-                }
-            } catch (e) {
-                if (e instanceof TooManyLoginAttempts) {
-                    return fail(429, { error: 'Too many attempts. Try again in 15 minutes.' });
-                }
-                throw e;
-            }
-        }
-        const newPassword = String(data.get('newPassword') ?? '');
-        if (newPassword !== data.get('confirmPassword')) {
-            return fail(400, { error: "New passwords don't match" });
-        }
-        const problem = await newPasswordProblem(newPassword);
-        if (problem) {
-            return fail(400, { error: problem });
-        }
-        await changePassword(user.id, newPassword);
-        redirect(303, '/signin?passwordChanged');
-    },
-
-    signOutEverywhere: async ({ locals }) => {
-        await signOutEverywhere(locals.brontoSession!.user.id);
-        redirect(303, '/signin');
-    },
-
-    startTwoStep: async ({ locals }) => {
-        const { user } = locals.brontoSession!;
-        if (!(await getProfile(user.id)).hasPassword) {
-            return fail(400, { twoStepError: 'Set a password first: two-step verification is for password sign-in' });
-        }
-        await startTwoStepSetup(user.id);
-    },
-
-    confirmTwoStep: async ({ request, locals }) => {
-        const { user } = locals.brontoSession!;
-        if (tooManyCodes(user.id)) {
-            return fail(429, { twoStepError: 'Too many attempts. Try again in 15 minutes.' });
-        }
-        if (!await confirmTwoStep(user.id, String((await request.formData()).get('code') ?? ''))) {
-            return fail(400, { twoStepError: WRONG_CODE });
-        }
-        await signOutEverywhere(user.id); // the other sessions never gave a code
-        redirect(303, '/signin?twoStepOn');
-    },
-
-    // Turns two-step off with a code, or cancels setting it up
-    turnOffTwoStep: async ({ request, locals }) => {
-        const { user } = locals.brontoSession!;
-        if ((await getProfile(user.id)).twoStepEnabled) {
-            if (tooManyCodes(user.id)) {
-                return fail(429, { twoStepError: 'Too many attempts. Try again in 15 minutes.' });
-            }
-            if (!await useTwoStepCode(user.id, String((await request.formData()).get('code') ?? ''))) {
-                return fail(400, { twoStepError: WRONG_CODE });
-            }
-        }
-        await resetTwoStep(user.id);
-    },
-
-    unlinkBackline: async ({ request, locals }) => {
-        await removeLink(locals.brontoSession!.user.id, Number((await request.formData()).get('id')));
-    },
-} satisfies Actions;
-
-/** Runs a change of the user's own; its expected errors reach the page, as `errorKey` */
-async function asSelf<T extends object>(change: () => Promise<T>, errorKey: 'error' | 'deleteError' = 'error') {
+/** Refuses a wrong current password, and guessing it */
+async function checkCurrentPassword(userId: number, password: string): Promise<void> {
     try {
-        return await change();
+        if (!await verifyCurrentPassword(userId, password)) error(400, 'Current password is wrong');
     } catch (e) {
-        if (isHttpError(e)) return fail(e.status, { [errorKey]: e.body.message } as Record<typeof errorKey, string>);
+        if (e instanceof TooManyLoginAttempts) error(429, TOO_MANY_ATTEMPTS);
         throw e;
     }
 }
+
+/** Refuses guessing two-step codes */
+function checkCodeAttempts(userId: number): void {
+    if (countLoginAttempt(`two-step:${userId}`) > MAX_LOGIN_ATTEMPTS) error(429, TOO_MANY_ATTEMPTS);
+}
+
+const PasswordForm = z.object({
+    currentPassword: z.string().default(''), // users who only signed in with Google have none yet
+    newPassword: z.string(),
+    confirmPassword: z.string(),
+});
+
+const CodeForm = z.object({ code: z.string().max(20).default('') });
+
+export const actions = {
+    saveDetails: formAction('account.write', DetailsForm, ({ access, fields }) => saveDetails(access.user, fields)),
+    saveProfile: formAction('account.write', ProfileForm, ({ access, fields }) => saveProfile(access.user, fields)),
+    uploadAvatar: formAction('account.write', PictureForm, ({ access, fields }) => saveAvatar(access.user, fields.picture)),
+    deleteAccount: formAction('account.write', z.object({ confirmation: z.literal('delete', 'Type "delete" to confirm') }), async ({ access }) => {
+        await deleteOwnAccount(access.user);
+        redirect(303, '/');
+    }, 'deleteError'),
+
+    changePassword: formAction('account.write', PasswordForm, async ({ access: { user }, fields }) => {
+        const profile = await getProfile(user.id);
+        if (profile.isDefaultAdmin) error(400, 'This password is set in config.json');
+        if (profile.hasPassword) await checkCurrentPassword(user.id, fields.currentPassword);
+        if (fields.newPassword !== fields.confirmPassword) error(400, "New passwords don't match");
+        const problem = await newPasswordProblem(fields.newPassword);
+        if (problem) error(400, problem);
+        await changePassword(user.id, fields.newPassword);
+        redirect(303, '/signin?passwordChanged');
+    }),
+
+    signOutEverywhere: formAction('account.write', NoFields, async ({ access }) => {
+        await signOutEverywhere(access.user.id);
+        redirect(303, '/signin');
+    }),
+
+    startTwoStep: formAction('account.write', NoFields, async ({ access: { user } }) => {
+        if (!(await getProfile(user.id)).hasPassword) error(400, 'Set a password first: two-step verification is for password sign-in');
+        await startTwoStepSetup(user.id);
+    }, 'twoStepError'),
+
+    confirmTwoStep: formAction('account.write', CodeForm, async ({ access: { user }, fields }) => {
+        checkCodeAttempts(user.id);
+        if (!await confirmTwoStep(user.id, fields.code)) error(400, WRONG_CODE);
+        await signOutEverywhere(user.id); // the other sessions never gave a code
+        redirect(303, '/signin?twoStepOn');
+    }, 'twoStepError'),
+
+    // Turns two-step off with a code, or cancels setting it up
+    turnOffTwoStep: formAction('account.write', CodeForm, async ({ access: { user }, fields }) => {
+        if ((await getProfile(user.id)).twoStepEnabled) {
+            checkCodeAttempts(user.id);
+            if (!await useTwoStepCode(user.id, fields.code)) error(400, WRONG_CODE);
+        }
+        await resetTwoStep(user.id);
+    }, 'twoStepError'),
+
+    unlinkBackline: formAction('account.write', z.object({ id: Id }), ({ access, fields }) => removeLink(access.user.id, fields.id)),
+} satisfies Actions;

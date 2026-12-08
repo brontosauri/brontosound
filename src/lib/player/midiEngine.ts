@@ -98,7 +98,8 @@ export class MidiEngine implements PlaybackEngine {
     async useSoundfont(url: string | null) {
         const programs = [...new Set(this.tracks.filter(track => !track.percussion).map(track => track.program))];
         const request = ++this.soundfontRequest;
-        const instruments = url ? await Sampler.load(this.context, url, programs, this.tracks.some(track => track.percussion), this.synth) : this.synth;
+        const percussion = this.tracks.some(track => track.percussion);
+        const instruments = url ? await Sampler.load(this.context, url, programs, percussion, this.synth) : this.synth;
         if (request != this.soundfontRequest) return; // another soundfont was picked, or the file closed
         this.instruments.stopAll();
         this.instruments = instruments;

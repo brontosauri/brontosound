@@ -36,8 +36,10 @@ export function linesFromParsed(parsed: ParsedChart): ChartLine[] {
     return parsed.sections.flatMap((section, i) => {
         const heading = headingOf(section);
         const lines = section.lines.map(chartLine);
+        if (heading) return [newLine(heading, [], 'section'), ...lines];
         // Sections without a name are paragraphs: a blank line keeps them apart
-        return heading ? [newLine(heading, [], 'section'), ...lines] : i > 0 ? [newLine(), ...lines] : lines;
+        if (i > 0) return [newLine(), ...lines];
+        return lines;
     });
 }
 

@@ -25,7 +25,7 @@ Fully open source: tile servers and Nominatim can be self-hosted.
 ## Code
 
 - `src/lib/maps/tileProviders/`: one file per Leaflet provider (tiles and search).
-- `src/lib/maps/place.ts`: `Place`, what every provider's search returns.
+- `Place` ([src/lib/api/live.ts](../src/lib/api/live.ts)): what every provider's search returns, and what `PUT …/venues/{venue}/place` saves: the venue's location, and the links found with it, which replace those of its previous place.
 - `src/lib/components/maps/VenueMap.svelte`: picks the component for the selected provider.
 
 To add a provider: add it to `MAPS_PROVIDERS` (`src/lib/maps/providers.ts`), write its tile provider, and add its case in `tileProvider()`.

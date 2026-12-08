@@ -21,7 +21,7 @@
 
 <!-- Drawn again after each change: a refused change shows what was kept -->
 {#key form}
-    <MembersTable members={data.members} invites={data.invites ?? []} manages={!!data.seats} userId={data.brontoSession?.user.id} />
+    <MembersTable members={data.members} invites={data.invites ?? []} manages={!!data.seats} userId={data.user?.id} />
 
     {#if data.seats && data.validUntil}
         <div class="mt-10 grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))]">

@@ -1,4 +1,5 @@
-import { error, fail } from '@sveltejs/kit';
+import { fail } from '@sveltejs/kit';
+import { authorize } from '$lib/server/access';
 import { confirmLink, isLinkRequest, linkRequestState } from '$lib/server/backline/links';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -16,10 +17,8 @@ export const load = (async ({ url, depends }) => {
 export const actions = {
     default: async ({ url, locals }) => {
         const request = url.searchParams.get('request');
-        if (!locals.brontoSession) {
-            error(403, 'Sign in first');
-        }
-        if (!isLinkRequest(request) || !confirmLink(request, locals.brontoSession.user.id)) {
+        const { user } = authorize(locals.access, 'account.write');
+        if (!isLinkRequest(request) || !confirmLink(request, user.id)) {
             return fail(410, { expired: true });
         }
     },

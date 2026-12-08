@@ -1,4 +1,5 @@
-import { bandApi } from '$lib/bandApi';
+import { apiUrl } from '$lib/api';
+import type { SongParams } from '$lib/api/routes';
 import { joinPath } from './songFile';
 
 /** A file on its way to the song folder, shown in the folder until it's there */
@@ -10,12 +11,19 @@ export interface Upload {
 }
 
 /** Send a new file to the song folder, reporting progress (which fetch can't) */
-export function uploadSongFile(songId: number, upload: Upload, onProgress: (fraction: number) => void): Promise<void> {
+export function uploadSongFile(song: SongParams, upload: Upload, onProgress: (fraction: number) => void): Promise<void> {
     return new Promise((resolve, reject) => {
         const request = new XMLHttpRequest();
-        request.open('POST', bandApi(`/song/${songId}/file?${new URLSearchParams({ path: joinPath(upload.folder, upload.file.name) })}`));
-        request.upload.onprogress = event => event.lengthComputable && onProgress(event.loaded / event.total);
-        request.onload = () => request.status < 300 ? resolve() : reject(new Error(errorMessage(request)));
+        const path = joinPath(upload.folder, upload.file.name);
+        request.open('POST', apiUrl('POST /bands/[band]/songs/[song]/files/[...path]', { params: { ...song, path } }));
+        request.setRequestHeader('Content-Type', 'application/octet-stream');
+        request.upload.onprogress = event => {
+            if (event.lengthComputable) onProgress(event.loaded / event.total);
+        };
+        request.onload = () => {
+            if (request.status < 300) resolve();
+            else reject(new Error(errorMessage(request)));
+        };
         request.onerror = () => reject(new Error('The connection failed'));
         request.send(upload.file);
     });

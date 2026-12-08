@@ -1,6 +1,8 @@
 import type { ChartTimeline } from '$lib/chords/chartTimeline';
 import { fileKind } from '$lib/songFiles/fileTypes';
-import { songFileUrl, type SongFile } from '$lib/songFiles/songFile';
+import type { SongParams } from '$lib/api/routes';
+import type { SongFile } from '$lib/api/songbook';
+import { songFileUrl } from '$lib/songFiles/songFile';
 import type { AudioFileEngine } from './audioFileEngine';
 import { MetronomeEngine } from './metronomeEngine';
 import type { MidiEngine, MidiTrack } from './midiEngine';
@@ -22,11 +24,11 @@ export type TrackLane = { left: number, width: number }[];
 const WAVEFORM_BARS = 160;
 
 /** File engines load on demand: they need the browser's Web Audio, and they are big */
-export async function loadEngine(songId: number, source: PlayerSource): Promise<LoadedEngine> {
+export async function loadEngine(song: SongParams, source: PlayerSource): Promise<LoadedEngine> {
     if (source.kind == 'chart') {
         return { kind: 'chart', engine: new MetronomeEngine(source.timeline), timeline: source.timeline };
     }
-    const url = songFileUrl(songId, source.file);
+    const url = songFileUrl(song, source.file);
     if (fileKind(source.file) == 'midi') {
         const { MidiEngine } = await import('./midiEngine');
         const engine = await MidiEngine.load(url);

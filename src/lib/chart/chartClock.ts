@@ -58,7 +58,10 @@ function barClock(chart: Chart, anchors: Timestamp[]): ChartClock {
     const barSeconds = chart.beatsPerBar * 60 / chart.tempo;
     const ranges = barRanges(chart);
     // A timestamp is where its line starts, its pickup included
-    const points = anchors.map(({ line, seconds }) => ({ seconds, bar: ranges[line]!.first - pickupBeats(chart.lines[line], chart.beatsPerBar) / chart.beatsPerBar }));
+    const points = anchors.map(({ line, seconds }) => {
+        const pickupBars = pickupBeats(chart.lines[line], chart.beatsPerBar) / chart.beatsPerBar;
+        return { seconds, bar: ranges[line]!.first - pickupBars };
+    });
 
     function barAt(seconds: number): number {
         const next = points.findIndex(point => point.seconds > seconds);

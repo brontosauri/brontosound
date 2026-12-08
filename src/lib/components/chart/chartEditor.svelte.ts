@@ -3,7 +3,7 @@ import { isChord, keyUsesFlats, transposeNote } from '$lib/chords/chordSymbols';
 import { writeLines } from '$lib/chart/bronto';
 import { hasLane, isBlank, metaField, metaLabel, newId, chartChords, chartKey, type Chart, type ChartLine, type ChartPos } from '$lib/chart/chart';
 import { laneAt, laneLine, laneStep } from '$lib/chart/chordLane';
-import { guessBars, withGuessedBars } from '$lib/chart/chartBars';
+import { barLinePositions, guessBars, withGuessedBars } from '$lib/chart/chartBars';
 import {
     chordsOnto, clipOf, comparePos, deleteRange, insertLines, insertText, looksLikeHeading, moveBarLine, moveChord, nextWordStart, offBarLine,
     placeChord, previousWordStart, removeChord, renameChord, samePos, setKind, setMeta, splitLine, tidyLine, typedMeta, wordAround, type ClipLine,
@@ -76,24 +76,27 @@ export class ChartEditor {
 
     get selection(): { start: ChartPos, end: ChartPos } | null {
         const order = comparePos(this.anchor, this.caret);
-        return order == 0 ? null : order < 0 ? { start: this.anchor, end: this.caret } : { start: this.caret, end: this.anchor };
+        if (order == 0) return null;
+        if (order < 0) return { start: this.anchor, end: this.caret };
+        return { start: this.caret, end: this.anchor };
     }
 
     /** The chords offered when writing one: the chart's, then the key's */
     get chordSuggestions(): string[] {
         const used = chartChords(this.chart);
-        return [...used, ...keyChords(chartKey(this.chart))].filter((name, i, all) => all.indexOf(name) == i).slice(0, Math.max(8, used.length));
+        const offered = [...used, ...keyChords(chartKey(this.chart))];
+        const unique = offered.filter((name, i) => offered.indexOf(name) == i);
+        return unique.slice(0, Math.max(8, used.length));
     }
 
     // ---- What each line shows ----
 
     marks(line: number): LineMarks | null {
         const { caret, chordEdit, drag, hover } = this;
-        const selection = this.selection;
-        const selected = selection && line >= selection.start.line && line <= selection.end.line
-            ? [line == selection.start.line ? selection.start.ch : 0, line == selection.end.line ? selection.end.ch : this.lines[line].text.length] as [number, number]
-            : null;
-        const pointed = chordEdit?.line == line ? chordEdit.at : hover?.line == line ? hover.ch : null;
+        const selected = this.selectedOn(line);
+        let pointed: number | null = null;
+        if (chordEdit?.line == line) pointed = chordEdit.at;
+        else if (hover?.line == line) pointed = hover.ch;
         const dropAt = drag?.to?.line == line ? drag.to.ch : null;
         const chordOn = chordEdit?.id ?? drag?.id ?? this.held;
         const hasChordOn = chordOn !== null && this.lines[line].chords.some(chord => chord.id == chordOn);
@@ -109,6 +112,15 @@ export class ChartEditor {
             dropName: drag ? this.chordNamed(drag.id) : '',
             chordOn: hasChordOn ? chordOn : null,
         };
+    }
+
+    /** The part of a line that's selected, from and to which letter */
+    private selectedOn(line: number): [number, number] | null {
+        const selection = this.selection;
+        if (!selection || line < selection.start.line || line > selection.end.line) return null;
+        const from = line == selection.start.line ? selection.start.ch : 0;
+        const to = line == selection.end.line ? selection.end.ch : this.lines[line].text.length;
+        return [from, to];
     }
 
     // ---- Changes and undo ----
@@ -140,11 +152,17 @@ export class ChartEditor {
     }
 
     undo() {
-        this.restore(this.undoStack, this.redoStack, (undo, redo) => [this.undoStack, this.redoStack] = [undo, redo]);
+        this.restore(this.undoStack, this.redoStack, (undo, redo) => {
+            this.undoStack = undo;
+            this.redoStack = redo;
+        });
     }
 
     redo() {
-        this.restore(this.redoStack, this.undoStack, (redo, undo) => [this.redoStack, this.undoStack] = [redo, undo]);
+        this.restore(this.redoStack, this.undoStack, (redo, undo) => {
+            this.redoStack = redo;
+            this.undoStack = undo;
+        });
     }
 
     private restore(from: Snapshot[], to: Snapshot[], set: (from: Snapshot[], to: Snapshot[]) => void) {
@@ -180,14 +198,33 @@ export class ChartEditor {
             const to = Math.min(Math.max(line + (key == 'ArrowUp' ? -1 : 1), 0), last);
             this.setCaret({ line: to, ch: this.goal }, extend, true);
         } else if (key == 'ArrowLeft') {
-            this.setCaret(ch > 0 ? { line, ch: byWord ? previousWordStart(text, ch) : ch - 1 } : { line: Math.max(line - 1, 0), ch: line > 0 ? this.lines[line - 1].text.length : 0 }, extend);
+            this.setCaret(this.leftOf(this.caret, byWord), extend);
         } else if (key == 'ArrowRight') {
-            this.setCaret(ch < text.length ? { line, ch: byWord ? nextWordStart(text, ch) : ch + 1 } : line < last ? { line: line + 1, ch: 0 } : this.caret, extend);
+            this.setCaret(this.rightOf(this.caret, byWord), extend);
         } else if (key == 'Home') {
             this.setCaret(byWord ? { line: 0, ch: 0 } : { line, ch: 0 }, extend);
         } else if (key == 'End') {
             this.setCaret(byWord ? { line: last, ch: this.lines[last].text.length } : { line, ch: text.length }, extend);
         }
+    }
+
+    /** One letter (or word) left; at a line's start, the end of the line before */
+    private leftOf({ line, ch }: ChartPos, byWord: boolean): ChartPos {
+        if (ch > 0) {
+            const text = this.lines[line].text;
+            return { line, ch: byWord ? previousWordStart(text, ch) : ch - 1 };
+        }
+        if (line == 0) return { line: 0, ch: 0 };
+        return { line: line - 1, ch: this.lines[line - 1].text.length };
+    }
+
+    /** One letter (or word) right; at a line's end, the start of the next */
+    private rightOf(at: ChartPos, byWord: boolean): ChartPos {
+        const { line, ch } = at;
+        const text = this.lines[line].text;
+        if (ch < text.length) return { line, ch: byWord ? nextWordStart(text, ch) : ch + 1 };
+        if (line < this.lines.length - 1) return { line: line + 1, ch: 0 };
+        return at;
     }
 
     selectAll() {
@@ -211,7 +248,8 @@ export class ChartEditor {
     /** The lines without the selection, and where it was */
     private withoutSelection(): { lines: ChartLine[], at: ChartPos } {
         const selection = this.selection;
-        return selection ? { lines: deleteRange(this.lines, selection.start, selection.end), at: selection.start } : { lines: this.lines, at: this.caret };
+        if (!selection) return { lines: this.lines, at: this.caret };
+        return { lines: deleteRange(this.lines, selection.start, selection.end), at: selection.start };
     }
 
     type(text: string) {
@@ -301,7 +339,7 @@ export class ChartEditor {
         const selection = this.selection;
         if (!selection) return null;
         const lines = clipOf(this.lines, selection.start, selection.end);
-        const text = writeLines(lines.map(line => ({ ...line, id: 0, chords: line.chords.map(chord => ({ ...chord, id: 0 })) }))).join('\n');
+        const text = writeLines(lines.map(withPlaceholderIds)).join('\n');
         this.clip = { text, lines };
         return text;
     }
@@ -331,16 +369,21 @@ export class ChartEditor {
             const selection = this.selection;
             const [from, to] = selection ? [selection.start.line, selection.end.line] : [this.caret.line, this.lines.length - 1];
             const hasWords = (line: ChartLine) => hasLane(line) && /[\p{L}\p{N}]/u.test(line.text);
-            const targets = this.lines.map((line, i) => i).filter(i => i >= from && i <= to && hasWords(this.lines[i])).slice(0, clip.length);
+            const lineNumbers = this.lines.map((line, i) => i);
+            const withWords = lineNumbers.filter(i => i >= from && i <= to && hasWords(this.lines[i]));
+            const targets = withWords.slice(0, clip.length);
             if (targets.length) this.commit({ lines: chordsOnto(this.lines, targets, clip), caret: { line: targets.at(-1)!, ch: Infinity } });
             return;
         }
 
-        const pasted = mode == 'words' ? clip.map(line => ({ ...line, chords: [], text: line.chords.length && !line.text.trim() ? '' : line.text })) : clip;
+        const pasted = mode == 'words' ? clip.map(wordsOnly) : clip;
         const wasEmpty = this.lines.length == 1 && !this.lines[0].text && this.lines[0].chords.length == 0;
         const { lines, at } = this.withoutSelection();
         const result = insertLines(lines, at, pasted);
-        const time = wasEmpty && read?.time == 'bars' ? { time: read.time, beatsPerBar: read.beatsPerBar, tempo: read.tempo, barsPerLine: read.barsPerLine } : undefined;
+        let time: ChartTime | undefined;
+        if (wasEmpty && read?.time == 'bars') {
+            time = { time: read.time, beatsPerBar: read.beatsPerBar, tempo: read.tempo, barsPerLine: read.barsPerLine };
+        }
         this.commit({ lines: result.lines, caret: result.caret, time });
     }
 
@@ -354,7 +397,15 @@ export class ChartEditor {
         if (!target || !hasLane(target)) return;
         const chord = target.chords.find(chord => chord.at == at) ?? target.chords.find(chord => chord.at == offBarLine(target.text, at));
         const pos = chord?.at ?? offBarLine(target.text, Math.min(at, target.text.length));
-        this.chordEdit = { line, at: pos, id: chord?.id ?? null, draft: typed ?? chord?.name ?? '', all: false, back, typed: typed !== undefined };
+        this.chordEdit = {
+            line,
+            at: pos,
+            id: chord?.id ?? null,
+            draft: typed ?? chord?.name ?? '',
+            all: false,
+            back,
+            typed: typed !== undefined,
+        };
         this.hover = null;
         this.held = null;
     }
@@ -456,7 +507,8 @@ export class ChartEditor {
 
     /** Hold the chord under the lane's cursor, so the arrows move it; or let it go */
     toggleHold() {
-        this.held = this.held === null ? this.chordAtLane?.id ?? null : null;
+        if (this.held === null) this.held = this.chordAtLane?.id ?? null;
+        else this.held = null;
     }
 
     // ---- Bars ----
@@ -467,8 +519,7 @@ export class ChartEditor {
         const guess = guessBars(this.chart, target);
         if (!guess.at.length && !guess.emptyAfter) return [];
         this.commit({ lines: this.lines.map((l, i) => i == line ? withGuessedBars(l, guess) : l) });
-        const { text } = this.lines[line];
-        return [...text].flatMap((char, i) => char == '|' ? [i] : []);
+        return barLinePositions(this.lines[line].text);
     }
 
     /** Drag a bar line along its line, to the gap before `to`. A drag's first move is an undo step, the others join it. */
@@ -489,7 +540,9 @@ export class ChartEditor {
     dragTo(to: ChartPos | null) {
         if (!this.drag) return;
         const line = to && this.lines[to.line];
-        this.drag = { id: this.drag.id, to: line && hasLane(line) ? { line: to.line, ch: offBarLine(line.text, Math.min(to.ch, line.text.length)) } : null };
+        let dropAt: ChartPos | null = null;
+        if (line && hasLane(line)) dropAt = { line: to.line, ch: offBarLine(line.text, Math.min(to.ch, line.text.length)) };
+        this.drag = { id: this.drag.id, to: dropAt };
     }
 
     drop() {
@@ -521,8 +574,12 @@ export class ChartEditor {
         const line = this.directiveMenu;
         this.directiveMenu = null;
         if (line === null) return;
-        if (directive) this.commit({ lines: setKind(this.lines, line, directive), caret: { line, ch: 0 } });
-        else this.commit({ lines: insertText(this.lines, this.caret, '@'), caret: { line: this.caret.line, ch: this.caret.ch + 1 } }, 'typing');
+        if (directive) {
+            this.commit({ lines: setKind(this.lines, line, directive), caret: { line, ch: 0 } });
+        } else {
+            const after = { line: this.caret.line, ch: this.caret.ch + 1 };
+            this.commit({ lines: insertText(this.lines, this.caret, '@'), caret: after }, 'typing');
+        }
     }
 
     setTime(time: Partial<ChartTime>) {
@@ -549,6 +606,18 @@ export class ChartEditor {
 }
 
 const isChordName = (name: string) => isChord(name) || name.startsWith('*');
+
+/** A copied line as a chart line, to write it out: ChordPro text keeps no ids */
+function withPlaceholderIds(line: ClipLine): ChartLine {
+    const chords = line.chords.map(chord => ({ ...chord, id: 0 }));
+    return { ...line, id: 0, chords };
+}
+
+/** A pasted line without its chords; a line of chords alone becomes blank */
+function wordsOnly(line: ClipLine): ClipLine {
+    const chordsAlone = line.chords.length > 0 && !line.text.trim();
+    return { ...line, chords: [], text: chordsAlone ? '' : line.text };
+}
 
 /** The chords of a key's scale: I ii iii IV V vi, or i III iv v VI VII in a minor key */
 function keyChords(key: string | undefined): string[] {

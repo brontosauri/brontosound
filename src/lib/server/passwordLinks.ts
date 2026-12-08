@@ -16,7 +16,8 @@ const links = () => TypeOrm.getRepository(PasswordLink);
 export async function createPasswordLink(userId: number, purpose = LinkPurpose.PASSWORD): Promise<string> {
     const token = newToken();
     await (await links()).delete({ user: { id: userId }, purpose });
-    await (await links()).insert({ user: { id: userId }, purpose, tokenHash: hashToken(token), expiresDate: new Date(Date.now() + LINK_DAYS * 24 * 60 * 60 * 1000) });
+    const expiresDate = new Date(Date.now() + LINK_DAYS * 24 * 60 * 60 * 1000);
+    await (await links()).insert({ user: { id: userId }, purpose, tokenHash: hashToken(token), expiresDate });
     return token;
 }
 

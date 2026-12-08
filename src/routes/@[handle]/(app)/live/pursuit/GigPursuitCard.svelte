@@ -1,22 +1,20 @@
 <script lang="ts">
     import { formatDate } from '$lib/dates';
     import { page } from '$app/state';
-    import type { LiveGig } from '$lib/dbEntities/live';
+    import type { Gig } from '$lib/api/live';
     import { buildGigUrl } from '$lib/misc';
     import { startGigDrag } from './gigDrag';
 
-    let { gig, movable }: { gig: LiveGig, movable: boolean } = $props(); // movable: dragged to another column
+    let { gig, movable }: { gig: Gig, movable: boolean } = $props(); // movable: dragged to another column
 
     let dragging = $state(false);
 
-    const interactionCount = $derived(gig.interactions?.length ?? 0);
-    const lastInteractionDate = $derived(
-        interactionCount ? new Date(Math.max(...gig.interactions.map((i) => new Date(i.date).getTime()))) : null
-    );
+    const interactionCount = $derived(gig.interactions.length);
+    const lastInteractionDate = $derived(gig.interactions.at(-1)?.date); // they come by date
 </script>
 
 <a
-    href={buildGigUrl(page.params.handle ?? '', gig, gig.venue)}
+    href={buildGigUrl(page.params.handle ?? '', gig)}
     draggable={movable}
     ondragstart={(e) => { startGigDrag(e, gig.id); dragging = true; }}
     ondragend={() => (dragging = false)}

@@ -1,5 +1,6 @@
 import { LocationLinkType } from '$lib/dbEntities/location';
-import { fetchJson, newLocation, placeLinks, SEARCH_LIMIT, type Place, type SearchArea } from '$lib/maps/place';
+import { fetchJson, placeLinks, SEARCH_LIMIT, type SearchArea } from '$lib/maps/place';
+import type { Place } from '$lib/api/live';
 import type { TileProvider } from './tileProvider';
 
 /** HERE: Raster Tile API v3 for the map, Geocoding and Search API v7 (/discover) for places. */
@@ -40,7 +41,7 @@ async function searchHere(apiKey: string, query: string, area: SearchArea): Prom
 function toPlace(item: HereItem): Place {
     const { address } = item;
     return {
-        location: newLocation({
+        location: {
             latitude: item.position.lat,
             longitude: item.position.lng,
             poiName: item.title,
@@ -50,7 +51,7 @@ function toPlace(item: HereItem): Place {
             city: address.city,
             postalCode: address.postalCode,
             country: address.countryName,
-        }),
+        },
         links: [
             { type: LocationLinkType.HERE_WEGO_URL, value: `https://wego.here.com/p/${item.id}` },
             ...placeLinks({

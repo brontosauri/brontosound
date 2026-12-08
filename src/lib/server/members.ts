@@ -3,26 +3,40 @@ import { IsNull, MoreThan } from 'typeorm';
 import TypeOrm from '$lib/db';
 import { Band, BandRole, Invite, Membership } from '$lib/dbEntities/band';
 import { User } from '$lib/dbEntities/user';
-import { validHandle } from './handles';
+import type { Member } from '$lib/api/band';
 import { dropHostOf } from './backline/liveSession';
+import { pictureUrl } from './pictures';
 import { checkMemberSeat, seatsTaken } from './quotas';
 
 // Who is in a band, with which role, and who is invited by handle (links: inviteLinks.ts). A band always keeps an owner.
+// Members are known by their user's id.
 
 const INVITE_DAYS = 14;
 
 const memberships = () => TypeOrm.getRepository(Membership);
 const invites = () => TypeOrm.getRepository(Invite);
 
-/** The band's members, with their users, by name */
-export async function listMembers(band: Band): Promise<Membership[]> {
-    return (await memberships()).find({ where: { band: { id: band.id } }, relations: { user: true }, order: { user: { name: 'ASC' } } });
+/** The band's members, by name */
+export async function listMembers(band: Band): Promise<Member[]> {
+    const rows = await (await memberships()).find({ where: { band: { id: band.id } }, relations: { user: true }, order: { user: { name: 'ASC' } } });
+    return rows.map(memberOf);
 }
 
-async function findMember(band: Band, memberId: number): Promise<Membership> {
-    const member = await (await memberships()).findOne({ where: { id: memberId, band: { id: band.id } }, relations: { user: true } });
+async function findMember(band: Band, userId: number): Promise<Membership> {
+    const member = await (await memberships()).findOne({ where: { user: { id: userId }, band: { id: band.id } }, relations: { user: true } });
     if (!member) error(404, 'No such member');
     return member;
+}
+
+function memberOf({ user, role, joinedDate }: Membership): Member {
+    return {
+        id: user.id,
+        name: user.name,
+        handle: user.handle,
+        avatar: pictureUrl(user.avatar),
+        role,
+        joined: joinedDate.toISOString(),
+    };
 }
 
 const ownerCount = async (band: Band) => (await memberships()).countBy({ band: { id: band.id }, role: BandRole.OWNER });
@@ -41,24 +55,24 @@ export async function bandsOnlyOwnedBy(userId: number): Promise<Band[]> {
     return only.filter(band => band !== null);
 }
 
-export async function setRole(band: Band, memberId: number, role: BandRole): Promise<void> {
-    const member = await findMember(band, memberId);
+export async function setRole(band: Band, userId: number, role: BandRole): Promise<void> {
+    const member = await findMember(band, userId);
     if (role !== BandRole.OWNER) await keepAnOwner(band, member);
     await (await memberships()).update(member.id, { role });
 }
 
 /** Takes a member out of the band, and their Backline off its live session. What they added stays with the band */
-export async function removeMember(band: Band, memberId: number): Promise<void> {
-    const member = await findMember(band, memberId);
+export async function removeMember(band: Band, userId: number): Promise<void> {
+    const member = await findMember(band, userId);
     await keepAnOwner(band, member);
     await (await memberships()).delete(member.id);
     dropHostOf(band.id, member.user.id);
 }
 
 /** Invites the user at `handle`, who finds the invite in their profile. Returns their name */
-export async function inviteUser(band: Band, role: BandRole, by: User, handle: unknown): Promise<string> {
-    const user = await (await TypeOrm.getRepository(User)).findOneBy({ handle: validHandle(handle), removedDate: IsNull() });
-    if (!user) error(404, `Nobody in the herd has the handle @${validHandle(handle)}`);
+export async function inviteUser(band: Band, role: BandRole, by: User, handle: string): Promise<string> {
+    const user = await (await TypeOrm.getRepository(User)).findOneBy({ handle, removedDate: IsNull() });
+    if (!user) error(404, `Nobody in the herd has the handle @${handle}`);
     if (await (await memberships()).existsBy({ band: { id: band.id }, user: { id: user.id } })) error(409, `${user.name} is in the band already`);
     if (await (await invites()).existsBy({ band: { id: band.id }, user: { id: user.id }, expiresDate: MoreThan(new Date()) })) {
         error(409, `${user.name} is invited already`);

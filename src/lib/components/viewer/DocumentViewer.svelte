@@ -4,11 +4,13 @@
     import Fa from 'svelte-fa';
     import { secondsPerBar } from '$lib/chords/chartTimeline';
     import { keyLabel } from '$lib/chords/chordSymbols';
-    import { chartKey, type Chart } from '$lib/chart/chart';
+    import type { Chart } from '$lib/chart/chart';
     import type { Playhead } from '$lib/chart/chartClock';
     import { fileTypeLabel, isBronto } from '$lib/songFiles/fileTypes';
-    import type { SongDocument } from '$lib/songFiles/songDocument';
-    import { songFileUrl, type SongFile } from '$lib/songFiles/songFile';
+    import { documentKey, type SongDocument } from '$lib/songFiles/songDocument';
+    import type { SongParams } from '$lib/api/routes';
+    import type { SongFile } from '$lib/api/songbook';
+    import { songFileUrl } from '$lib/songFiles/songFile';
     import DeleteConfirmRow from '../controls/DeleteConfirmRow.svelte';
     import PinButton from '../controls/PinButton.svelte';
     import Stepper from '../controls/Stepper.svelte';
@@ -27,10 +29,10 @@
      * Markdown can be edited; other charts are edited as a .bronto copy. A card from `sm` up, edge to edge on phones.
      * Charts follow the player, and Sync times them with an audio file.
      */
-    let { editable, songId, file, document, error, pinned, onTogglePin, playable, inPlayer, onPlay, transpose = $bindable(), playhead, sync, syncing,
+    let { editable, song, file, document, error, pinned, onTogglePin, playable, inPlayer, onPlay, transpose = $bindable(), playhead, sync, syncing,
         editing = $bindable(), unsavedText = $bindable(), onSaveText, onCloseEditor, onEditCopy, onSaveChart, onChartDone, onDelete }: {
         editable: boolean, // edit, pin and delete
-        songId: number,
+        song: SongParams,
         file: SongFile | null,
         document: SongDocument | null, // `file`, once loaded
         error: string | null,
@@ -58,12 +60,17 @@
     let pdfPage = $state(1);
     let pdfPages = $state(0);
 
-    let key = $derived(document?.kind == 'chart' ? chartKey(document.chart) : document?.kind == 'iReal' ? document.song.key : undefined);
-    let iRealBar = $derived(document?.kind == 'iReal' && playhead?.follows == 'metronome' ? Math.floor(playhead.seconds / secondsPerBar(document.timeline)) : null);
+    let key = $derived(documentKey(document));
+    let iRealBar = $derived.by(() => {
+        if (document?.kind != 'iReal' || playhead?.follows != 'metronome') return null;
+        return Math.floor(playhead.seconds / secondsPerBar(document.timeline));
+    });
     let isChart = $derived((document?.kind == 'chart' && !!key) || document?.kind == 'iReal');
     let playLabel = $derived(sync.audio ? `Play ${sync.audio.name}` : 'Play this chart in the player');
     const copyName = (file: SongFile) => file.name.replace(/\.[^.]*$/, '') + '.bronto';
-    const transposeBy = (semitones: number) => transpose = Math.min(11, Math.max(-11, transpose + semitones));
+    function transposeBy(semitones: number) {
+        transpose = Math.min(11, Math.max(-11, transpose + semitones));
+    }
 
     /** a line's timestamp, clicked: the audio file plays from there */
     function playLine(chart: Chart, line: number) {
@@ -84,7 +91,7 @@
             <ChartEditor {file} chart={document.chart} {sync} {playhead} {syncing} onSave={onSaveChart} onDone={onChartDone} />
         {/key}
     {:else if file && editing}
-        <TextEditor {songId} {file} bind:dirty={unsavedText} onSave={onSaveText} onCancel={onCloseEditor} />
+        <TextEditor {song} {file} bind:dirty={unsavedText} onSave={onSaveText} onCancel={onCloseEditor} />
     {:else if file}
         <div class="flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-gray-200 py-3 pl-4 pr-4 sm:py-2 sm:pl-5">
             <div class="flex w-full min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 sm:w-auto">
@@ -125,7 +132,7 @@
                         <SyncButton {sync} class="{actionLayout} px-3" onToggle={() => sync.start()} onPick={audio => sync.syncCopy(audio, chart)} />
                     {/if}
                     {#if document?.kind != 'download'}
-                        <a href={songFileUrl(songId, file, true)} class="{actionButton} border-gray-300 bg-white text-gray-900 hover:bg-gray-50"><Fa icon={faDownload} size="xs" />Download</a>
+                        <a href={songFileUrl(song, file)} download={file.name} class="{actionButton} border-gray-300 bg-white text-gray-900 hover:bg-gray-50"><Fa icon={faDownload} size="xs" />Download</a>
                         {#if editable}<PinButton {pinned} onToggle={onTogglePin} class={actionLayout} />{/if}
                     {/if}
                     {#if editable}
@@ -156,7 +163,7 @@
         {:else if document.kind == 'pdf'}
             <PdfView url={document.url} bind:page={pdfPage} bind:pageCount={pdfPages} />
         {:else}
-            <DownloadPanel {file} downloadUrl={songFileUrl(songId, file, true)} />
+            <DownloadPanel {file} downloadUrl={songFileUrl(song, file)} />
         {/if}
     {:else}
         <div class="flex flex-col items-center gap-2 px-6 pb-16 pt-14 text-center">

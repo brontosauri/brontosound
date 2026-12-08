@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Button, Input } from 'flowbite-svelte';
-    import type { Place, PlaceSearch, SearchArea } from '$lib/maps/place';
+    import type { PlaceSearch, SearchArea } from '$lib/maps/place';
+    import type { Place } from '$lib/api/live';
 
     /** A search box for places: searches on submit, then lists the results to choose from. */
     let { search, area, onSelect }: {

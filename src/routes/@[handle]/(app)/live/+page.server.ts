@@ -1,17 +1,13 @@
-import TypeOrm from "$lib/db";
-import { LiveGig, LiveGigStatus, LiveVenue } from "$lib/dbEntities/live";
+import { IN_PURSUIT } from "$lib/live";
 import { bandAppUrl } from "$lib/misc";
-import { requireBandPermission } from "$lib/server/session";
-import { Not } from "typeorm";
+import { authorize } from "$lib/server/access";
+import { countGigs } from "$lib/server/gigs";
+import { countVenues } from "$lib/server/venues";
 import type { PageServerLoad } from "./$types";
 
 export const load = (async ({ locals }) => {
-  const { band } = requireBandPermission(locals, 'live.read');
-  const db = await TypeOrm.getDb();
-  const [venueCount, pursuitCount] = await Promise.all([
-    db.getRepository(LiveVenue).countBy({ band: { id: band.id } }),
-    db.getRepository(LiveGig).countBy({ band: { id: band.id }, status: Not(LiveGigStatus.COMPLETE) }), // as on the Gig pursuit page
-  ]);
+  const { band } = authorize(locals.access, 'live.read');
+  const [venueCount, pursuitCount] = await Promise.all([countVenues(band), countGigs(band, IN_PURSUIT)]);
 
   return {
     pageTitle: "Gigs",

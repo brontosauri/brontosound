@@ -2,7 +2,7 @@
     import { faPlay, faThumbtack } from '@fortawesome/free-solid-svg-icons';
     import Fa from 'svelte-fa';
     import { fileHint, fileTypeLabel, isDownloadOnly } from '$lib/songFiles/fileTypes';
-    import type { SongFile } from '$lib/songFiles/songFile';
+    import type { SongFile } from '$lib/api/songbook';
     import FileIcon from './FileIcon.svelte';
 
     /**

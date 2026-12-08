@@ -1,6 +1,6 @@
 <script lang="ts">
     import { fileKind } from '$lib/songFiles/fileTypes';
-    import type { SongFile } from '$lib/songFiles/songFile';
+    import type { SongFile } from '$lib/api/songbook';
 
     /** A file's icon by what Brontosound does with it: accent for files it opens, grey for download only */
     let { file, width = 48, downloadOnly = false }: {

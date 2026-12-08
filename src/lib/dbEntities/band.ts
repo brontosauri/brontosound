@@ -1,5 +1,4 @@
 import { Column, Entity, JoinColumn, ManyToOne, OneToOne, PrimaryGeneratedColumn, Unique } from "typeorm";
-import { Exclude } from "class-transformer";
 import type { QuotaOverrides } from "$lib/quotas";
 import { User, Visibility } from "./user";
 
@@ -8,16 +7,6 @@ export enum BandRole {
     EDITOR = 'editor',
     VIEWER = 'viewer',
 }
-
-const VIEWER_PERMISSIONS = ['songbook.read', 'live.read', 'contacts.read', 'band.read'];
-const EDITOR_PERMISSIONS = [...VIEWER_PERMISSIONS, 'songbook.write', 'live.write', 'contacts.write'];
-
-// Inside a band, the session gets its member's permissions (hooks.server.ts); checked with `requireBandPermission()`
-export const permissionsFromBandRole: Record<BandRole, string[]> = {
-    [BandRole.VIEWER]: VIEWER_PERMISSIONS,
-    [BandRole.EDITOR]: EDITOR_PERMISSIONS,
-    [BandRole.OWNER]: [...EDITOR_PERMISSIONS, 'band.manage', 'members.manage'],
-};
 
 export enum BandStorage {
     HERD = 'herd',     // a folder of the herd's own files (data/files)
@@ -36,7 +25,7 @@ export class Band {
     @Column({ type: 'varchar' })
     name: string;
 
-    // A URL (/pictures/<id>); null: the Brontosound mark
+    // Its logo's picture id (pictures.ts); null: the Brontosound mark
     @Column({ type: 'varchar', nullable: true })
     logo: string | null;
 
@@ -78,7 +67,6 @@ export class Band {
     @Column({ type: 'varchar', nullable: true })
     webdavUsername: string | null;
 
-    @Exclude()
     @Column({ type: 'varchar', nullable: true, select: false })
     webdavPassword?: string | null;
 
@@ -124,9 +112,6 @@ export class Membership {
     joinedDate: Date;
 }
 
-/** What the browser may know of a band, with the user's role in it */
-export type BandSummary = Pick<Band, 'id' | 'handle' | 'name' | 'logo'> & { role: BandRole };
-
 // An invitation for a user in the herd to join a band with a role: they find it in their profile
 @Entity()
 export class Invite {
@@ -164,7 +149,6 @@ export class InviteLink {
     band: Band;
 
     // Kept as is, not hashed: owners copy the link while it works
-    @Exclude()
     @Column({ type: 'varchar', unique: true, select: false })
     token: string;
 

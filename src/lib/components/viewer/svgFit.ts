@@ -25,6 +25,8 @@ export function keepBefore(right: number, left: number) {
 
 function afterFonts(fit: () => void) {
     let done = false;
-    document.fonts.ready.then(() => !done && fit());
+    document.fonts.ready.then(() => {
+        if (!done) fit();
+    });
     return () => { done = true; };
 }

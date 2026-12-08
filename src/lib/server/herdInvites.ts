@@ -30,9 +30,8 @@ export async function listHerdInvites(): Promise<HerdInviteItem[]> {
 /** Where an invite was emailed, and whether it went: if not, it waits in the list to be sent again */
 export type Delivery = { email: string, sent: boolean };
 
-export async function inviteByEmail(email: unknown, herdRole: HerdRole, by: User, origin: string): Promise<Delivery> {
-    const address = normalizeEmail(String(email ?? ''));
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) error(400, 'Invalid email address');
+export async function inviteByEmail(email: string, herdRole: HerdRole, by: User, origin: string): Promise<Delivery> {
+    const address = normalizeEmail(email);
     const existing = await findUserByLogin(address);
     if (existing && !existing.removedDate) error(409, 'Someone in the herd has this email already');
     if (await (await invites()).existsBy({ email: address })) error(409, `${address} is invited already: send it again from the list`);

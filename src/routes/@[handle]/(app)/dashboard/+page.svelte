@@ -9,7 +9,7 @@
     let gigs = $derived(bandAppUrl(data.band.handle, "/live"));
 </script>
 
-<p class="mb-8 text-gray-700">Welcome back, <strong class="text-gray-900">{data.brontoSession?.user.name}</strong>!</p>
+<p class="mb-8 text-gray-700">Welcome back, <strong class="text-gray-900">{data.user?.name}</strong>!</p>
 
 <div class="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(360px,1fr))]">
     <StatPanel title="Songbook" icon={faMusic} href={songbook} stats={[

@@ -2,11 +2,11 @@
     // The band you're in, opening a menu of your other bands and your profile
     import Fa from 'svelte-fa';
     import { faChevronDown, faPlus, faUser } from '@fortawesome/free-solid-svg-icons';
-    import type { BandSummary } from '$lib/dbEntities/band';
+    import type { MyBand } from '$lib/api/account';
     import { bandAppUrl } from '$lib/misc';
     import BandLogo from '$lib/components/BandLogo.svelte';
 
-    let { band, bands }: { band: BandSummary, bands: BandSummary[] } = $props();
+    let { band, bands }: { band: MyBand, bands: MyBand[] } = $props();
     let open = $state(false);
     const item = 'flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-gray-900 hover:bg-gray-100';
 </script>

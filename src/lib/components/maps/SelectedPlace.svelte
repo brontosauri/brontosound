@@ -1,6 +1,6 @@
 <script lang="ts">
     import { Button } from 'flowbite-svelte';
-    import type { Place } from '$lib/maps/place';
+    import type { Place } from '$lib/api/live';
 
     /** A place chosen on the map, waiting to be saved as the venue's location. */
     let { place, onSave, onCancel }: {

@@ -52,8 +52,9 @@ export class ParsedChartBuilder {
     }
 
     build(): ParsedChart {
-        this.sections.forEach(section => section.lines = withoutTrailingSpace(section.lines));
-        return { meta: this.meta, sections: this.sections.filter(section => section.lines.length > 0 || section.recalled) };
+        for (const section of this.sections) section.lines = withoutTrailingSpace(section.lines);
+        const sections = this.sections.filter(section => section.lines.length > 0 || section.recalled);
+        return { meta: this.meta, sections };
     }
 }
 

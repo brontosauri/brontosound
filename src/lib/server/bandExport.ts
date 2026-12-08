@@ -1,15 +1,15 @@
 import { PassThrough, Readable } from 'node:stream';
-import { ZipArchive } from 'archiver';
-import TypeOrm from '$lib/db';
-import { BandStorage, Membership, type Band } from '$lib/dbEntities/band';
-import { Contact } from '$lib/dbEntities/contacts';
-import { LiveGig, LiveVenue } from '$lib/dbEntities/live';
-import { Song } from '$lib/dbEntities/song';
 import path from 'node:path';
+import { ZipArchive } from 'archiver';
+import { BandStorage, type Band } from '$lib/dbEntities/band';
 import { herdFolderPath, songsFolderOf } from './bands';
+import { listGigs } from './gigs';
+import { listMembers } from './members';
+import { listSongs } from './songs';
+import { listVenues } from './venues';
 
-// "Export band" (owners): a ZIP of the band, its own backup. band.json holds its records; songs/ its files, when
-// they're on herd storage. A band's own WebDAV keeps its files itself: JSON only
+// "Export band" (owners): a ZIP of the band, its own backup. band.json holds its records, as the API shows them;
+// songs/ its files, when they're on herd storage. A band's own WebDAV keeps its files itself: JSON only
 
 /** The ZIP, streamed as it's made */
 export async function bandExport(band: Band): Promise<ReadableStream> {
@@ -26,32 +26,16 @@ export async function bandExport(band: Band): Promise<ReadableStream> {
 }
 
 async function bandRecords(band: Band) {
-    const db = await TypeOrm.getDb();
-    const ofBand = { band: { id: band.id } };
-    const [members, songs, venues, gigs, contacts] = await Promise.all([
-        db.getRepository(Membership).find({ where: ofBand, relations: { user: true } }),
-        db.getRepository(Song).find({ where: { ...ofBand, deleted: false }, relations: { tags: true } }),
-        db.getRepository(LiveVenue).find({ where: ofBand }),
-        db.getRepository(LiveGig).find({ where: ofBand, relations: { venue: true, interactions: true } }),
-        db.getRepository(Contact).find({ where: ofBand }),
-    ]);
+    const [members, songs, venues, gigs] = await Promise.all([listMembers(band), listSongs(band), listVenues(band), listGigs(band)]);
     return {
         band: {
             name: band.name, handle: band.handle, about: band.about, genres: band.genres, city: band.city,
             publicEmail: band.publicEmail, links: band.links, visibility: band.visibility, created: band.creationDate,
         },
         songFiles: band.storage == BandStorage.HERD ? 'In songs/' : "On the band's own WebDAV server: not in this export",
-        members: members.map(({ user, role, joinedDate }) => ({ name: user.name, handle: user.handle, role, joined: joinedDate })),
-        songs: songs.map(({ title, artist, storedDirName, tags, creationDate }) =>
-            ({ title, artist, folder: storedDirName, tags: tags.map(({ name }) => name), added: creationDate })),
-        venues: venues.map(({ name, note, location, links }) => ({
-            name, note, address: location?.formattedAddress, latitude: location?.latitude, longitude: location?.longitude,
-            links: (links ?? []).map(({ type, customLabel, value, note }) => ({ type, label: customLabel, value, note })),
-        })),
-        gigs: gigs.map(({ name, status, date, venue, note, proposedCachet, agreedCachet, ReceivedCachet, interactions }) => ({
-            name, status, date, venue: venue?.name, note, proposedCachet, agreedCachet, receivedCachet: ReceivedCachet,
-            interactions: (interactions ?? []).map(({ date, note }) => ({ date, note })),
-        })),
-        contacts: contacts.map(({ name, email, phone, note }) => ({ name, email, phone, note })),
+        members,
+        songs,
+        venues,
+        gigs,
     };
 }

@@ -1,54 +1,51 @@
 import { error } from '@sveltejs/kit';
+import { z } from 'zod';
 import TypeOrm from '$lib/db';
 import { User, Visibility } from '$lib/dbEntities/user';
-import { claimHandle, validHandle } from './handles';
-import { oneOf, text } from './input';
 import { LOCALES } from '$lib/locales';
+import { Checkbox, Handle, optional, WebLink } from '$lib/schemas';
+import { claimHandle } from './handles';
 import { savePicture } from './pictures';
 
 // What each person changes of their own profile (/me), and shows at /@handle
 
-const MAX_ABOUT = 2000;
+const Field = z.string().trim().max(100);
 
-/** A text field of a profile form, trimmed, up to `max` characters */
-function field(form: FormData, name: string, max = 100) {
-    const value = text(form.get(name) ?? '', name).trim();
-    if (value.length > max) error(400, `"${name}" can be ${max} characters at most`);
-    return value;
+const Locale = z.string().refine(locale => LOCALES.some(({ value }) => value == locale), 'Unknown language');
+
+/** The details form: their name and language, and their handle until they have one */
+export const DetailsForm = z.object({
+    name: Field.min(1, 'Your display name, please'),
+    locale: optional(Locale),
+    handle: optional(Handle),
+});
+
+/** The public profile form: what /@handle shows, and to whom */
+export const ProfileForm = z.object({
+    website: optional(WebLink.max(300)),
+    instruments: Field,
+    city: Field,
+    about: z.string().trim().max(2000),
+    visibility: z.enum(Visibility),
+    showBands: Checkbox,
+});
+
+export async function saveDetails(user: User, { name, locale, handle }: z.output<typeof DetailsForm>): Promise<void> {
+    if (handle) await pickHandle(user, handle);
+    await (await TypeOrm.getRepository(User)).update(user.id, { name, locale: locale ?? null });
 }
 
-/** Their name and language, from the details form */
-export async function saveDetails(user: User, form: FormData): Promise<void> {
-    const name = field(form, 'name');
-    if (!name) error(400, 'Your display name, please');
-    await (await TypeOrm.getRepository(User)).update(user.id, {
-        name,
-        locale: form.get('locale') ? oneOf(form.get('locale'), Object.fromEntries(LOCALES.map(({ value }) => [value, value])), 'language') : null,
-    });
-}
-
-/** What /@handle shows, and to whom, from the public profile form, field by field */
-export async function saveProfile(user: User, form: FormData): Promise<void> {
-    const website = field(form, 'website', 300);
-    if (website && !/^https?:\/\/[^/]/i.test(website)) error(400, 'The website starts with https://');
-    await (await TypeOrm.getRepository(User)).update(user.id, {
-        website,
-        instruments: field(form, 'instruments'),
-        city: field(form, 'city'),
-        about: field(form, 'about', MAX_ABOUT),
-        visibility: oneOf(form.get('visibility'), Visibility, 'visibility'),
-        showBands: form.has('showBands'),
-    });
+export async function saveProfile(user: User, { website, ...profile }: z.output<typeof ProfileForm>): Promise<void> {
+    await (await TypeOrm.getRepository(User)).update(user.id, { ...profile, website: website ?? '' });
 }
 
 /** Picks the user's handle, once: then only herd admins change it */
-export async function pickHandle(user: User, handle: unknown): Promise<void> {
+async function pickHandle(user: User, handle: string): Promise<void> {
     if (user.handle) error(400, 'Your handle is set: ask the herd\'s admins to change it');
-    const newHandle = validHandle(handle);
-    await claimHandle(newHandle, async () => (await TypeOrm.getRepository(User)).update(user.id, { handle: newHandle }));
+    await claimHandle(handle, async () => (await TypeOrm.getRepository(User)).update(user.id, { handle }));
 }
 
-export async function saveAvatar(user: User, file: unknown): Promise<void> {
+export async function saveAvatar(user: User, file: File): Promise<void> {
     const avatar = await savePicture(file, user.avatar);
     await (await TypeOrm.getRepository(User)).update(user.id, { avatar });
 }

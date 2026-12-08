@@ -41,8 +41,13 @@ export function iRealTimeline(song: IRealSong): ChartTimeline {
     const barsOf = new Map<object, BarRange>();
     song.bars.forEach((bar, i) => bar.cells.forEach(cell => barsOf.set(cell, { first: i, count: 1 })));
 
+    // Each bar is in the last section written at or before it
+    const sectionOf: string[] = [];
     let name = '';
-    const sectionOf = song.bars.map(bar => name = bar.cells.find(cell => cell.section)?.section ?? name);
+    for (const bar of song.bars) {
+        name = bar.cells.find(cell => cell.section)?.section ?? name;
+        sectionOf.push(name);
+    }
     const isWritten = (written: number) => song.bars[written].cells.some(cell => cell.section);
     const writtenBars = iRealPlayOrder(song.bars);
     const sections: TimelineSection[] = [];

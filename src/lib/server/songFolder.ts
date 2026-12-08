@@ -1,60 +1,57 @@
 import { error } from '@sveltejs/kit';
-
-import TypeOrm from '$lib/db';
 import type { Band } from '$lib/dbEntities/band';
-import { Song } from '$lib/dbEntities/song';
-import { StoredSong } from '$lib/songbook';
-import { joinPath, type SongFile } from '$lib/songFiles/songFile';
-import { bandStorage, songsFolderOf } from './bands';
+import type { SongFile } from '$lib/api/songbook';
+import { pathJoin } from '$lib/misc';
+import { joinPath } from '$lib/songFiles/songFile';
+import { bandStorage } from './bands';
 import { checkUpload, forgetStorageUsed } from './quotas';
-import { isValidId } from './session';
+import { songFolderPath, unpinFile } from './songs';
 import { FileNotFoundError, type FileStream } from './storage';
 
-/** The band's song with id `songIdParam` (a route param), or a 400/404 error */
-export async function findStoredSong(band: Band, songIdParam: string | undefined): Promise<StoredSong> {
-    if (!songIdParam || !isValidId(songIdParam)) error(400, "Invalid songId");
+// A song's folder: its files, by their path in it, which can't leave it
 
-    const songs = (await TypeOrm.getDb()).getRepository(Song);
-    const song = await songs.findOne({ where: { id: parseInt(songIdParam), band: { id: band.id } }, relations: { tags: true } });
-    if (!song) error(404, "Song not found!");
-
-    return new StoredSong(song, songsFolderOf(band));
-}
-
-/** The content of a folder in the song's folder ("" is the song folder): folders first, then files, by name */
-export async function listSongFolder(band: Band, song: StoredSong, folderPath: string): Promise<SongFile[]> {
+/** A folder of the song folder ("" is the song folder itself): folders first, then files, by name */
+export async function listSongFiles(band: Band, song: number, folder: string): Promise<SongFile[]> {
     const storage = await bandStorage(band);
-    const entries = await notFoundAs404(storage.listFolder(storagePath(song, folderPath)));
+    const entries = await notFoundAs404(storage.listFolder(await storagePath(band, song, folder)));
     return entries
-        .map(entry => ({ ...entry, path: joinPath(folderPath, entry.name) }))
+        .map(entry => ({ ...entry, path: joinPath(folder, entry.name) }))
         .sort((a, b) => Number(b.isFolder) - Number(a.isFolder) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
 
-export async function readSongFile(band: Band, song: StoredSong, filePath: string): Promise<FileStream> {
+export async function readSongFile(band: Band, song: number, path: string): Promise<FileStream> {
     const storage = await bandStorage(band);
-    return notFoundAs404(storage.readFileStream(storagePath(song, filePath)));
+    return notFoundAs404(storage.readFileStream(await storagePath(band, song, path)));
 }
 
-/** Write a file of the song folder. Without `replace`, an existing file is a 409 error. */
-export async function writeSongFile(band: Band, song: StoredSong, filePath: string, data: Uint8Array, replace: boolean): Promise<void> {
+/** The file a request sends: refused by the size it announces, before it's read, when the band's storage can't take it */
+export async function uploadedFile(band: Band, request: Request): Promise<Uint8Array> {
+    await checkUpload(band, Number(request.headers.get('content-length')) || 0);
+    return new Uint8Array(await request.arrayBuffer());
+}
+
+/** Write a file of the song folder. Without `replace`, an existing file is a 409 */
+export async function writeSongFile(band: Band, song: number, path: string, data: Uint8Array, replace: boolean): Promise<void> {
     const storage = await bandStorage(band);
-    const target = storagePath(song, filePath);
-    if (!replace && await storage.fileExists(target)) error(409, `There's already a file called ${filePath.split('/').pop()} here`);
+    const target = await storagePath(band, song, path);
+    if (!replace && await storage.fileExists(target)) error(409, `There's already a file called ${path.split('/').pop()} here`);
     await checkUpload(band, data.byteLength);
     await storage.writeFile(target, data);
     forgetStorageUsed(band);
 }
 
-export async function deleteSongFile(band: Band, song: StoredSong, filePath: string): Promise<void> {
+/** Delete a file of the song folder, and unpin it */
+export async function deleteSongFile(band: Band, song: number, path: string): Promise<void> {
     const storage = await bandStorage(band);
-    await notFoundAs404(storage.deleteFile(storagePath(song, filePath)));
+    await notFoundAs404(storage.deleteFile(await storagePath(band, song, path)));
     forgetStorageUsed(band);
+    await unpinFile(band, song, path);
 }
 
-/** The storage path of a path relative to the song folder, which must stay inside it */
-function storagePath(song: StoredSong, relativePath: string): string {
-    if (relativePath.split(/[/\\]/).some(segment => segment == '..')) error(400, "Invalid path");
-    return song.buildPath(relativePath);
+/** Where a path of the song folder is in the band's storage */
+async function storagePath(band: Band, song: number, path: string): Promise<string> {
+    if (path.split(/[/\\]/).some(segment => segment == '..')) error(400, "path: can't contain ..");
+    return pathJoin(await songFolderPath(band, song), path);
 }
 
 async function notFoundAs404<T>(promise: Promise<T>): Promise<T> {

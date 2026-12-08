@@ -27,9 +27,9 @@
         status = { state: 'busy', message: 'Saving…' };
         return async ({ result, update }) => {
             await update({ reset: false });
-            status = result.type == 'success' ? (DONE[action] ? { state: 'done', message: DONE[action] } : null)
-                : result.type == 'failure' ? { state: 'failed', message: `Not done: ${result.data?.error ?? 'try again.'}` }
-                : null;
+            status = null;
+            if (result.type == 'success' && DONE[action]) status = { state: 'done', message: DONE[action] };
+            if (result.type == 'failure') status = { state: 'failed', message: `Not done: ${result.data?.error ?? 'try again.'}` };
             if (result.type == 'success' && action == '?/review') announcing = true; // checked: ask how to announce it
             else if (result.type == 'success') { redraws++; announcing = false; }
         };

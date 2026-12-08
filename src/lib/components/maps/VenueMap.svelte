@@ -1,6 +1,7 @@
 <script lang="ts">
     import { MAPS_PROVIDERS, type MapsConfig } from '$lib/maps/providers';
-    import type { LatLng, Place } from '$lib/maps/place';
+    import type { LatLng } from '$lib/maps/place';
+    import type { Place } from '$lib/api/live';
     import { tileProvider } from '$lib/maps/tileProviders/tileProvider';
     import GoogleMap from './GoogleMap.svelte';
     import LeafletMap from './LeafletMap.svelte';

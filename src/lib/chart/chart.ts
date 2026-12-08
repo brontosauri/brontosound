@@ -56,7 +56,10 @@ export const emptyChart = (): Chart => ({ time: 'free', ...DEFAULT_TIME, lines: 
 
 /** Lyrics have a lane for chords; the other lines don't */
 export const hasLane = (line: ChartLine) => line.kind == 'lyrics';
-export const metaField = (line: ChartLine): MetaField | null => (META_FIELDS as string[]).includes(line.kind) ? line.kind as MetaField : null;
+export function metaField(line: ChartLine): MetaField | null {
+    const isMeta = (META_FIELDS as string[]).includes(line.kind);
+    return isMeta ? line.kind as MetaField : null;
+}
 export const isBlank = (line: ChartLine) => hasLane(line) && !line.text.trim() && line.chords.length == 0;
 /** A line that is sung or played: lyrics or chords */
 export const isPlayed = (line: ChartLine) => hasLane(line) && !isBlank(line);
@@ -68,5 +71,7 @@ export const chartKey = (chart: Chart): string | undefined =>
     metaOf(chart, 'key') ?? chart.lines.flatMap(line => line.chords).find(chord => !isAnnotation(chord.name))?.name;
 
 /** The chords used, in the order they first appear */
-export const chartChords = (chart: Chart): string[] =>
-    [...new Set(chart.lines.flatMap(line => line.chords.map(chord => chord.name)).filter(name => !isAnnotation(name)))];
+export function chartChords(chart: Chart): string[] {
+    const names = chart.lines.flatMap(line => line.chords.map(chord => chord.name));
+    return [...new Set(names.filter(name => !isAnnotation(name)))];
+}

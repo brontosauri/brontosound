@@ -26,11 +26,20 @@ export function roomFor(line: ChartLine, chordNames: string[], guess: BarGuess, 
     const end = text.length;
     const isBarLine = (i: number) => text[i] == '|';
     const rooms: CellRoom[] = Array.from({ length: end + 1 }, () => ({}));
-    const width = (i: number) => i == end ? 0 : isBarLine(i) ? BAR_LINE_WIDTH : measure.letter(text[i]);
-    const addBefore = (i: number, px: number) => rooms[i].before = (rooms[i].before ?? 0) + Math.ceil(px);
+    const width = (i: number) => {
+        if (i == end) return 0;
+        if (isBarLine(i)) return BAR_LINE_WIDTH;
+        return measure.letter(text[i]);
+    };
+    const addBefore = (i: number, px: number) => {
+        rooms[i].before = (rooms[i].before ?? 0) + Math.ceil(px);
+    };
 
     line.chords.forEach((chord, c) => {
-        if (isBarLine(chord.at)) return addBefore(chord.at, measure.chord(chordNames[c]) + CHORD_GAP); // drawn just before the bar line
+        if (isBarLine(chord.at)) {
+            addBefore(chord.at, measure.chord(chordNames[c]) + CHORD_GAP); // drawn just before the bar line
+            return;
+        }
         let stop = line.chords[c + 1]?.at ?? end + 1; // past the end: nothing follows
         for (let i = chord.at + 1; i < stop; i++) {
             if (isBarLine(i) || guess.at.includes(i)) {

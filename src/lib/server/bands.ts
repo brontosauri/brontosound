@@ -1,7 +1,7 @@
 import { rm } from 'fs/promises';
 import path from 'path';
 import TypeOrm from '$lib/db';
-import { Band, BandRole, BandStorage, Membership, type BandSummary } from '$lib/dbEntities/band';
+import { Band, BandRole, BandStorage, Membership } from '$lib/dbEntities/band';
 import type { User } from '$lib/dbEntities/user';
 import { filesRoot } from './config';
 import { claimHandle } from './handles';
@@ -27,15 +27,18 @@ export async function createBand({ name, handle }: { name: string, handle: strin
 }
 
 /** The user's membership of the band at `handle`, with the band: null if there's no such band, or they aren't in it */
-export async function findMembership(handle: string, userId: number): Promise<Membership | null> {
+/** A band, by its handle (in pages' addresses) or its id */
+export type BandKey = { handle: string } | { id: number };
+
+export async function findMembership(band: BandKey, userId: number): Promise<Membership | null> {
     return (await TypeOrm.getRepository(Membership)).findOne({
-        where: { band: { handle }, user: { id: userId } },
+        where: { band, user: { id: userId } },
         relations: { band: true },
     });
 }
 
-export async function findBand(handle: string): Promise<Band | null> {
-    return (await TypeOrm.getRepository(Band)).findOneBy({ handle });
+export async function findBand(band: BandKey): Promise<Band | null> {
+    return (await TypeOrm.getRepository(Band)).findOneBy(band);
 }
 
 /** The bands the user is in, with their role, by band name */
@@ -73,10 +76,6 @@ export async function bandStorage(band: Band): Promise<PersistedStorage> {
             herdSettings().webdavConcurrentConnections);
     }
     return new FilesystemStorage(herdFolderPath(band));
-}
-
-export function bandSummary({ band, role }: Membership): BandSummary {
-    return { id: band.id, handle: band.handle, name: band.name, logo: band.logo, role };
 }
 
 /** Empties and removes the band's folder of herd storage */

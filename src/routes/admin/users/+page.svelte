@@ -61,7 +61,7 @@
                 <TableBodyCell>
                     {#if user.builtIn}
                         <span class="text-sm font-normal text-gray-500" title="Its password is in config/config.json">Built-in</span>
-                    {:else if user.id === data.brontoSession?.user.id}
+                    {:else if user.id === data.user?.id}
                         <span class="text-sm font-normal text-gray-500">You</span>
                     {:else}
                         <Button size="xs" color="light" onclick={() => managing = managing === user.id ? null : user.id}>Manage</Button>

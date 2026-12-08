@@ -1,12 +1,15 @@
 <script lang="ts">
     import type { MidiEngine } from '$lib/player/midiEngine';
     import type { Soundfont } from '$lib/soundfonts';
+    import { api } from '$lib/api';
+    import { Changes } from '$lib/changes.svelte';
 
     /** Which soundfont plays the MIDI file; the pick is remembered for the user (docs/songPage.md) */
     let { engine, soundfonts, selected = $bindable(), class: className = '' }: { engine: MidiEngine, soundfonts: Soundfont[], selected: string, class?: string } = $props();
 
     let loading = $state(false);
     let failed = $state<string | null>(null); // the soundfont that couldn't load: the built-in synth plays
+    const changes = new Changes();
 
     $effect(() => {
         const soundfont = soundfonts.find(soundfont => soundfont.name == selected);
@@ -22,7 +25,7 @@
 
     function pick(name: string) {
         selected = name;
-        fetch('/api/soundfont', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+        changes.run("Couldn't remember it", () => api('PATCH /me', { body: { soundfont: name } }));
     }
 </script>
 
@@ -33,6 +36,6 @@
             value={selected} onchange={event => pick(event.currentTarget.value)}>
             {#each soundfonts as soundfont, i (i)}<option value={soundfont.name}>{soundfont.name}</option>{/each}
         </select>
-        {#if loading}<span>Loading…</span>{:else if failed}<span>Couldn't load {failed}: built-in synth</span>{/if}
+        {#if loading}<span>Loading…</span>{:else if failed}<span>Couldn't load {failed}: built-in synth</span>{:else if changes.error}<span>{changes.error}</span>{/if}
     </label>
 {/if}

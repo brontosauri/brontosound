@@ -40,7 +40,9 @@ const upcoming = (published: LegalVersion[]) => published.filter(version => vers
 /** What /<document> shows: the version of `date`; else the one in force, else the next one, else the template */
 export async function legalPage(document: LegalDocument, date?: string) {
     const published = await publishedVersions(document);
-    const shown = date ? published.find(version => version.effectiveDate === date) : inForce(published) ?? upcoming(published);
+    const shown = date
+        ? published.find(version => version.effectiveDate === date)
+        : inForce(published) ?? upcoming(published);
     if (date && !shown) error(404, 'No version of that date');
     const next = upcoming(published);
     return {
@@ -61,8 +63,11 @@ export async function termsVersion(): Promise<string | null> {
 
 /** Published versions not yet in force, for the banner signed-in people see */
 export async function upcomingChanges(): Promise<LegalChange[]> {
-    return (await (await versions()).find({ where: { publishedDate: Not(IsNull()), effectiveDate: MoreThan(today()), banner: true }, order: { effectiveDate: 'ASC' } }))
-        .map(({ document, effectiveDate }) => ({ document, effectiveDate }));
+    const upcoming = await (await versions()).find({
+        where: { publishedDate: Not(IsNull()), effectiveDate: MoreThan(today()), banner: true },
+        order: { effectiveDate: 'ASC' },
+    });
+    return upcoming.map(({ document, effectiveDate }) => ({ document, effectiveDate }));
 }
 
 export async function findDraft(document: LegalDocument): Promise<LegalVersion | null> {

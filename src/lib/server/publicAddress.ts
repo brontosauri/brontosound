@@ -15,7 +15,9 @@ for (const [network, prefix] of [['::', 128], ['::1', 128], ['fc00::', 7], ['fe8
 
 function isLocal(address: string): boolean {
     const mappedIpv4 = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i)?.[1];
-    return mappedIpv4 ? LOCAL.check(mappedIpv4, 'ipv4') : LOCAL.check(address, isIP(address) == 6 ? 'ipv6' : 'ipv4');
+    if (mappedIpv4) return LOCAL.check(mappedIpv4, 'ipv4');
+    const family = isIP(address) == 6 ? 'ipv6' : 'ipv4';
+    return LOCAL.check(address, family);
 }
 
 /** Refuses a server address that isn't http(s), or (unless `allowLocal`) that resolves to the herd's own network */
@@ -24,7 +26,10 @@ export async function checkServerAddress(url: string, allowLocal: boolean): Prom
     if (!parsed || !['http:', 'https:'].includes(parsed.protocol)) error(400, 'The server address starts with https://');
     if (allowLocal) return;
     const host = parsed.hostname.replace(/^\[|\]$/g, '');
-    const addresses = isIP(host) ? [host]
-        : (await lookup(host, { all: true }).catch(() => error(400, `Can't find the server ${host}`))).map(({ address }) => address);
+    let addresses = [host];
+    if (!isIP(host)) {
+        const found = await lookup(host, { all: true }).catch(() => error(400, `Can't find the server ${host}`));
+        addresses = found.map(({ address }) => address);
+    }
     if (addresses.some(isLocal)) error(400, "This server is on the herd's own network: use one on the internet");
 }

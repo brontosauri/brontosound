@@ -1,5 +1,6 @@
 import { LocationLinkType } from '$lib/dbEntities/location';
-import { fetchJson, newLocation, placeLinks, SEARCH_LIMIT, type Place, type SearchArea } from '$lib/maps/place';
+import { fetchJson, placeLinks, SEARCH_LIMIT, type SearchArea } from '$lib/maps/place';
+import type { Place } from '$lib/api/live';
 import type { TileProvider } from './tileProvider';
 
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -53,7 +54,7 @@ function toPlace(result: NominatimResult): Place {
     const { address } = result;
     const tags = result.extratags ?? {};
     return {
-        location: newLocation({
+        location: {
             latitude: Number(result.lat),
             longitude: Number(result.lon),
             poiName: result.name || undefined,
@@ -63,7 +64,7 @@ function toPlace(result: NominatimResult): Place {
             city: address.city ?? address.town ?? address.village,
             postalCode: address.postcode,
             country: address.country,
-        }),
+        },
         links: [
             // The OSM object's page: its map outline, name and tags
             { type: LocationLinkType.OPENSTREETMAP_URL, value: `https://www.openstreetmap.org/${result.osm_type}/${result.osm_id}` },

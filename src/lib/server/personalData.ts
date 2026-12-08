@@ -5,8 +5,9 @@ import { LiveGig, LiveGigInteraction, LiveVenue } from '$lib/dbEntities/live';
 import { ProfileReport } from '$lib/dbEntities/report';
 import { User } from '$lib/dbEntities/user';
 import { herdSettings } from './herdSettings';
+import { pictureUrl } from './pictures';
 
-// "Download your data" (/me/data): what the herd keeps about a person, as JSON (GDPR art. 15, 20). Their bands'
+// "Download your data" (GET /api/v1/me/export): what the herd keeps about a person, as JSON (GDPR art. 15, 20). Their bands'
 // content is the bands': owners export it (bandExport.ts). Secrets (password hash, two-step key, tokens) stay out
 
 export async function personalData(userId: number) {
@@ -27,7 +28,7 @@ export async function personalData(userId: number) {
         downloaded: new Date(),
         account: {
             name: user.name, handle: user.handle, email: user.email, herdRole: user.herdRole, language: user.locale,
-            picture: user.avatar, created: user.creationDate, twoStepVerification: user.totpEnabled,
+            picture: pictureUrl(user.avatar), created: user.creationDate, twoStepVerification: user.totpEnabled,
             termsAccepted: user.termsAcceptedAt, termsVersion: user.termsVersion,
         },
         profile: {

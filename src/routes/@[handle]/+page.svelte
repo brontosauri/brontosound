@@ -21,7 +21,7 @@
         <UserPublicProfile profile={data.profile} herdDomain={data.herdDomain} {form} />
     {/if}
     {#if reporting || (form && 'reported' in form)}
-        <ReportProfile {form} signedIn={!!data.brontoSession} />
+        <ReportProfile {form} signedIn={!!data.user} />
     {/if}
 </main>
 

@@ -35,19 +35,23 @@ export function tidyLine(line: ChartLine): ChartLine {
         byLetter.set(at, { ...chord, at });
     }
     const chords = [...byLetter.values()].sort((a, b) => a.at - b.at);
-    return chords.length == line.chords.length && chords.every((chord, i) => chord.at == line.chords[i].at && chord.id == line.chords[i].id)
-        ? line : { ...line, chords };
+    const sameAsBefore = (chord: ChartChord, i: number) => chord.at == line.chords[i].at && chord.id == line.chords[i].id;
+    const unchanged = chords.length == line.chords.length && chords.every(sameAsBefore);
+    return unchanged ? line : { ...line, chords };
 }
 
 /** Remove the text from `a` to `b`, joining their lines */
 export function deleteRange(lines: ChartLine[], a: ChartPos, b: ChartPos): ChartLine[] {
     const out = [...lines];
-    const first = out[a.line], last = out[b.line];
+    const first = out[a.line];
+    const last = out[b.line];
     const fromLast = a.ch == 0 && a.line != b.line; // whole lines removed: the last one keeps its kind and time
+    const before = first.chords.filter(chord => chord.at < a.ch);
+    const after = last.chords.filter(chord => chord.at >= b.ch);
     const joined: ChartLine = {
         ...first,
         text: first.text.slice(0, a.ch) + last.text.slice(b.ch),
-        chords: [...first.chords.filter(chord => chord.at < a.ch), ...shifted(last.chords.filter(chord => chord.at >= b.ch), a.ch - b.ch)],
+        chords: [...before, ...shifted(after, a.ch - b.ch)],
         kind: fromLast ? last.kind : first.kind,
         time: fromLast ? last.time : first.time,
     };
@@ -58,10 +62,11 @@ export function deleteRange(lines: ChartLine[], a: ChartPos, b: ChartPos): Chart
 /** Type `text` at `at`. Right after `[G]` is typed, what follows goes under the chord: `keepChord` stays put. */
 export function insertText(lines: ChartLine[], at: ChartPos, text: string, keepChord?: number): ChartLine[] {
     const line = lines[at.line];
+    const movesOn = (chord: ChartChord) => chord.at >= at.ch && chord.id != keepChord;
     return replaced(lines, at.line, {
         ...line,
         text: line.text.slice(0, at.ch) + text + line.text.slice(at.ch),
-        chords: line.chords.map(chord => chord.at >= at.ch && chord.id != keepChord ? { ...chord, at: chord.at + text.length } : chord),
+        chords: line.chords.map(chord => movesOn(chord) ? { ...chord, at: chord.at + text.length } : chord),
     });
 }
 
@@ -75,7 +80,9 @@ export function splitLine(lines: ChartLine[], at: ChartPos): ChartLine[] {
         out.splice(at.line + 1, 0, newLine());
     } else {
         const head = { ...line, text: line.text.slice(0, at.ch), chords: line.chords.filter(chord => chord.at < at.ch) };
-        const tail = { ...newLine(line.text.slice(at.ch), [], metaField(line) ? 'lyrics' : line.kind), chords: shifted(line.chords.filter(chord => chord.at >= at.ch), -at.ch) };
+        const tailKind = metaField(line) ? 'lyrics' : line.kind;
+        const tailChords = shifted(line.chords.filter(chord => chord.at >= at.ch), -at.ch);
+        const tail = { ...newLine(line.text.slice(at.ch), [], tailKind), chords: tailChords };
         out.splice(at.line, 1, head, tail);
     }
     return out;
@@ -98,7 +105,8 @@ export function insertLines(lines: ChartLine[], at: ChartPos, clip: ClipLine[]):
         return { lines: out, caret: { line: at.line, ch: at.ch + only.text.length } };
     }
 
-    const first = clip[0], last = clip.at(-1)!;
+    const first = clip[0];
+    const last = clip.at(-1)!;
     const wasEmpty = !line.text && line.chords.length == 0;
     line.text = head.text + first.text;
     line.chords = [...head.chords, ...withIds(first.chords, head.text.length)];
@@ -120,11 +128,13 @@ export function clipOf(lines: ChartLine[], a: ChartPos, b: ChartPos): ClipLine[]
     const clip: ClipLine[] = [];
     for (let i = a.line; i <= b.line; i++) {
         const line = lines[i];
-        const from = i == a.line ? a.ch : 0, to = i == b.line ? b.ch : line.text.length;
+        const from = i == a.line ? a.ch : 0;
+        const to = i == b.line ? b.ch : line.text.length;
         const whole = from == 0 && to >= line.text.length;
+        const copied = (chord: ChartChord) => chord.at >= from && (chord.at < to || (whole && chord.at == to));
         clip.push({
             text: line.text.slice(from, to),
-            chords: line.chords.filter(chord => chord.at >= from && (chord.at < to || (whole && chord.at == to))).map(chord => ({ at: chord.at - from, name: chord.name })),
+            chords: line.chords.filter(copied).map(chord => ({ at: chord.at - from, name: chord.name })),
             kind: whole ? line.kind : 'lyrics',
             time: null,
         });
@@ -143,10 +153,13 @@ export function chordsOnto(lines: ChartLine[], targets: number[], clip: ClipLine
         const source = sources[i];
         if (!source) return;
         const line = { ...out[target], text: out[target].text.trimEnd() };
-        const from = Math.max(1, source.text.trimEnd().length), to = line.text.length;
+        const from = Math.max(1, source.text.trimEnd().length);
+        const to = line.text.length;
         const taken = new Set<number>();
         line.chords = source.chords.map(chord => {
-            let at = chord.at >= from ? to + (chord.at - from) : wordStart(line.text, Math.round(chord.at / from * to));
+            let at = chord.at >= from
+                ? to + (chord.at - from) // past the words, as far past them
+                : wordStart(line.text, Math.round(chord.at / from * to));
             line.text = line.text.padEnd(at, ' ');
             while (taken.has(at) && at < line.text.length) at = nextWordStart(line.text, at);
             taken.add(at);
@@ -168,13 +181,19 @@ export function placeChord(lines: ChartLine[], line: number, at: number, name: s
 /** Rename a chord; with `all`, every chord with its name */
 export function renameChord(lines: ChartLine[], id: number, name: string, all: boolean): ChartLine[] {
     const old = lines.flatMap(line => line.chords).find(chord => chord.id == id)?.name;
-    return lines.map(line => line.chords.some(chord => chord.id == id || (all && chord.name == old))
-        ? { ...line, chords: line.chords.map(chord => chord.id == id || (all && chord.name == old) ? { ...chord, name } : chord) }
-        : line);
+    const renames = (chord: ChartChord) => chord.id == id || (all && chord.name == old);
+    return lines.map(line => {
+        if (!line.chords.some(renames)) return line;
+        return { ...line, chords: line.chords.map(chord => renames(chord) ? { ...chord, name } : chord) };
+    });
 }
 
-export const removeChord = (lines: ChartLine[], id: number): ChartLine[] =>
-    lines.map(line => line.chords.some(chord => chord.id == id) ? { ...line, chords: line.chords.filter(chord => chord.id != id) } : line);
+export function removeChord(lines: ChartLine[], id: number): ChartLine[] {
+    return lines.map(line => {
+        if (!line.chords.some(chord => chord.id == id)) return line;
+        return { ...line, chords: line.chords.filter(chord => chord.id != id) };
+    });
+}
 
 export function moveChord(lines: ChartLine[], id: number, to: ChartPos): ChartLine[] {
     const chord = lines.flatMap(line => line.chords).find(chord => chord.id == id);
@@ -201,8 +220,11 @@ export function moveBarLine(line: ChartLine, from: number, to: number): { line: 
 
 /** Make a line a section (its brackets and colon go), a comment, or lyrics again. Only lyrics keep chords. */
 export function setKind(lines: ChartLine[], line: number, kind: 'lyrics' | 'section' | 'comment'): ChartLine[] {
-    return lines.map((l, i) => i != line ? l : {
-        ...l, kind, chords: kind == 'lyrics' ? l.chords : [], text: kind == 'section' ? headingText(l.text) : l.text,
+    return lines.map((l, i) => {
+        if (i != line) return l;
+        const chords = kind == 'lyrics' ? l.chords : [];
+        const text = kind == 'section' ? headingText(l.text) : l.text;
+        return { ...l, kind, chords, text };
     });
 }
 
@@ -216,9 +238,11 @@ export function typedMeta(text: string): { field: MetaField, value: string } | n
 /** A metadata line as the words it was typed as ("Key: G"), or words as metadata */
 export function setMeta(lines: ChartLine[], line: number, meta: { field: MetaField, value: string } | null): ChartLine[] {
     return lines.map((l, i) => {
-        const field = metaField(l);
         if (i != line) return l;
-        return meta ? { ...l, chords: [], kind: meta.field, text: meta.value } : { ...l, kind: 'lyrics', text: field ? `${metaLabel(field)}: ${l.text}` : l.text };
+        if (meta) return { ...l, chords: [], kind: meta.field, text: meta.value };
+        const field = metaField(l);
+        const text = field ? `${metaLabel(field)}: ${l.text}` : l.text;
+        return { ...l, kind: 'lyrics', text };
     });
 }
 
@@ -230,7 +254,12 @@ export const looksLikeHeading = (text: string) =>
     /^\s*\[?\s*(intro|verse|chorus|pre-?chorus|bridge|solo|outro|interlude|refrain|coda|tag|instrumental|break)(\s*\d+[a-z]?)?(\s*\([^()]*\))?(\s*[x×]\s*\d+)?\s*\]?\s*:?\s*$/i.test(text);
 
 // Words: what Ctrl+arrows jump over and a double click selects. Bar lines and spaces separate them.
-const isWordStart = (text: string, i: number) => i >= 0 && i < text.length && /[^\s|]/.test(text[i]) && (i == 0 || /[\s|]/.test(text[i - 1]));
+export function isWordStart(text: string, i: number): boolean {
+    if (i < 0 || i >= text.length) return false;
+    const inWord = /[^\s|]/.test(text[i]);
+    const afterGap = i == 0 || /[\s|]/.test(text[i - 1]);
+    return inWord && afterGap;
+}
 
 export function nextWordStart(text: string, from: number): number {
     for (let i = from + 1; i < text.length; i++) if (isWordStart(text, i)) return i;

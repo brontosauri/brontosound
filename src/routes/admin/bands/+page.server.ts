@@ -1,11 +1,13 @@
-import { fail, isHttpError } from '@sveltejs/kit';
-import { requireHerdAdmin } from '$lib/server/admin';
+import { z } from 'zod';
+import { authorize } from '$lib/server/access';
+import { formAction } from '$lib/server/forms';
+import { Handle, Id } from '$lib/schemas';
 import { deleteBand, listBands, renameBandHandle, restoreBand, suspendBand } from '$lib/server/bandAdmin';
-import { suspensionReason } from '$lib/server/suspensions';
+import { SuspensionReason } from '$lib/server/suspensions';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals }) => {
-    requireHerdAdmin(locals);
+    authorize(locals.access, 'herd.admin');
     return {
         pageTitle: "Bands",
         breadcrumb: [{ title: "Bands" }],
@@ -13,22 +15,12 @@ export const load = (async ({ locals }) => {
     };
 }) satisfies PageServerLoad;
 
-/** Runs an admin's change to band `band`; its expected errors reach the page as a message */
-async function asAdmin(locals: App.Locals, request: Request, change: (form: FormData, id: number) => Promise<unknown>) {
-    requireHerdAdmin(locals);
-    const form = await request.formData();
-    try {
-        await change(form, Number(form.get('band')));
-        return {};
-    } catch (e) {
-        if (isHttpError(e)) return fail(e.status, { error: e.body.message });
-        throw e;
-    }
-}
+const BandForm = z.object({ band: Id });
 
 export const actions = {
-    suspend: async ({ request, locals }) => asAdmin(locals, request, (form, id) => suspendBand(id, suspensionReason(form.get('reason')))),
-    restore: async ({ request, locals }) => asAdmin(locals, request, (_, id) => restoreBand(id)),
-    rename: async ({ request, locals }) => asAdmin(locals, request, (form, id) => renameBandHandle(id, form.get('handle'))),
-    delete: async ({ request, locals }) => asAdmin(locals, request, (form, id) => deleteBand(id, form.get('confirmation'))),
+    suspend: formAction('herd.admin', BandForm.extend({ reason: SuspensionReason }), ({ fields }) => suspendBand(fields.band, fields.reason)),
+    restore: formAction('herd.admin', BandForm, ({ fields }) => restoreBand(fields.band)),
+    rename: formAction('herd.admin', BandForm.extend({ handle: Handle }), ({ fields }) => renameBandHandle(fields.band, fields.handle)),
+    delete: formAction('herd.admin', BandForm.extend({ confirmation: z.string() }), ({ fields }) =>
+        deleteBand(fields.band, fields.confirmation)),
 } satisfies Actions;

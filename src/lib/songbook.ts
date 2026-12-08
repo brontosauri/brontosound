@@ -1,31 +1,15 @@
-import { Song, type SongFolder } from "./dbEntities/song";
-import { pathJoin } from "./misc";
+import type { Song } from "./api/songbook";
 
 /**
- * Match Songbook songs with the song folders found in storage, by folder name:
- * `existing` songs have a folder, `deleted` songs lost theirs, `newDirs` are folders with no song yet.
+ * Match Songbook songs with the folders of the songs folder, by name:
+ * `existing` songs have a folder, `deleted` songs lost theirs, `newFolders` have no song yet.
  */
-export function reconcileSongs<S extends Pick<Song, 'storedDirName'>, D extends Pick<SongFolder, 'name'>>(songs: S[], dirs: D[]) {
-    const dirNames = new Set(dirs.map(dir => dir.name));
-    const songDirNames = new Set(songs.map(song => song.storedDirName));
+export function reconcileSongs<S extends Pick<Song, 'folder'>>(songs: S[], folders: string[]) {
+    const folderNames = new Set(folders);
+    const songFolders = new Set(songs.map(song => song.folder));
     return {
-        existing: songs.filter(song => dirNames.has(song.storedDirName)),
-        deleted: songs.filter(song => !dirNames.has(song.storedDirName)),
-        newDirs: dirs.filter(dir => !songDirNames.has(dir.name)),
+        existing: songs.filter(song => folderNames.has(song.folder)),
+        deleted: songs.filter(song => !folderNames.has(song.folder)),
+        newFolders: folders.filter(folder => !songFolders.has(folder)),
     };
-}
-
-export class StoredSong extends Song {
-    songsFolder: string;
-
-    constructor(songEntity: Song, songsFolder: string) {
-        super();
-        Object.assign(this, songEntity);
-        this.songsFolder = songsFolder;
-    }
-
-    buildPath(...pathSegments: string[]): string {
-        // Cannot use path.join because of browser compatibility
-        return pathJoin(this.songsFolder, this.storedDirName, ...pathSegments)
-    }
 }

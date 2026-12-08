@@ -2,6 +2,7 @@
     // A new password's field: on blur, warns if the password appears in data breaches (when the herd checks them)
     import PasswordInput from "./PasswordInput.svelte";
     import { MIN_PASSWORD_LENGTH } from "$lib/passwordPolicy";
+    import { api } from "$lib/api";
 
     let { name }: { name: string } = $props();
     let warning = $state<string | null>(null);
@@ -9,8 +10,8 @@
     async function check(event: FocusEvent) {
         const password = (event.currentTarget as HTMLInputElement).value;
         if (password.length < MIN_PASSWORD_LENGTH) return warning = null;
-        const response = await fetch('/api/password-check', { method: 'POST', body: JSON.stringify({ password }) }).catch(() => null);
-        warning = response?.ok ? (await response.json()).warning : null;
+        const check = await api('POST /password-checks', { body: { password } }).catch(() => null);
+        warning = check?.warning ?? null;
     }
 </script>
 

@@ -174,7 +174,12 @@ export class ChartPointer {
 }
 
 /** Where a dragged chord lands: on the letter under the pointer */
-const dropAt = (hit: ChartHit): ChartPos => hit.kind == 'letter' || hit.kind == 'bar' ? { line: hit.line, ch: hit.ch } : { line: hit.line, ch: hit.kind == 'slot' ? hit.ch : Infinity };
+function dropAt(hit: ChartHit): ChartPos {
+    switch (hit.kind) {
+        case 'letter': case 'bar': case 'slot': return { line: hit.line, ch: hit.ch };
+        default: return { line: hit.line, ch: Infinity };
+    }
+}
 
 /** Where a dragged bar line goes: the gap nearest the pointer */
 function gapAt(hit: ChartHit, editor: ChartEditor): number {

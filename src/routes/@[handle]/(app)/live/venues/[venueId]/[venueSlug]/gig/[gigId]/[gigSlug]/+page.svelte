@@ -1,134 +1,95 @@
 <script lang="ts">
-  import { bandApi } from '$lib/bandApi';
-  import { InteractionSender, LIVE_GIG_STATUS_NAMES, LiveGig, LiveGigInteraction, LiveGigStatus, LiveVenue } from '$lib/dbEntities/live';
-  import { Button, Datepicker, Heading, Input, Label, Select, Spinner, Textarea, Toggle, Toolbar } from 'flowbite-svelte';
-  import type { ActionData } from "./$types.js";
-  import { instanceToPlain } from 'class-transformer';
-  import GigInteractionCard from './GigInteractionCard.svelte';
-  import ToastMessages from '$lib/components/ToastMessages.svelte';
-  import type { DeepPartial } from 'typeorm';
-  import { saveEntityViaApi } from '$lib/db.js';
-  import { CurrencyCode } from '$lib/currencyCodes.js';
+  import { Heading, Input, Label, Select, Spinner } from 'flowbite-svelte';
+  import { api } from '$lib/api';
+  import type { GigChanges, NewInteraction } from '$lib/api/live';
+  import { Changes } from '$lib/changes.svelte';
   import EditableTextBox from '$lib/components/EditableTextBox.svelte';
+  import { CurrencyCode } from '$lib/currencyCodes';
+  import type { LiveGigStatus } from '$lib/dbEntities/live';
+  import { GIG_STATUS_ITEMS } from '$lib/live';
   import { can } from '$lib/permissions';
+  import GigInteractionCard from './GigInteractionCard.svelte';
+  import NewInteractionForm from './NewInteractionForm.svelte';
 
-  export let form: ActionData;
+  let { data } = $props();
+  const canEdit = $derived(can(data, 'live.write'));
+  // From the load, then updated here as it changes
+  let gig = $derived(data.gig);
+  const where = $derived({ band: data.band.id, gig: gig.id });
+  const newestFirst = $derived(gig.interactions.toReversed());
 
-  export let data;
-  let gig = data.gig as LiveGig;
-  const canEdit = can(data.brontoSession, 'live.write');
-  // console.log('Gig', gig);
+  const changes = new Changes();
 
-  let busy = false;
+  const change = (gigChanges: GigChanges) => changes.run("Couldn't save the gig", async () => {
+    gig = await api('PATCH /bands/[band]/gigs/[gig]', { params: where, body: gigChanges });
+  });
 
-  let newInteractionFromToggle = false;
-  let newInteraction: LiveGigInteraction = new LiveGigInteraction();
-  newInteraction.gig = gig;
-  newInteraction.note = "";
-  newInteraction.date = new Date();
-  $: if (newInteractionFromToggle) { newInteraction.from = InteractionSender.VENUE } else { newInteraction.from = InteractionSender.BAND };
+  const post = (interaction: NewInteraction) => changes.run("Couldn't post the update", async () => {
+    const posted = await api('POST /bands/[band]/gigs/[gig]/interactions', { params: where, body: interaction });
+    gig = { ...gig, interactions: [...gig.interactions, posted] };
+  });
 
-  async function updateGig(newProperties:DeepPartial<LiveGig>) {
-    busy = true;
-    let updatedGig: DeepPartial<LiveVenue> = {
-      id: gig.id,
-      ...newProperties
-    };
-    console.log('Updating gig:', updatedGig);
-
-    let newGig: LiveGig = await saveEntityViaApi(LiveGig, updatedGig, bandApi('/live/gig'));
-    console.log('Updated gig:', newGig);
-    gig = newGig;
-
-    busy = false;
+  function changeStatus(event: Event) {
+    const status = (event.target as HTMLSelectElement).value as LiveGigStatus;
+    return change({ status });
   }
 
-  async function handleSaveNote(value: string) {
-    return updateGig({note: value})
+  /** The amount asked, in euros; none when cleared */
+  function changeProposedFee(event: Event) {
+    const amount = (event.target as HTMLInputElement).valueAsNumber;
+    const proposedFee = isNaN(amount) ? null : { amount, currency: CurrencyCode.EUR };
+    return change({ proposedFee });
   }
 
-  function handleEscape(event: KeyboardEvent) {
-		if (event.key === 'Escape') {
-      console.log("handleEscape:", event);
-      const input = event.target as HTMLInputElement;
-      if (input.id == "proposedCachet") {
-        input.value = (gig.proposedCachet) ? String(gig.proposedCachet.amount) : '';
-        input.blur();
-      } else {
-        console.error("Invalid id for escape handler:", input.id)
-      }
-		}
+  /** Escape puts back the amount saved */
+  function restoreProposedFee(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return;
+    const input = event.target as HTMLInputElement;
+    input.value = gig.proposedFee ? String(gig.proposedFee.amount) : '';
+    input.blur();
   }
 </script>
-  
+
 <div class="busyContainer" style="text-align: right;">
-  {#if busy}
+  {#if changes.busy}
     <Spinner style="height: 1rem;"/>
   {:else}
     <p style="display: block; height:1.5rem;">&nbsp;</p>
   {/if}
 </div>
 
+{#if changes.error}
+  <p role="alert" class="mb-4 text-sm text-red-700">{changes.error}</p>
+{/if}
+
 <div class="gigData mb-10">
   <div class="gigData grid gap-6 mb-6 md:grid-cols-2">
     <div>
-      <Label for="first_name" class="mb-2">Status</Label>
-      <Select items={LIVE_GIG_STATUS_NAMES} value={gig.status} disabled={busy || !canEdit} on:change={async (e) => {
-        const value =  (e.target as HTMLSelectElement).value;
-        await updateGig({status: value as LiveGigStatus});
-      }}/>
+      <Label for="gigStatus" class="mb-2">Status</Label>
+      <Select id="gigStatus" items={GIG_STATUS_ITEMS} value={gig.status} disabled={changes.busy || !canEdit} onchange={changeStatus} />
     </div>
     <div>
-      <Label for="first_name" class="mb-2">We aksed (EUR)</Label>
-      <Input type="number" step="0.01" id="proposedCachet" placeholder="500" value={(gig.proposedCachet) ? gig.proposedCachet.amount : null} disabled={!canEdit} on:keydown={handleEscape} on:change={async (e) => {
-        const value =  (e.target as HTMLInputElement).value;
-        await updateGig({proposedCachet: {amount: parseFloat(value), currency: CurrencyCode.EUR}});
-      }} />
+      <Label for="proposedFee" class="mb-2">We asked (EUR)</Label>
+      <Input type="number" step="0.01" min="0" id="proposedFee" placeholder="500" value={gig.proposedFee?.amount ?? null}
+        disabled={!canEdit} onkeydown={restoreProposedFee} onchange={changeProposedFee} />
     </div>
   </div>
 
-  <EditableTextBox bind:content={gig.note} bind:editingDisabled={busy} editable={canEdit} handleSave={handleSaveNote} />
-
-  
-  
+  <EditableTextBox content={gig.note} editingDisabled={changes.busy} editable={canEdit} handleSave={(note: string) => change({ note })} />
 </div>
 
 <Heading tag="h2" class="mb-3">Interactions</Heading>
 <div class="gigInteractions">
   {#if canEdit}
-  <form action="?/saveNewInteraction" method="POST">
-    <Textarea class="mb-8" placeholder="Post an update" bind:value={newInteraction.note}>
-      <div slot="footer" class="flex items-center justify-between gap-3 flex-wrap">
-        <Toolbar embedded class="gap-3">
-          <Toggle bind:checked={newInteractionFromToggle} class="leading-9">
-            <svelte:fragment slot="offLabel"><span class="{(newInteraction.from != InteractionSender.BAND) ? 'text-gray-500' : ''}">band</span></svelte:fragment>
-            <span class="{(newInteraction.from != InteractionSender.VENUE) ? 'text-gray-500' : ''}">venue</span>
-          </Toggle>
-          <span class="mr-5"></span>
-          <div style="min-width:250px">
-            <Datepicker bind:value={newInteraction.date} />
-          </div>
-        </Toolbar>
-        <input type="hidden" name="newInteractionJson" value={JSON.stringify(instanceToPlain(newInteraction))} />
-        <Button type="submit" disabled={newInteraction.note.length == 0}>Post update</Button>
-      </div>
-    </Textarea>
-  </form>
+    <NewInteractionForm busy={changes.busy} onPost={post} />
   {/if}
 
   <div class="interactionCards">
-    {#each gig.interactions.sort((a, b) => {return new Date(b.date).getTime() - new Date(a.date).getTime()}) as interaction (interaction.id)}
-      <GigInteractionCard interaction={interaction}></GigInteractionCard>      
+    {#each newestFirst as interaction (interaction.id)}
+      <GigInteractionCard {interaction} />
     {/each}
   </div>
-
-  <!-- <p class="ms-auto text-xs text-gray-500 dark:text-gray-400">
-    Remember, contributions to this topic should follow our <a href="/" class="text-primary-600 dark:text-primary-500 hover:underline"> Community Guidelines </a>
-    .
-  </p> -->
 </div>
-
-<ToastMessages form={form} />
 
 <style>
   .interactionCards {

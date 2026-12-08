@@ -1,3 +1,4 @@
+import type { SongParams } from '$lib/api/routes';
 import { secondsPerBar } from '$lib/chords/chartTimeline';
 import type { TimelineView } from '$lib/components/player/Timeline.svelte';
 import { resumeAudio } from './engine';
@@ -34,19 +35,28 @@ export class PlayerState {
     /** Where clicks, drags and arrows land on the timeline, and how those times read */
     snap = $derived(new Snap(this.grid, this.snapUnit));
     /** A practice setting is off the source's own */
-    changed = $derived(!!this.loaded && (this.speed != 100 || this.semitones != 0 || this.cents != 0 || this.tempo != baseTempo(this.loaded)
-        || this.tracksOn.includes(false) || (this.isChart && !(this.click && this.countIn)) || this.snapUnit != defaultSnapUnit(this.grid)));
+    changed = $derived.by(() => {
+        if (!this.loaded) return false;
+        const playback = this.speed != 100 || this.semitones != 0 || this.cents != 0 || this.tempo != baseTempo(this.loaded);
+        const tracks = this.tracksOn.includes(false);
+        const metronome = this.isChart && !(this.click && this.countIn);
+        const snapping = this.snapUnit != defaultSnapUnit(this.grid);
+        return playback || tracks || metronome || snapping;
+    });
 
     view = $derived.by((): TimelineView | null => {
         const loaded = this.loaded;
         if (loaded?.kind == 'audio') return { kind: 'waveform', peaks: loaded.peaks };
-        if (loaded?.kind == 'midi') return { kind: 'tracks', lanes: loaded.lanes.map((blocks, i) => ({ blocks, enabled: this.tracksOn[i] })) };
+        if (loaded?.kind == 'midi') {
+            const lanes = loaded.lanes.map((blocks, i) => ({ blocks, enabled: this.tracksOn[i] }));
+            return { kind: 'tracks', lanes };
+        }
         if (loaded?.kind == 'chart') return { kind: 'sections', timeline: loaded.timeline };
         return null;
     });
 
     /** `autoplay`: play each source as soon as it loads */
-    constructor(songId: number, source: () => PlayerSource | null, autoplay: () => boolean) {
+    constructor(song: SongParams, source: () => PlayerSource | null, autoplay: () => boolean) {
         $effect(() => {
             const current = source();
             if (!current) return;
@@ -54,8 +64,11 @@ export class PlayerState {
             this.loaded = null;
             this.loadError = null;
             this.playOnLoad = false;
-            loadEngine(songId, current).then(engine => {
-                if (cancelled) return engine.engine.dispose();
+            loadEngine(song, current).then(engine => {
+                if (cancelled) {
+                    engine.engine.dispose();
+                    return;
+                }
                 this.resetSettings(engine);
                 this.transport.attach(engine.engine);
                 this.loaded = engine;
@@ -77,7 +90,9 @@ export class PlayerState {
             if (!loaded) return;
             loaded.engine.setSpeed(this.usesTempo ? this.tempo / baseTempo(loaded) : this.speed / 100);
         });
-        $effect(() => this.loaded?.engine.setTranspose(this.semitones + this.cents / 100));
+        $effect(() => {
+            this.loaded?.engine.setTranspose(this.semitones + this.cents / 100);
+        });
         $effect(() => {
             const metronome = this.loaded?.kind == 'chart' ? this.loaded.engine : null;
             if (!metronome) return;
@@ -92,7 +107,10 @@ export class PlayerState {
 
     /** Play and pause; while the source loads, play once it has */
     togglePlay() {
-        if (this.loaded) return this.transport.togglePlay();
+        if (this.loaded) {
+            this.transport.togglePlay();
+            return;
+        }
         this.playOnLoad = !this.playOnLoad;
         resumeAudio(); // browsers start audio on a click, not once a file has loaded
     }
@@ -111,7 +129,15 @@ export class PlayerState {
     }
 }
 
-const baseTempo = (engine: LoadedEngine) => engine.kind == 'midi' ? engine.engine.tempo : engine.kind == 'chart' ? engine.timeline.tempo : 120;
+function baseTempo(engine: LoadedEngine): number {
+    if (engine.kind == 'midi') return engine.engine.tempo;
+    if (engine.kind == 'chart') return engine.timeline.tempo;
+    return 120;
+}
 
 /** Audio files have no beats to snap to */
-const snapGrid = (engine: LoadedEngine): SnapGrid | null => engine.kind == 'chart' ? chartGrid(engine.timeline) : engine.kind == 'midi' ? engine.engine.grid : null;
+function snapGrid(engine: LoadedEngine): SnapGrid | null {
+    if (engine.kind == 'chart') return chartGrid(engine.timeline);
+    if (engine.kind == 'midi') return engine.engine.grid;
+    return null;
+}

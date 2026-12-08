@@ -9,7 +9,7 @@ import type { Actions, PageServerLoad } from "./$types"
 // `?invite=<token>`: signing in to join with a band's invite link; back at it, they join
 export const load: PageServerLoad = async ({ url, cookies, locals }) => {
     const token = url.searchParams.get('invite')
-    const link = locals.brontoSession ? null : await rememberInvite(cookies, token)
+    const link = locals.access.user ? null : await rememberInvite(cookies, token)
     return { joining: link && joiningBand(link), mayJoinWithInvite: !!link && await mayJoin(token) }
 }
 

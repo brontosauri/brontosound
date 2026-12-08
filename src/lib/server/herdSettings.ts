@@ -9,6 +9,7 @@ import { isFolderName } from '$lib/server/storage';
 import { instanceConfig } from '$lib/server/instanceConfig';
 import type { Soundfont } from '$lib/soundfonts';
 import type { Limits } from '$lib/quotas';
+import { Email } from '$lib/schemas';
 import { MAPS_PROVIDERS, type MapsConfig, type MapsProviderId } from '$lib/maps/providers';
 
 /** The herd's settings: in the database, edited by herd admins. Bands' own settings are on the Band */
@@ -140,7 +141,7 @@ export async function saveHerdSettings(changes: Partial<HerdSettingsData>): Prom
 
 async function checkHerdSettings(settings: HerdSettingsData): Promise<void> {
     if (!settings.herdName) error(400, 'The herd needs a name');
-    if (settings.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.contactEmail)) error(400, `Not an email address: ${settings.contactEmail}`);
+    if (settings.contactEmail && !Email.safeParse(settings.contactEmail).success) error(400, `Not an email address: ${settings.contactEmail}`);
     if (!Intl.DateTimeFormat.supportedLocalesOf(settings.locale).length) error(400, `Unknown language: ${settings.locale}`);
     if (!settings.herdStorageFolder.split('/').every(isFolderName)) error(400, 'The herd storage folder is a path of folder names inside data/files, like "bands"');
     if (settings.confirmEmails && !(settings.smtpHost && settings.smtpFrom)) error(400, 'New accounts can confirm their email once outgoing email is set up');
@@ -161,7 +162,8 @@ const isWebAddress = (url: string) => /^https?:\/\/[^/]/i.test(url) && URL.canPa
 /** Google's OAuth client, when the herd has Google sign-in on */
 export function googleClient(): { clientId: string, clientSecret: string } | null {
     const { googleSignIn, googleClientId, googleClientSecret } = herdSettings();
-    return googleSignIn && googleClientId && googleClientSecret ? { clientId: googleClientId, clientSecret: googleClientSecret } : null;
+    if (!googleSignIn || !googleClientId || !googleClientSecret) return null;
+    return { clientId: googleClientId, clientSecret: googleClientSecret };
 }
 
 /** What the browser may know of the herd's settings */

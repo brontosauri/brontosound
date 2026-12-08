@@ -1,67 +1,75 @@
 import { error } from '@sveltejs/kit';
+import { z } from 'zod';
 import TypeOrm from '$lib/db';
 import { Band, BandStorage } from '$lib/dbEntities/band';
 import { Visibility } from '$lib/dbEntities/user';
 import { pathJoin } from '$lib/misc';
+import { Checkbox, Email, optional, WebLink } from '$lib/schemas';
 import { forgetStorageUsed } from './quotas';
 import { herdSettings } from './herdSettings';
-import { oneOf, text } from './input';
 import { checkServerAddress } from './publicAddress';
 import { savePicture } from './pictures';
 import { FileNotFoundError, isFolderName, WebdavStorage } from './storage';
 
-// What owners change of their band (Band › Settings): its name, and where its files are
+// What owners change of their band (Band › Settings): its name, profile and logo, and where its files are
 
-export async function renameBand(band: Band, name: unknown): Promise<void> {
-    const newName = text(name, 'name').trim();
-    if (!newName || newName.length > 100) error(400, 'The band needs a name, up to 100 characters');
-    await (await TypeOrm.getRepository(Band)).update(band.id, { name: newName });
+const Field = z.string().trim().max(100);
+
+/** One link per line, up to 10 */
+const Links = z.string()
+    .max(2000)
+    .transform(lines => lines.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 10))
+    .pipe(z.array(WebLink));
+
+/** The profile form: what the herd and the web see at /@handle */
+export const BandProfileForm = z.object({
+    visibility: z.enum(Visibility),
+    about: z.string().trim().max(2000),
+    genres: Field,
+    city: Field,
+    publicEmail: optional(Email.max(100)),
+    links: Links,
+    showGigs: Checkbox,
+    showMembers: Checkbox,
+});
+
+/** The band's own WebDAV, as the storage form gives it; a password left blank is the saved one */
+export const WebdavForm = z.object({
+    webdavServer: z.string().trim().max(2000),
+    webdavUsername: z.string().trim().max(500),
+    webdavPassword: z.string().max(500),
+    webdavSongsFolder: z.string()
+        .trim()
+        .overwrite(folder => folder.replace(/^\/+|\/+$/g, ''))
+        .refine(folder => folder.split('/').every(isFolderName), 'The songs folder is a path of folder names, like "Band/Songs"'),
+});
+
+/** The storage form: herd storage, or the band's own WebDAV */
+export const StorageForm = z.discriminatedUnion('storage', [
+    z.object({ storage: z.literal(BandStorage.HERD) }),
+    WebdavForm.extend({ storage: z.literal(BandStorage.WEBDAV) }),
+]);
+
+export async function renameBand(band: Band, name: string): Promise<void> {
+    await (await TypeOrm.getRepository(Band)).update(band.id, { name });
 }
 
-/** What the herd and the web see at /@handle, from the profile form, field by field */
-export async function saveBandProfile(band: Band, form: FormData): Promise<void> {
-    const field = (name: string, max = 100) => {
-        const value = text(form.get(name) ?? '', name).trim();
-        if (value.length > max) error(400, `"${name}" can be ${max} characters at most`);
-        return value;
-    };
-    const publicEmail = field('publicEmail');
-    if (publicEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(publicEmail)) error(400, `Not an email address: ${publicEmail}`);
-    const links = field('links', 2000).split('\n').map(link => link.trim()).filter(Boolean).slice(0, 10);
-    const notLink = links.find(link => !/^https?:\/\/[^/]/i.test(link));
-    if (notLink) error(400, `Links start with https://: ${notLink}`);
-    await (await TypeOrm.getRepository(Band)).update(band.id, {
-        visibility: oneOf(form.get('visibility'), Visibility, 'visibility'),
-        about: field('about', 2000), genres: field('genres'), city: field('city'), publicEmail, links,
-        showGigs: form.has('showGigs'), showMembers: form.has('showMembers'),
-    });
+export async function saveBandProfile(band: Band, { publicEmail, ...profile }: z.output<typeof BandProfileForm>): Promise<void> {
+    await (await TypeOrm.getRepository(Band)).update(band.id, { ...profile, publicEmail: publicEmail ?? '' });
 }
 
 /** A dark logo on a transparent background: the header shows it white */
-export async function saveLogo(band: Band, file: unknown): Promise<void> {
+export async function saveLogo(band: Band, file: File): Promise<void> {
     const logo = await savePicture(file, band.logo);
     await (await TypeOrm.getRepository(Band)).update(band.id, { logo });
 }
 
-interface WebdavSettings {
-    webdavServer: string;
-    webdavUsername: string;
-    webdavPassword: string;
-    webdavSongsFolder: string;
-}
+type WebdavSettings = z.output<typeof WebdavForm>;
 
-/** The WebDAV settings an owner sent, checked; a password left blank is the saved one */
-async function webdavFromForm(band: Band, form: FormData): Promise<WebdavSettings> {
-    const webdavServer = text(form.get('webdavServer') ?? '', 'server').trim();
-    const webdavSongsFolder = text(form.get('webdavSongsFolder') ?? '', 'songs folder').trim().replace(/^\/+|\/+$/g, '');
-    if (!webdavSongsFolder.split('/').every(isFolderName)) error(400, 'The songs folder is a path of folder names, like "Band/Songs"');
-    await checkServerAddress(webdavServer, herdSettings().webdavLocalServers);
-    const typed = text(form.get('webdavPassword') ?? '', 'password');
-    return {
-        webdavServer, webdavSongsFolder,
-        webdavUsername: text(form.get('webdavUsername') ?? '', 'username').trim(),
-        webdavPassword: typed || await savedPassword(band),
-    };
+/** The WebDAV settings an owner sent, its server checked, with the saved password if they left it blank */
+async function webdavSettings(band: Band, webdav: WebdavSettings): Promise<WebdavSettings> {
+    await checkServerAddress(webdav.webdavServer, herdSettings().webdavLocalServers);
+    return { ...webdav, webdavPassword: webdav.webdavPassword || await savedPassword(band) };
 }
 
 async function savedPassword(band: Band): Promise<string> {
@@ -71,13 +79,15 @@ async function savedPassword(band: Band): Promise<string> {
 }
 
 /** Moves the band's files to herd storage or its own WebDAV. Files aren't moved: owners copy them first */
-export async function saveBandStorage(band: Band, form: FormData): Promise<void> {
-    const storage = oneOf(form.get('storage'), BandStorage, 'storage');
-    if (storage == BandStorage.WEBDAV && band.storage != BandStorage.WEBDAV && !herdSettings().webdavAllowed) {
-        error(403, "This herd's admins haven't enabled WebDAV for bands");
+export async function saveBandStorage(band: Band, choice: z.output<typeof StorageForm>): Promise<void> {
+    const bands = await TypeOrm.getRepository(Band);
+    if (choice.storage == BandStorage.HERD) {
+        await bands.update(band.id, { storage: choice.storage });
+    } else {
+        if (band.storage != BandStorage.WEBDAV && !herdSettings().webdavAllowed) error(403, "This herd's admins haven't enabled WebDAV for bands");
+        const { storage, ...webdav } = choice;
+        await bands.update(band.id, { storage, ...await webdavSettings(band, webdav) });
     }
-    const changes = storage == BandStorage.WEBDAV ? await webdavFromForm(band, form) : {};
-    await (await TypeOrm.getRepository(Band)).update(band.id, { storage, ...changes });
     forgetStorageUsed(band);
 }
 
@@ -89,8 +99,8 @@ export interface StorageTest {
 const TEST_FILE = 'brontosound-connection-test.tmp';
 
 /** Lists the songs folder of the WebDAV server in the form, then writes and deletes a file in it */
-export async function testWebdav(band: Band, form: FormData): Promise<StorageTest> {
-    const settings = await webdavFromForm(band, form);
+export async function testWebdav(band: Band, webdav: WebdavSettings): Promise<StorageTest> {
+    const settings = await webdavSettings(band, webdav);
     const storage = new WebdavStorage(settings.webdavServer, settings.webdavUsername, settings.webdavPassword,
         herdSettings().webdavConcurrentConnections);
     const attempt = async (check: () => Promise<unknown>) => check().then(() => null, problemOf);

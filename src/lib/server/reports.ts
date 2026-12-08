@@ -1,18 +1,18 @@
 import { error } from '@sveltejs/kit';
+import { z } from 'zod';
 import TypeOrm from '$lib/db';
 import { Band } from '$lib/dbEntities/band';
 import { ProfileReport } from '$lib/dbEntities/report';
 import { User, Visibility } from '$lib/dbEntities/user';
-import { text } from './input';
 
 // Profiles people report to the herd's admins, who dismiss the report or hide the profile
 
 const reports = () => TypeOrm.getRepository(ProfileReport);
 
-export async function reportProfile(handle: string, reason: unknown, reporter: User): Promise<void> {
-    const why = text(reason ?? '', 'reason').trim().slice(0, 500);
-    if (!why) error(400, "Say what's wrong with this profile");
-    await (await reports()).insert({ handle, reason: why, reporter: { id: reporter.id } });
+export const ReportForm = z.object({ reason: z.string().trim().min(1, "Say what's wrong with this profile").max(500) });
+
+export async function reportProfile(handle: string, { reason }: z.output<typeof ReportForm>, reporter: User): Promise<void> {
+    await (await reports()).insert({ handle, reason, reporter: { id: reporter.id } });
 }
 
 export async function listReports() {

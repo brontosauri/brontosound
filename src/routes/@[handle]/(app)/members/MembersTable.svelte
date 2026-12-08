@@ -5,8 +5,8 @@
     import { formatDate } from '$lib/dates';
     import { BandRole } from "$lib/dbEntities/band";
     import ConfirmBar from "$lib/components/controls/ConfirmBar.svelte";
+    import type { Member } from "$lib/api/band";
 
-    type Member = { id: number, role: BandRole, joinedDate: Date, userId: number, name: string, handle: string | null };
     type PendingInvite = { id: number, role: BandRole, name: string, handle: string | null };
     let { members, invites, manages, userId }: { members: Member[], invites: PendingInvite[], manages: boolean, userId?: number } = $props();
 
@@ -40,14 +40,14 @@
             <TableBodyRow>
                 <TableBodyCell>
                     {@render who(member.name, member.handle)}
-                    {#if member.userId === userId}<span class="ms-2 text-sm font-normal text-gray-500">You</span>{/if}
+                    {#if member.id === userId}<span class="ms-2 text-sm font-normal text-gray-500">You</span>{/if}
                 </TableBodyCell>
                 <TableBodyCell>
                     {#if manages}{@render roleSelect('?/setRole', 'member', member.id, member.role, member.name)}{:else}<Badge>{member.role}</Badge>{/if}
                 </TableBodyCell>
-                <TableBodyCell>{formatDate(member.joinedDate)}</TableBodyCell>
+                <TableBodyCell>{formatDate(member.joined)}</TableBodyCell>
                 <TableBodyCell class="whitespace-nowrap">
-                    {#if member.userId === userId}
+                    {#if member.id === userId}
                         {#if member.role === BandRole.OWNER && onlyOwner}
                             <span class="text-sm font-normal text-gray-500">Only owner: hand over to leave</span>
                         {:else}

@@ -76,7 +76,10 @@
         if (event.detail == 0) onSetStart(snap.start(position));
     }
 
-    let shownRange = $derived(drag?.to != null ? [snap.start(Math.min(drag.from, drag.to)), snap.end(Math.max(drag.from, drag.to))] : loopRange);
+    let shownRange = $derived.by(() => {
+        if (drag?.to == null) return loopRange;
+        return [snap.start(Math.min(drag.from, drag.to)), snap.end(Math.max(drag.from, drag.to))];
+    });
     let landing = $derived(hover !== null && !drag ? snap.start(hover) : null);
 </script>
 

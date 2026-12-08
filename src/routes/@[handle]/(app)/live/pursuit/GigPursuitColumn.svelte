@@ -1,12 +1,12 @@
 <script lang="ts">
-    import type { LiveGig } from '$lib/dbEntities/live';
+    import type { Gig } from '$lib/api/live';
     import GigPursuitCard from './GigPursuitCard.svelte';
     import { droppedGigId, isGigDrag } from './gigDrag';
 
     /** `needsUs`: the gigs here wait on the band, so a dot flags a non-empty column. Without `onDropGig`, gigs can't be moved. */
     let { title, gigs, needsUs = false, onDropGig }: {
         title: string,
-        gigs: LiveGig[],
+        gigs: Gig[],
         needsUs?: boolean,
         onDropGig?: (gigId: number) => void,
     } = $props();

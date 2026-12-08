@@ -1,5 +1,5 @@
 import { isPlayed, type Chart } from '$lib/chart/chart';
-import type { SongFile } from '$lib/songFiles/songFile';
+import type { SongFile } from '$lib/api/songbook';
 import type { ChartEditor } from './chartEditor.svelte';
 
 /** What syncing a chart's lines with an audio file takes from the song page */

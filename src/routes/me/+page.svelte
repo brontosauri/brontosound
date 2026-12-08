@@ -10,6 +10,7 @@
     import DeleteAccount from "./DeleteAccount.svelte";
     import SaveForm from "$lib/components/settings/SaveForm.svelte";
     import SettingsCard from "$lib/components/settings/SettingsCard.svelte";
+    import { apiUrl } from "$lib/api";
 
     let { data, form } = $props();
 </script>
@@ -49,7 +50,7 @@
 
     <SettingsCard title="Your data">
         <p class="text-sm text-gray-700">Your account, profile, bands and what you added, as JSON. Band owners export each band's content in its settings.</p>
-        <Button href="/me/data" color="light" class="w-fit" download data-sveltekit-reload>Download your data</Button>
+        <Button href={apiUrl('GET /me/export')} color="light" class="w-fit" download>Download your data</Button>
     </SettingsCard>
 
     {#if !data.profile.isDefaultAdmin}

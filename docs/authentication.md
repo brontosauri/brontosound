@@ -34,7 +34,17 @@ User `admin` (no email) is created at startup. Its password hash is `adminPasswo
 
 ## Roles
 
-A herd role (`admin`, `user`) and a role in each band (`owner`, `editor`, `viewer`): see [herd.md](herd.md). Herd admins add and remove users in **Admin → Users**. Every load, endpoint and form action checks with `requirePermission()` or, inside a band, `requireBandPermission()`; the UI hides what the role can't do (`can()`). Profile, player preferences and Backline links are the user's own.
+A herd role (`admin`, `user`) and a role in each band (`owner`, `editor`, `viewer`): see [herd.md](herd.md). Herd admins add and remove users in **Admin → Users**. Profile, player preferences and Backline links are the user's own.
+
+## Permissions
+
+Each request's `Access` ([access.ts](../src/lib/server/access.ts)) holds what the caller may do:
+
+- a signed-in person: `account.read`, `account.write`, and `herd.admin` for herd admins (with two-step verification, when the herd asks admins for it);
+- inside a band, its member: their role's (viewer `band.read`, `songbook.read`, `live.read`, `backline.join`; editor also `songbook.write`, `live.write`; owner also `band.manage`, `members.manage`), none while the band is suspended;
+- inside a band, a live guest (who typed the PIN of its live Backline): `backline.join`.
+
+Until they accept the Terms, a person may do nothing. `authorize()` is the only check: 401 for visitors, 404 inside a band the caller isn't in (it doesn't show it exists), 403 with the reason otherwise. The hook checks each route's permission (`routePermission()`: band pages `band.read`, `/admin` `herd.admin`, others `account.read`, some open to anyone); loads, actions and endpoints check finer ones. The UI hides what `can()` refuses.
 
 Removing a user (an admin's choice, or their own) deletes their password, linked accounts, memberships, invites and Backline links (cutting off their Backline if live), signs them out everywhere, and sets `removedDate`; the last owner of a band can't be removed. The row stays, anonymised as "Former member", so what they added keeps an author; inviting the same email again creates a new account.
 

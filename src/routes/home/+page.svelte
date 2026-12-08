@@ -6,15 +6,15 @@
     import { Button } from "flowbite-svelte";
     import AppShell from "$lib/components/shell/AppShell.svelte";
     import UserAvatar from "$lib/components/UserAvatar.svelte";
-    import { can } from "$lib/permissions";
+    import { HerdRole } from "$lib/dbEntities/user";
     import SignOut from "../signin/SignOut.svelte";
     import YourBands from "./YourBands.svelte";
 
     let { data } = $props();
-    let session = $derived(page.data.brontoSession);
+    let user = $derived(page.data.user!);
     const methods: Record<string, string> = { credentials: 'password', google: 'Google' };
-    let method = $derived(methods[session.auth.provider ?? '']);
-    let signedInAs = $derived([session.user.handle && `@${session.user.handle}`, method && `signed in with ${method}`].filter(Boolean).join(' · '));
+    let method = $derived(methods[data.signedInWith ?? '']);
+    let signedInAs = $derived([user.handle && `@${user.handle}`, method && `signed in with ${method}`].filter(Boolean).join(' · '));
 
     // Just joined with an invite link (/join/<token>): said once, then the address forgets it
     // svelte-ignore state_referenced_locally
@@ -29,12 +29,13 @@
         <section class="flex flex-wrap items-center gap-x-6 gap-y-5">
             <UserAvatar size="lg" />
             <div class="flex min-w-0 flex-[1_1_220px] flex-col gap-0.5">
-                <h1 class="break-words text-5xl font-bold tracking-tight text-gray-900">Hi, {session.user.name}</h1>
+                <h1 class="break-words text-5xl font-bold tracking-tight text-gray-900">Hi, {user.name}</h1>
                 {#if signedInAs}<p class="text-sm text-gray-500">{signedInAs}</p>{/if}
             </div>
             <div class="flex flex-wrap gap-2">
                 <Button href="/me" color="light">Edit profile</Button>
-                {#if can(session, 'herd.admin')}<Button href="/admin" color="light">Herd admin</Button>{/if}
+                <!-- by role: a herd admin who still needs two-step verification learns it there -->
+                {#if user.herdRole === HerdRole.ADMIN}<Button href="/admin" color="light">Herd admin</Button>{/if}
                 <SignOut options={{ redirectTo: '/' }}><span slot="submitButton">Sign out</span></SignOut>
             </div>
         </section>

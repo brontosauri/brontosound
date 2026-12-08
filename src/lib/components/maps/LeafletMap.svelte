@@ -2,7 +2,8 @@
     import 'leaflet/dist/leaflet.css';
     import type * as Leaflet from 'leaflet';
     import { onDestroy, onMount } from 'svelte';
-    import { CITY_ZOOM, DEFAULT_CENTER, locationLatLng, PLACE_ZOOM, type LatLng, type Place, type SearchArea } from '$lib/maps/place';
+    import { CITY_ZOOM, DEFAULT_CENTER, locationLatLng, PLACE_ZOOM, type LatLng, type SearchArea } from '$lib/maps/place';
+    import type { Place } from '$lib/api/live';
     import type { TileProvider } from '$lib/maps/tileProviders/tileProvider';
     import PlaceSearch from './PlaceSearch.svelte';
     import SelectedPlace from './SelectedPlace.svelte';

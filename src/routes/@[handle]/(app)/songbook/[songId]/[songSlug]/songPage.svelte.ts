@@ -1,14 +1,15 @@
-import { fetchApi } from '$lib/db';
-import { playableChart, openDocument, chartDocument, type SongDocument } from '$lib/songFiles/songDocument';
+import { api } from '$lib/api';
+import type { SongParams } from '$lib/api/routes';
+import type { Pins, SongFile } from '$lib/api/songbook';
+import { playableChart, openDocument, chartDocument, documentKey, type SongDocument } from '$lib/songFiles/songDocument';
 import { defaultFiles, fileTypeLabel, slotOf } from '$lib/songFiles/fileTypes';
-import { fileAtPath, folderOf, joinPath, songFileUrl, type SongFile, type SongPins } from '$lib/songFiles/songFile';
+import { fileAtPath, folderOf, joinPath } from '$lib/songFiles/songFile';
 import { chartOf, isAudio, audioOf } from '$lib/songFiles/chartAudio';
 import { uploadSongFile, type Upload } from '$lib/songFiles/upload';
 import type { PlayerSource } from '$lib/player/loadEngine';
 import type { ChartFollows } from '$lib/chart/chartClock';
 import { writeBronto } from '$lib/chart/bronto';
-import { emptyChart, chartKey, type Chart } from '$lib/chart/chart';
-import { bandApi } from '$lib/bandApi';
+import { emptyChart, type Chart } from '$lib/chart/chart';
 
 /**
  * The song page's state: the folder being browsed, the file in the viewer, what the player plays, the pins,
@@ -28,7 +29,7 @@ export class SongPageState {
     playerSource = $state.raw<PlayerSource | null>(null); // one at a time: an audio or MIDI file, or a chart's track
     autoplay = $state(false); // play the player source once it loads
     transpose = $state(0); // the chart's key, in semitones
-    pins = $state.raw<SongPins>({ pinnedDocument: null, pinnedAudio: null });
+    pins = $state.raw<Pins>({ document: null, audio: null });
     syncingFolder = $state(false); // Sync folder
     uploads = $state<Upload[]>([]);
     editing = $state(false); // the viewer file is open in the text editor
@@ -40,22 +41,29 @@ export class SongPageState {
     audioFiles = $derived(this.siblings.filter(isAudio).map(file => ({ file, chart: chartOf(file, this.siblings) }))); // ones it can be synced with
     /** What the chart in the viewer plays: its audio file, else its bars on the metronome */
     chartSource = $derived<PlayerSource | null>(this.audio ? { kind: 'file', file: this.audio } : chartSourceOf(this.document));
-    chartInPlayer = $derived(!!this.chartSource && this.playerSource?.kind == this.chartSource.kind && this.playerSource.file.path == this.chartSource.file.path);
+    chartInPlayer = $derived.by(() => {
+        const chart = this.chartSource;
+        const playing = this.playerSource;
+        return !!chart && playing?.kind == chart.kind && playing.file.path == chart.file.path;
+    });
     /** What the viewer follows in the player */
-    follows = $derived<ChartFollows | null>(this.chartInPlayer ? this.chartSource!.kind == 'file' ? 'audio' : 'metronome' : null);
+    follows = $derived.by((): ChartFollows | null => {
+        if (!this.chartInPlayer) return null;
+        return this.chartSource!.kind == 'file' ? 'audio' : 'metronome';
+    });
 
-    constructor(private songId: number, rootFiles: SongFile[], folderError: string | null, pins: SongPins) {
+    constructor(private song: SongParams, rootFiles: SongFile[], folderError: string | null, pins: Pins) {
         this.files = rootFiles;
         this.folderError = folderError;
         this.pins = pins;
 
         const known = (path: string) => rootFiles.find(file => file.path == path) ?? fileAtPath(path);
         const defaults = defaultFiles(rootFiles);
-        let document = pins.pinnedDocument ? known(pins.pinnedDocument) : defaults.document;
-        let audio = pins.pinnedAudio ? known(pins.pinnedAudio) : defaults.audio;
+        let document = pins.document ? known(pins.document) : defaults.document;
+        let audio = pins.audio ? known(pins.audio) : defaults.audio;
         const chartAudio = document && audioOf(document, rootFiles);
-        if (chartAudio && !pins.pinnedAudio) audio = chartAudio;
-        else if (audio && !pins.pinnedDocument) document = chartOf(audio, rootFiles) ?? document;
+        if (chartAudio && !pins.audio) audio = chartAudio;
+        else if (audio && !pins.document) document = chartOf(audio, rootFiles) ?? document;
         if (audio) this.playerSource = { kind: 'file', file: audio };
         if (document) this.openInViewer(document);
     }
@@ -114,15 +122,15 @@ export class SongPageState {
     }
 
     isPinned(file: SongFile): boolean {
-        return file.path == this.pins.pinnedDocument || file.path == this.pins.pinnedAudio;
+        return file.path == this.pins.document || file.path == this.pins.audio;
     }
 
     /** Pin the file in the viewer or in the player, replacing the previous pin; or unpin it */
-    async togglePin(pin: keyof SongPins) {
-        const file = pin == 'pinnedDocument' ? this.viewerFile : this.playerFile;
+    async togglePin(pin: keyof Pins) {
+        const file = pin == 'document' ? this.viewerFile : this.playerFile;
         if (!file) return;
         const pins = { ...this.pins, [pin]: this.pins[pin] == file.path ? null : file.path };
-        this.pins = await fetchApi(bandApi(`/song/${this.songId}/pins`), { method: 'POST', body: JSON.stringify(pins) });
+        this.pins = await api('PUT /bands/[band]/songs/[song]/pins', { params: this.song, body: pins });
     }
 
     /** Close the text editor, asking first if it has unsaved changes. False if the user stays. */
@@ -191,7 +199,7 @@ export class SongPageState {
 
     /** Saving as you type: the editor stays open */
     async saveChart(file: SongFile, text: string) {
-        await fetchApi(songFileUrl(this.songId, file), { method: 'PUT', body: text });
+        await this.save(file, text);
     }
 
     /** Done editing: the viewer shows the chart as saved */
@@ -210,7 +218,7 @@ export class SongPageState {
         this.uploads.push({ file: new File([text], name), folder, progress: null, error: null });
         const upload = this.uploads.at(-1)!; // the reactive copy
         try {
-            await uploadSongFile(this.songId, upload, fraction => upload.progress = fraction);
+            await uploadSongFile(this.song, upload, fraction => upload.progress = fraction);
         } catch (e) {
             upload.error = (e as Error).message;
             return null;
@@ -229,12 +237,16 @@ export class SongPageState {
         if (this.viewerFile === file) this.siblings = files;
     }
 
-    private listFolder(folderPath: string): Promise<SongFile[]> {
-        return fetchApi(bandApi(`/song/${this.songId}/folder?path=${encodeURIComponent(folderPath)}`));
+    private listFolder(folder: string): Promise<SongFile[]> {
+        return api('GET /bands/[band]/songs/[song]/files', { params: this.song, query: { folder } });
+    }
+
+    private save(file: SongFile, text: string): Promise<void> {
+        return api('PUT /bands/[band]/songs/[song]/files/[...path]', { params: { ...this.song, path: file.path }, file: text });
     }
 
     async saveText(file: SongFile, text: string) {
-        await fetchApi(songFileUrl(this.songId, file), { method: 'PUT', body: text });
+        await this.save(file, text);
         this.editing = false;
         this.unsavedText = false;
         await this.loadDocument(file);
@@ -248,7 +260,7 @@ export class SongPageState {
         const added = this.uploads.slice(-files.length); // the reactive copies
         for (const upload of added) {
             try {
-                await uploadSongFile(this.songId, upload, fraction => upload.progress = fraction);
+                await uploadSongFile(this.song, upload, fraction => upload.progress = fraction);
                 upload.progress = 1;
             } catch (e) {
                 upload.error = (e as Error).message;
@@ -264,7 +276,8 @@ export class SongPageState {
 
     /** Delete a file from storage, closing it wherever it's open */
     async deleteFile(file: SongFile) {
-        this.pins = await fetchApi(songFileUrl(this.songId, file), { method: 'DELETE' });
+        await api('DELETE /bands/[band]/songs/[song]/files/[...path]', { params: { ...this.song, path: file.path } });
+        this.pins = (await api('GET /bands/[band]/songs/[song]', { params: this.song })).pins; // unpinned, if it was pinned
         if (this.viewerFile?.path == file.path) {
             this.viewerFile = null;
             this.document = null;
@@ -277,7 +290,9 @@ export class SongPageState {
     /** Read the folder and the open document again from storage */
     async sync() {
         this.syncingFolder = true;
-        await Promise.all([this.browse(this.folderPath), this.viewerFile && this.loadDocument(this.viewerFile)]);
+        const reads = [this.browse(this.folderPath)];
+        if (this.viewerFile) reads.push(this.loadDocument(this.viewerFile));
+        await Promise.all(reads);
         this.syncingFolder = false;
     }
 
@@ -285,7 +300,7 @@ export class SongPageState {
         this.document = null;
         this.documentError = null;
         try {
-            const document = await openDocument(this.songId, file);
+            const document = await openDocument(this.song, file);
             if (this.viewerFile === file) this.document = document;
         } catch (e) {
             if (this.viewerFile === file) this.documentError = (e as Error).message;
@@ -296,6 +311,5 @@ export class SongPageState {
 function chartSourceOf(document: SongDocument | null): PlayerSource | null {
     const chart = playableChart(document);
     if (!chart) return null;
-    const key = chart.kind == 'chart' ? chartKey(chart.chart) : chart.kind == 'iReal' ? chart.song.key : undefined;
-    return { kind: 'chart', file: chart.file, timeline: chart.timeline, key };
+    return { kind: 'chart', file: chart.file, timeline: chart.timeline, key: documentKey(chart) };
 }

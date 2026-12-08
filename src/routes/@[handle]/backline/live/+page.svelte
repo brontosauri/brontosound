@@ -104,7 +104,7 @@
                 <Button type="submit" class="w-full">Join</Button>
             </form>
         {/if}
-        {#if !data.brontoSession}
+        {#if !data.user}
             <P><a href="/signin" class="text-primary-600 underline">Band member? Sign in</a></P>
         {/if}
     </main>

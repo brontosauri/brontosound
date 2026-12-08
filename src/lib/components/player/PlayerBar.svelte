@@ -5,6 +5,7 @@
     import type { PlayerSource } from '$lib/player/loadEngine';
     import { PlayerState } from '$lib/player/playerState.svelte';
     import { formatTime, type SnapUnit } from '$lib/player/snap';
+    import type { SongParams } from '$lib/api/routes';
     import { songFileUrl } from '$lib/songFiles/songFile';
     import type { SoundfontChoice } from '$lib/soundfonts';
     import BottomSheet from '../controls/BottomSheet.svelte';
@@ -22,9 +23,9 @@
      * Space plays and pauses, every play starts from the start point, which snaps to beats, bars or sections; so do arrows.
      * Practice settings, pin and delete show with Options. On phones it's a single bar that opens a sheet with every control.
      */
-    let { editable, songId, source, autoplay, chartInViewer, transpose = $bindable(), position = $bindable(), playing = $bindable(), pinned, soundfonts, onTogglePin, onClose, onDeleteFile }: {
+    let { editable, song, source, autoplay, chartInViewer, transpose = $bindable(), position = $bindable(), playing = $bindable(), pinned, soundfonts, onTogglePin, onClose, onDeleteFile }: {
         editable: boolean, // pin and delete the file
-        songId: number,
+        song: SongParams,
         source: PlayerSource, // an audio or MIDI file, or a chart's track
         autoplay: boolean, // play `source` once it loads
         chartInViewer: boolean, // `source` is the chart in the viewer, which follows it
@@ -39,7 +40,7 @@
     } = $props();
 
     let fileActions = $derived(editable && source.kind == 'file'); // pin and delete
-    const player = untrack(() => new PlayerState(songId, () => source, () => autoplay)); // until the player closes
+    const player = untrack(() => new PlayerState(song, () => source, () => autoplay)); // until the player closes
     const transport = player.transport;
     let soundfont = $state(untrack(() => soundfonts.selected)); // kept from file to file
     let optionsOpen = $state(false);
@@ -117,7 +118,7 @@
     {:else if player.loadError}
         <p class="flex-[1_1_360px] text-sm text-gray-600">
             Your browser can't play this file ({player.loadError}).
-            {#if source.kind == 'file'}<a href={songFileUrl(songId, source.file, true)} class="font-medium text-primary-800 hover:text-primary-900">Download it</a>{/if}
+            {#if source.kind == 'file'}<a href={songFileUrl(song, source.file)} download={source.file.name} class="font-medium text-primary-800 hover:text-primary-900">Download it</a>{/if}
         </p>
     {:else}
         <p class="flex-[1_1_360px] text-sm text-gray-500">Loading…</p>

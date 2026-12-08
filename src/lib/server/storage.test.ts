@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { assertInside, FilesystemStorage, isFolderName } from './storage';
+import { assertInside, FileNotFoundError, FilesystemStorage, isFolderName } from './storage';
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'brontosound-storage-'));
 fs.writeFileSync(path.join(base, 'bandSettings.json'), '{}'); // beside the band's folder: out of its reach
@@ -17,6 +17,11 @@ describe('filesystem storage', () => {
     it("reads and lists inside the band's folder", async () => {
         expect(await storage.readTextFileContent('Songs/Autumn Leaves/chords.chordpro')).toBe('chords');
         expect((await storage.listFolder('Songs')).map(entry => entry.name)).toEqual(['Autumn Leaves']);
+    });
+
+    it('tells a missing file apart', async () => {
+        await expect(storage.deleteFile('Songs/Autumn Leaves/nothing.txt')).rejects.toThrow(FileNotFoundError);
+        await expect(storage.readFileStream('Songs/Autumn Leaves/nothing.txt')).rejects.toThrow(FileNotFoundError);
     });
 
     it("refuses paths outside the band's folder", async () => {

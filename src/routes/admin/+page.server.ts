@@ -1,18 +1,20 @@
+import { z } from 'zod';
 import { BandStorage } from '$lib/dbEntities/band';
 import { HerdRole } from '$lib/dbEntities/user';
-import { requireHerdAdmin } from '$lib/server/admin';
+import { authorize } from '$lib/server/access';
+import { formAction } from '$lib/server/forms';
+import { Id } from '$lib/schemas';
 import { listBands } from '$lib/server/bandAdmin';
 import { herdSettings } from '$lib/server/herdSettings';
 import { listUsers } from '$lib/server/userAdmin';
 import { emailReady } from '$lib/server/mail';
 import { dismissReport, hideReportedProfile, listReports } from '$lib/server/reports';
-import type { Actions } from './$types';
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
 const RECENT = 8;
 
 export const load = (async ({ locals }) => {
-    requireHerdAdmin(locals);
+    authorize(locals.access, 'herd.admin');
     const [users, bands] = await Promise.all([listUsers(), listBands()]);
     const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     const thisMonth = (date: Date) => new Date(date) >= monthStart;
@@ -43,13 +45,9 @@ export const load = (async ({ locals }) => {
     };
 }) satisfies PageServerLoad;
 
+const ReportForm = z.object({ report: Id });
+
 export const actions = {
-    dismissReport: async ({ request, locals }) => {
-        requireHerdAdmin(locals);
-        await dismissReport(Number((await request.formData()).get('report')));
-    },
-    hideProfile: async ({ request, locals }) => {
-        requireHerdAdmin(locals);
-        await hideReportedProfile(Number((await request.formData()).get('report')));
-    },
+    dismissReport: formAction('herd.admin', ReportForm, ({ fields }) => dismissReport(fields.report)),
+    hideProfile: formAction('herd.admin', ReportForm, ({ fields }) => hideReportedProfile(fields.report)),
 } satisfies Actions;

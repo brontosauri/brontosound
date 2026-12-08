@@ -4,6 +4,7 @@ import { Band, BandRole, Membership } from '$lib/dbEntities/band';
 import { LiveGig, LiveGigStatus } from '$lib/dbEntities/live';
 import { User, Visibility } from '$lib/dbEntities/user';
 import { listMemberships } from './bands';
+import { pictureUrl } from './pictures';
 
 // What `/@handle` shows the herd and the web: a band's or a person's public profile, as they chose to show it.
 // Songs, gigs in pursuit, venues' details and contacts are never shown
@@ -53,10 +54,10 @@ async function bandProfile(band: Band, viewer: User | null): Promise<BandProfile
     const shown = band.showMembers ? members.filter(({ user }) => isShown(user)) : [];
     return {
         kind: 'band',
-        name: band.name, handle: band.handle, logo: band.logo,
+        name: band.name, handle: band.handle, logo: pictureUrl(band.logo),
         about: band.about, genres: list(band.genres), city: band.city, publicEmail: band.publicEmail, links: band.links, since: band.creationDate,
         gigs: gigs.map(gig => ({ date: gig.date, venue: gig.venue?.name ?? '', city: gig.venue?.location?.city ?? '' })),
-        members: shown.map(({ user }) => ({ name: user.name, handle: user.handle, avatar: user.avatar, instruments: user.instruments })),
+        members: shown.map(({ user }) => ({ name: user.name, handle: user.handle, avatar: pictureUrl(user.avatar), instruments: user.instruments })),
         hiddenMembers: band.showMembers ? members.length - shown.length : 0,
     };
 }
@@ -64,17 +65,19 @@ async function bandProfile(band: Band, viewer: User | null): Promise<BandProfile
 async function userProfile(user: User, viewer: User | null): Promise<UserProfile | null> {
     const memberships = await listMemberships(user.id);
     const viewerMemberships = viewer ? await listMemberships(viewer.id) : [];
-    const sharesBand = viewerMemberships.some(({ band }) => memberships.some(membership => membership.band.id === band.id));
+    const isMemberOf = (band: Band) => memberships.some(membership => membership.band.id === band.id);
+    const sharesBand = viewerMemberships.some(({ band }) => isMemberOf(band));
     if (user.visibility != Visibility.PUBLIC && viewer?.id !== user.id && !sharesBand) return null;
+    const publicBands = memberships.map(({ band }) => band)
+        .filter(band => band.visibility == Visibility.PUBLIC && !band.suspendedDate)
+        .map(({ name, handle, logo }) => ({ name, handle, logo: pictureUrl(logo) }));
     return {
         kind: 'user',
-        name: user.name, handle: user.handle!, avatar: user.avatar,
+        name: user.name, handle: user.handle!, avatar: pictureUrl(user.avatar),
         about: user.about, instruments: list(user.instruments), city: user.city, website: user.website, since: user.creationDate,
-        bands: user.showBands ? memberships.map(({ band }) => band)
-            .filter(band => band.visibility == Visibility.PUBLIC && !band.suspendedDate)
-            .map(({ name, handle, logo }) => ({ name, handle, logo })) : [],
+        bands: user.showBands ? publicBands : [],
         invitableBands: viewerMemberships
-            .filter(({ role, band }) => role == BandRole.OWNER && !memberships.some(membership => membership.band.id === band.id))
+            .filter(({ role, band }) => role == BandRole.OWNER && !isMemberOf(band))
             .map(({ band }) => ({ value: band.id, name: band.name })),
     };
 }

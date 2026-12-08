@@ -1,12 +1,14 @@
-import { fail, isHttpError } from '@sveltejs/kit';
+import { z } from 'zod';
 import { LegalDocument } from '$lib/dbEntities/legal';
 import { LEGAL_TITLES } from '$lib/legal';
-import { requireHerdAdmin } from '$lib/server/admin';
+import { authorize } from '$lib/server/access';
 import { saveHerdSettings } from '$lib/server/herdSettings';
 import { herdSettingEntries } from '$lib/server/herdSettingEntries';
-import { settingsFromForm } from '$lib/server/settingsForm';
-import { oneOf, text } from '$lib/server/input';
-import { checkDraft, discardDraft, findDraft, NOTICE_DAYS, publishDraft, publishedVersions, saveDraft, templateText, type Announcement, type DraftInput } from '$lib/server/legal/documents';
+import { settingsFields } from '$lib/server/settingsForm';
+import { AllFields, formAction } from '$lib/server/forms';
+import { parse } from '$lib/server/validation';
+import { Checkbox } from '$lib/schemas';
+import { checkDraft, discardDraft, findDraft, NOTICE_DAYS, publishDraft, publishedVersions, saveDraft, templateText } from '$lib/server/legal/documents';
 import { recipientCount } from '$lib/server/legal/announce';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -34,7 +36,7 @@ function settings() {
 const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
 export const load = (async ({ locals }) => {
-    requireHerdAdmin(locals);
+    authorize(locals.access, 'herd.admin');
     return {
         pageTitle: "Legal texts",
         breadcrumb: [{ title: "Legal texts" }],
@@ -45,44 +47,35 @@ export const load = (async ({ locals }) => {
     };
 }) satisfies PageServerLoad;
 
-const documentOf = (form: FormData) => oneOf(form.get('document'), LegalDocument, 'document');
+const DocumentForm = z.object({ document: z.enum(LegalDocument) });
 
-const announcement = (form: FormData): Announcement => ({
-    banner: form.has('banner'),
-    email: form.has('email') ? text(form.get('emailText') ?? '', 'email').trim() : null,
+/** The draft's editor */
+const DraftForm = DocumentForm.extend({
+    text: z.string().max(200_000),
+    changelog: z.string().trim().max(10_000),
+    effectiveDate: z.string(),
 });
 
-const draftInput = (form: FormData): DraftInput => ({
-    text: text(form.get('text') ?? '', 'text'),
-    changelog: text(form.get('changelog') ?? '', 'changelog').trim(),
-    effectiveDate: text(form.get('effectiveDate') ?? '', 'effective date'),
+/** The draft's editor, and how its publishing is announced */
+const PublishForm = DraftForm.extend({
+    banner: Checkbox,
+    email: Checkbox,
+    emailText: z.string().trim().max(10_000).default(''),
 });
-
-/** Runs an admin's change; its expected errors (a date refused) reach the page */
-async function change(locals: App.Locals, request: Request, run: (form: FormData) => Promise<void>) {
-    requireHerdAdmin(locals);
-    try {
-        await run(await request.formData());
-        return {};
-    } catch (e) {
-        if (isHttpError(e)) return fail(e.status, { error: e.body.message });
-        throw e;
-    }
-}
 
 export const actions = {
-    saveSettings: ({ locals, request }) => change(locals, request, form => saveHerdSettings(settingsFromForm(settings(), form))),
-    saveDraft: ({ locals, request }) => change(locals, request, form => saveDraft(documentOf(form), draftInput(form))),
-    fillFromTemplate: ({ locals, request }) => change(locals, request, form =>
-        saveDraft(documentOf(form), { ...draftInput(form), text: templateText(documentOf(form)) })),
+    saveSettings: formAction('herd.admin', AllFields, ({ fields }) => saveHerdSettings(parse(settingsFields(settings()), fields))),
+    saveDraft: formAction('herd.admin', DraftForm, ({ fields: { document, ...draft } }) => saveDraft(document, draft)),
+    fillFromTemplate: formAction('herd.admin', DraftForm, ({ fields: { document, ...draft } }) =>
+        saveDraft(document, { ...draft, text: templateText(document) })),
     // Before asking how to announce a change: saves the draft, and refuses one that can't be published
-    review: ({ locals, request }) => change(locals, request, async form => {
-        await saveDraft(documentOf(form), draftInput(form));
-        await checkDraft(documentOf(form));
+    review: formAction('herd.admin', DraftForm, async ({ fields: { document, ...draft } }) => {
+        await saveDraft(document, draft);
+        await checkDraft(document);
     }),
-    publish: ({ locals, request }) => change(locals, request, async form => {
-        await saveDraft(documentOf(form), draftInput(form));
-        await publishDraft(documentOf(form), announcement(form));
+    publish: formAction('herd.admin', PublishForm, async ({ fields: { document, banner, email, emailText, ...draft } }) => {
+        await saveDraft(document, draft);
+        await publishDraft(document, { banner, email: email ? emailText : null });
     }),
-    discardDraft: ({ locals, request }) => change(locals, request, form => discardDraft(documentOf(form))),
+    discardDraft: formAction('herd.admin', DocumentForm, ({ fields }) => discardDraft(fields.document)),
 } satisfies Actions;

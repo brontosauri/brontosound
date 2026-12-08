@@ -1,17 +1,17 @@
 <script lang="ts">
-  import { bandApi } from '$lib/bandApi';
     import { faArrowLeft, faPencil, faRotate } from '@fortawesome/free-solid-svg-icons';
     import { Button } from 'flowbite-svelte';
     import Fa from 'svelte-fa';
     import { invalidateAll } from '$app/navigation';
     import { page } from '$app/state';
     import { bandAppUrl } from '$lib/misc';
-    import { fetchApi } from '$lib/db';
+    import { api } from '$lib/api';
+    import type { SongParams } from '$lib/api/routes';
     import SongTags from './SongTags.svelte';
 
     /** Title, artist and tags. Click the title or the artist to edit both, when `editable`. */
-    let { songId, initialTitle, initialArtist, tags, allTags, editable, syncing, onSync }: {
-        songId: number,
+    let { song, initialTitle, initialArtist, tags, allTags, editable, syncing, onSync }: {
+        song: SongParams,
         initialTitle: string,
         initialArtist: string,
         tags: string[],
@@ -37,7 +37,7 @@
 
     async function save() {
         try {
-            ({ title, artist } = await fetchApi(bandApi(`/song/${songId}`), { method: 'PATCH', body: JSON.stringify({ title: draftTitle, artist: draftArtist }) }));
+            ({ title, artist } = await api('PATCH /bands/[band]/songs/[song]', { params: song, body: { title: draftTitle, artist: draftArtist } }));
             editing = null;
             invalidateAll(); // the breadcrumb and the page title
         } catch (e) {
@@ -98,7 +98,7 @@
                 <button type="button" class="mt-0.5 cursor-text border-b border-dashed border-gray-300 text-xl text-gray-500 hover:border-gray-400 hover:text-gray-700" onclick={() => edit('artist')}>Add artist</button>
             {/if}
             {#if editable || tags.length}
-                <div class="mt-3"><SongTags {songId} initialTags={tags} {allTags} {editable} /></div>
+                <div class="mt-3"><SongTags {song} initialTags={tags} {allTags} {editable} /></div>
             {/if}
         </div>
     {/if}

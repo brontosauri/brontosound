@@ -6,7 +6,7 @@
     import { BandStorage } from "$lib/dbEntities/band";
     import { Visibility } from "$lib/dbEntities/user";
     import { can } from "$lib/permissions";
-    import { bandAppUrl } from "$lib/misc";
+    import { apiUrl } from "$lib/api";
     import StorageMeter from "./StorageMeter.svelte";
     import BandLogo from "$lib/components/BandLogo.svelte";
     import PictureUpload from "$lib/components/PictureUpload.svelte";
@@ -15,7 +15,7 @@
     import SettingsCard from "$lib/components/settings/SettingsCard.svelte";
 
     let { data, form } = $props();
-    const owner = $derived(can(data.brontoSession, 'band.manage'));
+    const owner = $derived(can(data, 'band.manage'));
     let storage = $state(BandStorage.HERD);
     let savedStorage: BandStorage | undefined;
     $effect.pre(() => { // follow the saved choice, but not other reloads: a connection test keeps the unsaved one
@@ -112,7 +112,7 @@
     {#if owner}
         <SettingsCard title="Export">
             <p id="export" class="text-sm text-gray-700">{data.settings.storage == BandStorage.HERD ? 'The songs folder, with gigs, venues, contacts and members as JSON, in a ZIP.' : "Gigs, venues, contacts and members as JSON, in a ZIP: your song files are on your WebDAV already."}</p>
-            <Button href={bandAppUrl(data.band.handle, '/settings/export')} color="light" class="w-fit" download data-sveltekit-reload>Export band</Button>
+            <Button href={apiUrl('GET /bands/[band]/export', { params: { band: data.band.id } })} color="light" class="w-fit" download>Export band</Button>
         </SettingsCard>
 
         <form method="POST" action="?/delete" class="space-y-4 border-t border-gray-200 pt-6" use:enhance>

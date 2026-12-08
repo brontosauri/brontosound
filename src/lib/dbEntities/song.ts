@@ -22,9 +22,6 @@ export class Song {
     @Column({type: 'datetime', default: () => 'CURRENT_TIMESTAMP'})
     creationDate: Date
 
-    @Column({type: 'boolean'})
-    deleted: boolean
-
     @ManyToMany(() => SongTag, songTag => songTag.songs)
     @JoinTable()
     tags: SongTag[]

@@ -8,7 +8,7 @@
     import BrontoHeader from "$lib/components/shell/BrontoHeader.svelte";
 
     let { data } = $props();
-    const user = $derived(data.brontoSession?.user);
+    const user = $derived(data.user);
     const here = $derived(page.url.pathname + page.url.search);
 
     // Confirmed: Backline fetches its token within seconds. Only then is it linked

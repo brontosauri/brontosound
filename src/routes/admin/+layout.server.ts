@@ -1,6 +1,6 @@
-import { requireHerdAdmin } from '$lib/server/admin';
+import { authorize } from '$lib/server/access';
 import type { LayoutServerLoad } from './$types';
 
 export const load = (({ locals }) => {
-    requireHerdAdmin(locals);
+    authorize(locals.access, 'herd.admin');
 }) satisfies LayoutServerLoad;

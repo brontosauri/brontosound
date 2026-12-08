@@ -1,4 +1,4 @@
-import type { SongFile } from './songFile';
+import type { SongFile } from '$lib/api/songbook';
 
 /**
  * What the song page does with a file, decided by its extension (docs/songPage.md):

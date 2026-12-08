@@ -2,13 +2,9 @@ import type { Handle, HandleServerError, ServerInit } from "@sveltejs/kit";
 import { randomBytes } from "node:crypto";
 import { handle as authenticationHandle } from "./auth"
 import { sequence } from "@sveltejs/kit/hooks";
-import { isApiRoute, isBandRoute, isPublicRoute, type BrontoSession } from "$lib/server/session";
-import { User, permissionsFromHerdRole } from "$lib/dbEntities/user";
-import { permissionsFromBandRole, type Membership } from "$lib/dbEntities/band";
-import { instanceToPlain } from "class-transformer";
+import { accessOf, authorize, bandKeyOf, identify, isApiRoute, routePermission, type Access } from "$lib/server/access";
 import { error, redirect } from "@sveltejs/kit";
-import { findActiveUser } from "$lib/server/users";
-import { findMembership } from "$lib/server/bands";
+import { API_ROOT } from "$lib/api";
 import { isSetUp, setupPage } from "$lib/server/setup";
 import { configPath } from "$lib/server/config";
 import { upgradeData } from "./upgrades";
@@ -24,59 +20,29 @@ export const init: ServerInit = async () => {
 // Every request gets the setup instructions until `npm run init` has run: the first one after starts the app
 export const setupHandle: Handle = async ({ event, resolve }) => await isSetUp() ? resolve(event) : setupPage();
 
-export const debugHandle: Handle = async ({ event, resolve }) => {
-    // console.log("env:",env);
+// The API's errors are JSON, also for its unknown paths, which SvelteKit would answer with its error page
+export const apiNotFoundHandle: Handle = async ({ event, resolve }) => {
+    if (event.route.id === null && event.url.pathname.startsWith(`${API_ROOT}/`)) error(404, 'No such endpoint');
     return resolve(event);
-}
-
-export const authorizationHandle: Handle = async ({ event, resolve }) => {
-    const authSession = await event.locals.auth();
-    // console.log("authSession:", authSession);
-    let brontoSession: BrontoSession | null = null;
-    let membership: Membership | null = null;
-
-    // Looked up on every request, so removed users lose access immediately
-    const userId = Number(authSession?.user?.id);
-    const brontoUser = userId ? await findActiveUser(userId) : null;
-
-    // Authenticated user
-    if (authSession && brontoUser) {
-        // A band's pages are for its members only: others, herd admins too, don't see it exists
-        if (isBandRoute(event.route.id)) {
-            membership = await findMembership(event.params.handle ?? '', brontoUser.id);
-            if (!membership) {
-                error(404, 'Not found');
-            }
-            if (membership.band.suspendedDate) {
-                error(403, `The herd's admins suspended this band: ${membership.band.suspensionReason ?? 'ask them why'}`);
-            }
-        }
-        // Joined with Google: nothing but the Terms until they accept them
-        if (brontoUser.mustAcceptTerms && !isPublicRoute(event.route.id) && event.route.id !== '/accept') {
-            if (isApiRoute(event.route.id)) {
-                error(403, 'Accept the Terms first');
-            }
-            redirect(303, `/accept?then=${encodeURIComponent(event.url.pathname + event.url.search)}`);
-        }
-        brontoSession = {
-            user: instanceToPlain(brontoUser) as User,
-            auth: authSession,
-            permissions: [...permissionsFromHerdRole[brontoUser.herdRole], ...(membership ? permissionsFromBandRole[membership.role] : [])],
-        }
-
-        // Unauthenticated user
-    } else if (!isPublicRoute(event.route.id)) {
-        if (isApiRoute(event.route.id)) {
-            error(401, 'Your session has expired. Sign in again.');
-        }
-        redirect(303, '/');
-    }
-
-    event.locals['brontoSession'] = brontoSession;
-    event.locals.membership = membership;
-
-    return resolve(event)
 };
+
+// Who calls and what they may do, for every request (docs/authentication.md). The route's permission is checked here;
+// loads, actions and endpoints check finer ones, with the same `authorize()`
+export const accessHandle: Handle = async ({ event, resolve }) => {
+    const access = event.locals.access = await accessOf(await identify(event), bandKeyOf(event.params));
+    const permission = routePermission(event.route.id, event.request.method);
+    if (permission) {
+        if (!isApiRoute(event.route.id)) leadIn(access, event.url);
+        authorize(access, permission);
+    }
+    return resolve(event);
+};
+
+/** Pages send who may not use them yet where to start: visitors to sign in, new accounts to the Terms */
+function leadIn({ user }: Access, url: URL): void {
+    if (!user) redirect(303, '/');
+    if (user.mustAcceptTerms) redirect(303, `/accept?then=${encodeURIComponent(url.pathname + url.search)}`);
+}
 
 // Defence in depth: pages can't be framed by other sites (clickjacking), and browsers don't guess content types.
 // No CSP yet: it needs a policy per maps provider, and its own for /backline
@@ -105,4 +71,4 @@ export const handleError: HandleServerError = ({ error, status, message }) => {
     return { message: `Something went wrong (error ${id})` };
 }
 
-export const handle: Handle = sequence(securityHeadersHandle, setupHandle, debugHandle, authenticationHandle, authorizationHandle)
+export const handle: Handle = sequence(securityHeadersHandle, setupHandle, apiNotFoundHandle, authenticationHandle, accessHandle)

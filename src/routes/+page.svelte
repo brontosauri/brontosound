@@ -25,14 +25,14 @@
         {#if data.tagline}<p class="max-w-xl text-xl text-gray-600">{data.tagline}</p>{/if}
 
         <div class="flex flex-wrap justify-center gap-3">
-            {#if data.brontoSession}
+            {#if data.user}
                 <Button href="/me" class={big}>Your bands</Button>
             {:else}
                 {#if data.registrations == 'open'}<Button href="/join" class={big}>Join the herd</Button>{/if}
                 <Button href="/signin" color={data.registrations == 'open' ? 'light' : 'primary'} class={big}>Sign in</Button>
             {/if}
         </div>
-        {#if !data.brontoSession}
+        {#if !data.user}
             <p class="flex items-center gap-2 text-[13px] text-gray-500">
                 {#if data.registrations == 'open'}
                     <span class="h-2 w-2 rounded-full bg-primary-700"></span>Registrations are open · {plural(data.bandCount, 'band')} · {plural(data.peopleCount, 'musician')}

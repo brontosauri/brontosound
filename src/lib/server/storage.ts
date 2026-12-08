@@ -67,7 +67,7 @@ export class FilesystemStorage implements PersistedStorage {
     }
 
     async deleteFile(filePath: string): Promise<void> {
-        fs.rmSync(this.full(filePath));
+        await fs.promises.rm(this.full(filePath)).catch(() => { throw new FileNotFoundError(filePath); });
     }
 
     async readFileStream(filePath: string): Promise<FileStream> {
@@ -140,7 +140,7 @@ export class WebdavStorage implements PersistedStorage {
     }
 
     async deleteFile(filePath: string): Promise<void> {
-        await this.client.deleteFile(this.full(filePath));
+        await this.client.deleteFile(this.full(filePath)).catch(webdavNotFound(filePath));
     }
 
     async readFileStream(filePath: string): Promise<FileStream> {

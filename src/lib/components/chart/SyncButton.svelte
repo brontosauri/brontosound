@@ -1,7 +1,7 @@
 <script lang="ts">
     import { faChevronDown, faStopwatch } from '@fortawesome/free-solid-svg-icons';
     import Fa from 'svelte-fa';
-    import type { SongFile } from '$lib/songFiles/songFile';
+    import type { SongFile } from '$lib/api/songbook';
     import type { SyncContext } from './chartSync.svelte';
     import ChartMenu from './ChartMenu.svelte';
 

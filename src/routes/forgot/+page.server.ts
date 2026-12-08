@@ -1,4 +1,6 @@
-import { error, fail } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
+import { z } from 'zod';
+import { formAction } from '$lib/server/forms';
 import { sendPasswordReset } from '$lib/server/emailLinks';
 import { emailReady } from '$lib/server/mail';
 import { countLoginAttempt, MAX_LOGIN_ATTEMPTS } from '$lib/server/users';
@@ -10,11 +12,11 @@ export const load = (() => {
 }) satisfies PageServerLoad;
 
 export const actions = {
-    default: async ({ request, url, getClientAddress }) => {
-        if (countLoginAttempt(`forgot|${getClientAddress()}`) > MAX_LOGIN_ATTEMPTS) {
-            return fail(429, { error: 'Too many requests from here. Try again in 15 minutes.' });
+    default: formAction('public', z.object({ email: z.string() }), async ({ fields, event }) => {
+        if (countLoginAttempt(`forgot|${event.getClientAddress()}`) > MAX_LOGIN_ATTEMPTS) {
+            error(429, 'Too many requests from here. Try again in 15 minutes.');
         }
-        await sendPasswordReset(String((await request.formData()).get('email') ?? ''), url.origin);
+        await sendPasswordReset(fields.email, event.url.origin);
         return { sent: true }; // the same whether or not there's such an account
-    },
+    }),
 } satisfies Actions;

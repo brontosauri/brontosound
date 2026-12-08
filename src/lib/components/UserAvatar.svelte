@@ -6,7 +6,7 @@
 
     let { size = 'md' }: { size?: 'md' | 'lg' } = $props();
     const discs = { md: 'h-9 w-9 text-2xl', lg: 'h-[72px] w-[72px] text-5xl' };
-    let src = $derived(page.data.brontoSession?.user.avatar ?? page.data.brontoSession?.auth?.user?.image);
+    let src = $derived(page.data.avatar);
 </script>
 
 <span class="{discs[size]} flex shrink-0 items-end justify-center overflow-hidden rounded-full bg-charcoal-raised text-stone-200">

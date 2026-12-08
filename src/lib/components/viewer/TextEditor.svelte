@@ -2,14 +2,16 @@
     import { Spinner } from 'flowbite-svelte';
     import { beforeNavigate } from '$app/navigation';
     import { fileTypeLabel } from '$lib/songFiles/fileTypes';
-    import { songFileUrl, type SongFile } from '$lib/songFiles/songFile';
+    import type { SongParams } from '$lib/api/routes';
+    import type { SongFile } from '$lib/api/songbook';
+    import { readSongText } from '$lib/songFiles/songDocument';
 
     /**
      * A plain-text file, edited in place (full screen on phones). Ctrl+S saves;
      * leaving the page with unsaved changes asks first.
      */
-    let { songId, file, dirty = $bindable(), onSave, onCancel }: {
-        songId: number,
+    let { song, file, dirty = $bindable(), onSave, onCancel }: {
+        song: SongParams,
         file: SongFile,
         dirty: boolean,
         onSave: (text: string) => Promise<void>,
@@ -22,10 +24,10 @@
     let error = $state<string | null>(null);
 
     $effect(() => {
-        fetch(songFileUrl(songId, file)).then(response => {
-            if (!response.ok) throw new Error(response.statusText);
-            return response.text();
-        }).then(content => original = text = content, e => error = `Couldn't open the file: ${e.message}`);
+        readSongText(song, file).then(content => {
+            original = content;
+            text = content;
+        }, e => error = e.message);
     });
     $effect(() => { dirty = original !== null && text != original; });
 

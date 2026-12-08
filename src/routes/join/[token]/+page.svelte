@@ -30,13 +30,13 @@
         {#if data.member}
             <P>You're in the band already.</P>
             <Button href={bandAppUrl(data.joining.handle)} class="w-full">Open {data.joining.name}</Button>
-        {:else if data.brontoSession}
+        {:else if data.user}
             <form method="POST" use:enhance>
                 <Button type="submit" class="w-full">Join {data.joining.name}</Button>
             </form>
             <form method="POST" action="/signout" class="text-center text-sm text-gray-500">
                 <input type="hidden" name="redirectTo" value={page.url.pathname} />
-                {data.brontoSession.user.handle ? `@${data.brontoSession.user.handle}` : data.brontoSession.user.name} ·
+                {data.user.handle ? `@${data.user.handle}` : data.user.name} ·
                 <button type="submit" class="font-medium text-primary-800 hover:underline">Sign out</button>
             </form>
         {:else}

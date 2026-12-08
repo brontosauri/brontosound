@@ -1,5 +1,6 @@
 import { LocationLinkType } from '$lib/dbEntities/location';
-import { newLocation, placeLinks, type Place, type PlaceLink } from '$lib/maps/place';
+import { placeLinks, type PlaceLink } from '$lib/maps/place';
+import type { Place } from '$lib/api/live';
 
 type GoogleAddressComponent = {
     long_name: string,
@@ -21,7 +22,7 @@ export type GooglePlace = {
 
 export function googlePlaceToPlace(place: GooglePlace): Place {
     const component = (type: string) => place.address_components.find(c => c.types.includes(type))?.long_name;
-    const location = newLocation({
+    const location = {
         latitude: place.geometry.location.lat(),
         longitude: place.geometry.location.lng(),
         formattedAddress: place.formatted_address,
@@ -32,10 +33,11 @@ export function googlePlaceToPlace(place: GooglePlace): Place {
         city: component('locality'),
         postalCode: component('postal_code'),
         country: component('country'),
-    });
+    };
 
     const placePage: PlaceLink[] = place.url ? [{ type: LocationLinkType.GOOGLE_MAPS_URL, value: place.url }] : [];
-    return { location, links: [...placePage, ...placeLinks({ website: place.website, phone: place.international_phone_number })] };
+    const contacts = placeLinks({ website: place.website, phone: place.international_phone_number });
+    return { location, links: [...placePage, ...contacts] };
 }
 
 let loading: Promise<void> | null = null;

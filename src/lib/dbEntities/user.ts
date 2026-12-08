@@ -1,5 +1,4 @@
 import { BeforeInsert, Column, Entity, ManyToOne, OneToMany, PrimaryGeneratedColumn, Unique } from "typeorm";
-import { Exclude } from "class-transformer";
 import type { QuotaOverrides } from "$lib/quotas";
 
 // A role in the herd, the whole instance. Roles in a band are on its Membership
@@ -13,12 +12,6 @@ export enum Visibility {
     PUBLIC = 'public', // anyone with the link
     HIDDEN = 'hidden', // its bands' members only
 }
-
-// Checked with `requirePermission()`; inside a band, the band role's are added (see permissionsFromBandRole)
-export const permissionsFromHerdRole: Record<HerdRole, string[]> = {
-    [HerdRole.ADMIN]: ['herd.admin'],
-    [HerdRole.USER]: [],
-};
 
 
 @Entity()
@@ -61,11 +54,10 @@ export class User {
     @Column({ type: 'varchar', nullable: true })
     locale: string | null;
 
-    // A URL (/pictures/<id>); null: their initials
+    // Their picture's id (pictures.ts); null: their initials
     @Column({ type: 'varchar', nullable: true })
     avatar: string | null;
 
-    @Exclude()
     @Column({ type: 'varchar', nullable: true, select: false })
     passwordHash: string | null;
 
@@ -95,8 +87,7 @@ export class User {
     @Column({ type: 'varchar', nullable: true })
     suspensionReason?: string | null;
 
-    // Herd admins' exceptions to the herd's quotas ($lib/quotas.ts), with their reasons: not for the browser
-    @Exclude()
+    // Herd admins' exceptions to the herd's quotas ($lib/quotas.ts), with their reasons
     @Column({ type: 'simple-json', default: '{}' })
     quotaOverrides: QuotaOverrides;
 
@@ -105,7 +96,6 @@ export class User {
     sessionVersion: number;
 
     // Two-step verification (TOTP): the authenticator's secret, set while setting up, kept while it's on
-    @Exclude()
     @Column({ type: 'varchar', nullable: true, select: false })
     totpSecret?: string | null;
 
@@ -113,7 +103,6 @@ export class User {
     totpEnabled: boolean;
 
     // The time step of the last code used: each code works once
-    @Exclude()
     @Column({ type: 'integer', nullable: true, select: false })
     totpLastStep?: number | null;
 
@@ -177,7 +166,6 @@ export class PasswordLink {
     @ManyToOne(() => User, { nullable: false, onDelete: 'CASCADE' })
     user: User;
 
-    @Exclude()
     @Column({ type: 'varchar', unique: true, select: false })
     tokenHash: string;
 
@@ -197,7 +185,7 @@ export abstract class UserCreatedEntity {
     lastModifiedBy: User
 
     @Column({type: 'datetime', default: () => 'CURRENT_TIMESTAMP'})
-    creationDate?: Date
+    creationDate: Date
 
     @BeforeInsert()
     setCreatedByAsLastModifiedByDefault() {
@@ -220,7 +208,6 @@ export class HerdInvite {
     @Column({ type: 'simple-enum', enum: HerdRole, default: HerdRole.USER })
     herdRole: HerdRole;
 
-    @Exclude()
     @Column({ type: 'varchar', unique: true, select: false })
     tokenHash: string;
 

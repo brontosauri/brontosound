@@ -11,7 +11,8 @@ export function laneStep(line: ChartLine, ch: number, direction: -1 | 1, byChord
     const { text } = line;
     if (byChord) {
         const ats = line.chords.map(chord => chord.at);
-        return (direction > 0 ? ats.find(at => at > ch) : ats.findLast(at => at < ch)) ?? (direction > 0 ? text.length : 0);
+        if (direction > 0) return ats.find(at => at > ch) ?? text.length;
+        return ats.findLast(at => at < ch) ?? 0;
     }
     let at = ch + direction;
     while (at > 0 && at < text.length && text[at] == '|') at += direction;

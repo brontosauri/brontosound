@@ -20,10 +20,12 @@ function parseHash(stored: string) {
         return null;
     }
     const [n, r, p] = match.slice(1, 4).map(Number);
-    const salt = Buffer.from(match[4], 'base64'), hash = Buffer.from(match[5], 'base64');
-    const valid = n >= 2 ** 14 && n <= 2 ** 20 && (n & (n - 1)) === 0 && r >= 1 && r <= 32 && p >= 1 && p <= 16
-        && salt.length >= 16 && hash.length === KEY_LENGTH;
-    return valid ? { n, r, p, salt, hash } : null;
+    const salt = Buffer.from(match[4], 'base64');
+    const hash = Buffer.from(match[5], 'base64');
+    const validCost = n >= 2 ** 14 && n <= 2 ** 20 && (n & (n - 1)) === 0; // a power of two
+    const validParams = r >= 1 && r <= 32 && p >= 1 && p <= 16;
+    const validLengths = salt.length >= 16 && hash.length === KEY_LENGTH;
+    return validCost && validParams && validLengths ? { n, r, p, salt, hash } : null;
 }
 
 export function isPasswordHash(value: unknown): value is string {

@@ -1,42 +1,45 @@
 import TypeOrm from "$lib/db";
-import { LiveGig, LiveGigStatus, LiveVenue } from "$lib/dbEntities/live";
-import { Song, SongFolder, SongTag } from "$lib/dbEntities/song";
+import { LiveGigStatus } from "$lib/dbEntities/live";
+import { SongTag } from "$lib/dbEntities/song";
+import { IN_PURSUIT } from "$lib/live";
 import { buildGigUrl } from "$lib/misc";
-import { requireBandPermission } from "$lib/server/session";
+import { authorize } from "$lib/server/access";
+import { countGigs, listGigs } from "$lib/server/gigs";
+import { listedSongsFolder, listSongs } from "$lib/server/songs";
+import { countVenues } from "$lib/server/venues";
 import { reconcileSongs } from "$lib/songbook";
-import { MoreThanOrEqual, Not } from "typeorm";
 import type { PageServerLoad } from "./$types";
 
 export const load = (async ({ locals }) => {
-  const { band } = requireBandPermission(locals, 'band.read');
+  const { band } = authorize(locals.access, 'band.read');
   const ofBand = { band: { id: band.id } };
   const db = await TypeOrm.getDb();
-  const [songs, songDirs, tagCount, venueCount, pursuitCount, upcomingGigs] = await Promise.all([
-    db.getRepository(Song).findBy(ofBand),
-    db.getRepository(SongFolder).findBy(ofBand),
+  const [songs, songsFolder, tagCount, venueCount, pursuitCount, confirmedGigs] = await Promise.all([
+    listSongs(band),
+    listedSongsFolder(band),
     db.getRepository(SongTag).countBy(ofBand),
-    db.getRepository(LiveVenue).countBy(ofBand),
-    db.getRepository(LiveGig).countBy({ ...ofBand, status: Not(LiveGigStatus.COMPLETE) }), // as on the Gig pursuit page
-    db.getRepository(LiveGig).find({
-      where: { ...ofBand, status: LiveGigStatus.CONFIRMED, date: MoreThanOrEqual(new Date()) },
-      order: { date: 'ASC' },
-      relations: { venue: true },
-    }),
+    countVenues(band),
+    countGigs(band, IN_PURSUIT),
+    listGigs(band, { status: [LiveGigStatus.CONFIRMED] }),
   ]);
 
-  const { existing, newDirs } = reconcileSongs(songs, songDirs);
-  const lastAdded = existing.reduce<Date | null>((last, song) => !last || song.creationDate > last ? song.creationDate : last, null);
+  const { existing, newFolders } = reconcileSongs(songs, songsFolder.folders);
+  // ISO dates sort as text
+  const addedDates = existing.map(song => song.added).sort();
+  const lastAdded = addedDates.at(-1) ?? null;
+  const now = new Date().toISOString();
+  const upcomingGigs = confirmedGigs.filter(gig => gig.date >= now);
   const nextGig = upcomingGigs[0];
 
   return {
     pageTitle: "Dashboard",
     breadcrumb: [],
-    songbook: { songCount: existing.length, tagCount, lastAdded, newSongCount: newDirs.length },
+    songbook: { songCount: existing.length, tagCount, lastAdded, newSongCount: newFolders.length },
     live: {
       venueCount,
       pursuitCount,
       upcomingGigCount: upcomingGigs.length,
-      nextGig: nextGig?.venue && { venueName: nextGig.venue.name, date: nextGig.date, url: buildGigUrl(band.handle, nextGig, nextGig.venue) },
+      nextGig: nextGig && { venueName: nextGig.venue.name, date: nextGig.date, url: buildGigUrl(band.handle, nextGig) },
     },
   };
 }) satisfies PageServerLoad;

@@ -4,11 +4,11 @@
     import Fa from "svelte-fa";
     import { faChevronRight, faPlus } from "@fortawesome/free-solid-svg-icons";
     import { bandAppUrl } from "$lib/misc";
-    import type { BandSummary } from "$lib/dbEntities/band";
+    import type { MyBand } from "$lib/api/account";
     import BandLogo from "$lib/components/BandLogo.svelte";
     import YourInvites, { type PendingInvite } from "./YourInvites.svelte";
 
-    let { bands, invites }: { bands: BandSummary[], invites: PendingInvite[] } = $props();
+    let { bands, invites }: { bands: MyBand[], invites: PendingInvite[] } = $props();
 </script>
 
 <section class="flex flex-col gap-4">

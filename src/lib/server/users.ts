@@ -10,6 +10,7 @@ import { DEFAULT_ADMIN_USERNAME, configPath } from '$lib/server/config';
 import { addressBlocked, loginWait, recordFailure, recordSuccess } from '$lib/server/loginThrottle';
 import { breachCount } from '$lib/server/breachedPasswords';
 import { useTwoStepCode } from '$lib/server/twoStep';
+import { pictureUrl } from '$lib/server/pictures';
 
 
 export class TooManyLoginAttempts extends CredentialsSignin {
@@ -258,7 +259,8 @@ export async function getProfile(id: number) {
         .getOneOrFail();
     const { name, handle, email, herdRole, about, instruments, city, website, visibility, showBands, locale, avatar } = user;
     return {
-        name, handle, email, herdRole, about, instruments, city, website, visibility, showBands, locale, avatar,
+        name, handle, email, herdRole, about, instruments, city, website, visibility, showBands, locale,
+        avatar: pictureUrl(avatar),
         login: loginOf(user),
         hasPassword: !!user.passwordHash,
         twoStepEnabled: user.totpEnabled,

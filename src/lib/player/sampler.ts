@@ -26,9 +26,12 @@ export class Sampler implements MidiInstruments {
     /** Load the instruments a file uses; fails only if none load */
     static async load(context: AudioContext, url: string, programs: number[], percussion: boolean, fallback: MidiInstruments): Promise<Sampler> {
         const load = (name: string) => loadSamples(context, `${url}${name}-mp3.js`).catch(() => null);
-        const [drums, ...instruments] = await Promise.all([percussion ? load(GM_PERCUSSION) : null, ...programs.map(p => load(GM_INSTRUMENTS[p]))]);
+        const drumsLoad = percussion ? load(GM_PERCUSSION) : null;
+        const [drums, ...instruments] = await Promise.all([drumsLoad, ...programs.map(p => load(GM_INSTRUMENTS[p]))]);
         const byProgram = new Map<number, Samples>();
-        instruments.forEach((samples, i) => samples && byProgram.set(programs[i], samples));
+        instruments.forEach((samples, i) => {
+            if (samples) byProgram.set(programs[i], samples);
+        });
         if (byProgram.size == 0 && !drums) throw new Error(`No instruments at ${url}`);
         return new Sampler(context, byProgram, drums, fallback);
     }
@@ -114,10 +117,11 @@ function normalise(buffers: AudioBuffer[]) {
 }
 
 const PITCH_CLASSES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const ACCIDENTALS: Record<string, number> = { b: -1, '#': 1 };
 
 /** "Eb1" → 27; A0 is 21 */
 function noteNumber(name: string): number {
-    const accidental = name[1] == 'b' ? -1 : name[1] == '#' ? 1 : 0;
+    const accidental = ACCIDENTALS[name[1]] ?? 0;
     const octave = parseInt(name.slice(accidental ? 2 : 1));
     return (octave + 1) * 12 + PITCH_CLASSES[name[0]] + accidental;
 }

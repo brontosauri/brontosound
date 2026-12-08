@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { bandApi } from '$lib/bandApi';
     import { faPlus, faXmark } from '@fortawesome/free-solid-svg-icons';
     import Fa from 'svelte-fa';
-    import { fetchApi } from '$lib/db';
+    import { api } from '$lib/api';
+    import type { SongParams } from '$lib/api/routes';
 
     /** The song's tags, saved as soon as one is added or removed, when `editable` */
-    let { songId, initialTags, allTags, editable }: { songId: number, initialTags: string[], allTags: string[], editable: boolean } = $props();
+    let { song, initialTags, allTags, editable }: { song: SongParams, initialTags: string[], allTags: string[], editable: boolean } = $props();
 
     let tags = $derived(initialTags);
     let adding = $state(false);
@@ -18,8 +18,7 @@
     async function save(updated: string[]) {
         error = null;
         try {
-            const saved = await fetchApi<{ tags: string[] }>(bandApi(`/song/${songId}/tags`), { method: 'POST', body: JSON.stringify({ tags: updated }) });
-            tags = saved.tags;
+            tags = await api('PUT /bands/[band]/songs/[song]/tags', { params: song, body: updated });
         } catch (e) {
             error = `Couldn't save the tags: ${(e as Error).message}`;
         }

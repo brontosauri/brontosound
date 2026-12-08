@@ -18,12 +18,12 @@
         <Fa icon={faBars} />
       </button>
     {/if}
-    <a href={page.data.brontoSession ? '/home' : '/'} class="inline-flex items-center gap-3 whitespace-nowrap text-xl font-medium text-white">
+    <a href={page.data.user ? '/home' : '/'} class="inline-flex items-center gap-3 whitespace-nowrap text-xl font-medium text-white">
       <img src="/bronto.png" class="h-9 w-9 invert" alt="" />
       {page.data.herdName}
     </a>
   </div>
-  {#if page.data.brontoSession}
+  {#if page.data.user}
     <a href="/me" aria-label="Your profile"><UserAvatar /></a>
   {:else}
     <Button size="sm" href="/signin">Sign in</Button>

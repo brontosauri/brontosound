@@ -1,10 +1,10 @@
 import { bandAppUrl } from "$lib/misc";
 import { liveBackline } from "$lib/server/backline/liveSession";
-import { requireBandPermission } from "$lib/server/session";
+import { authorize } from "$lib/server/access";
 import type { PageServerLoad } from "./$types";
 
 export const load = (({ locals, depends }) => {
-  const { band } = requireBandPermission(locals, 'band.read');
+  const { band } = authorize(locals.access, 'band.read');
   depends('backline:live'); // asked again every few seconds
   const live = liveBackline(band.id);
   return {

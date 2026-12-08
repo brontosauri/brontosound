@@ -6,7 +6,7 @@
     import PlayerBar from '$lib/components/player/PlayerBar.svelte';
     import { pathJoin } from '$lib/misc';
     import { can } from '$lib/permissions';
-    import type { SongFile } from '$lib/songFiles/songFile';
+    import type { SongFile } from '$lib/api/songbook';
     import { untrack } from 'svelte';
     import SongHeader from './SongHeader.svelte';
     import { SongPageState } from './songPage.svelte';
@@ -15,12 +15,10 @@
     let { data } = $props();
 
     const song = $derived(data.song);
-    const editable = $derived(can(data.brontoSession, 'songbook.write')); // else the page only shows and plays
+    const songParams = $derived({ band: data.band.id, song: data.song.id });
+    const editable = $derived(can(data, 'songbook.write')); // else the page only shows and plays
     // One per song (+page.svelte keys it), from the first load
-    const page = untrack(() => new SongPageState(song.id, data.rootFiles, data.folderError, {
-        pinnedDocument: song.pinnedDocument ?? null,
-        pinnedAudio: song.pinnedAudio ?? null,
-    }));
+    const page = untrack(() => new SongPageState(songParams, data.rootFiles, data.folderError, song.pins));
 
     let player = $state<PlayerBar>();
     let position = $state(0); // in the player, seconds
@@ -42,21 +40,21 @@
     const isSame = (a: SongFile | null, b: SongFile) => a?.path == b.path;
 </script>
 
-<SongHeader songId={song.id} initialTitle={song.title} initialArtist={song.artist ?? ''} tags={song.tags.map((tag: { name: string }) => tag.name)} allTags={data.allTags}
+<SongHeader song={songParams} initialTitle={song.title} initialArtist={song.artist} tags={song.tags} allTags={data.allTags}
     {editable} syncing={page.syncingFolder} onSync={() => page.sync()} />
 
 <!-- Edge to edge on phones -->
 <div class="flex flex-col gap-6 max-sm:-mx-6">
-    <FolderBrowser {editable} rootName={song.storedDirName} folderPath={page.folderPath} files={page.files} error={page.folderError}
-        storagePath={pathJoin('', song.songsFolder, song.storedDirName, page.folderPath).replace(/\/$/, '')} uploads={page.uploads.filter(upload => upload.folder == page.folderPath)}
+    <FolderBrowser {editable} rootName={song.folder} folderPath={page.folderPath} files={page.files} error={page.folderError}
+        storagePath={pathJoin('', data.songsFolder, song.folder, page.folderPath).replace(/\/$/, '')} uploads={page.uploads.filter(upload => upload.folder == page.folderPath)}
         isInViewer={file => isSame(page.viewerFile, file)}
         isInPlayer={file => isSame(page.playerSource?.file ?? null, file)}
         isPinned={file => page.isPinned(file)}
         onBrowse={path => page.browse(path)} onOpen={file => page.open(file)} onNewChart={() => page.newChart()}
         onUpload={files => page.upload(files)} onDismissUpload={upload => page.dismissUpload(upload)} />
 
-    <DocumentViewer {editable} songId={song.id} file={page.viewerFile} document={page.document} error={page.documentError}
-        pinned={!!page.viewerFile && page.pins.pinnedDocument == page.viewerFile.path} onTogglePin={() => page.togglePin('pinnedDocument')}
+    <DocumentViewer {editable} song={songParams} file={page.viewerFile} document={page.document} error={page.documentError}
+        pinned={!!page.viewerFile && page.pins.document == page.viewerFile.path} onTogglePin={() => page.togglePin('document')}
         playable={!!page.chartSource} inPlayer={page.chartInPlayer} onPlay={() => page.playChart()}
         bind:transpose={page.transpose} {playhead} {sync} syncing={page.syncing}
         bind:editing={page.editing} bind:unsavedText={page.unsavedText} onCloseEditor={() => page.leaveEditor()}
@@ -65,7 +63,7 @@
 </div>
 
 {#if page.playerSource}
-    <PlayerBar bind:this={player} {editable} songId={song.id} source={page.playerSource} autoplay={page.autoplay} chartInViewer={page.chartInPlayer} bind:transpose={page.transpose}
-        bind:position bind:playing pinned={!!page.playerFile && page.pins.pinnedAudio == page.playerFile.path} soundfonts={data.soundfonts} onTogglePin={() => page.togglePin('pinnedAudio')}
+    <PlayerBar bind:this={player} {editable} song={songParams} source={page.playerSource} autoplay={page.autoplay} chartInViewer={page.chartInPlayer} bind:transpose={page.transpose}
+        bind:position bind:playing pinned={!!page.playerFile && page.pins.audio == page.playerFile.path} soundfonts={data.soundfonts} onTogglePin={() => page.togglePin('audio')}
         onClose={() => page.closePlayer()} onDeleteFile={() => page.deleteFile(page.playerFile!)} />
 {/if}

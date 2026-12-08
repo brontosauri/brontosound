@@ -37,14 +37,20 @@
     let playingBar = $derived(place?.bar ?? null);
 
     const chordNames = (names: string[]) => names.map(name => isAnnotation(name) ? name.slice(1) : transposeChord(name));
-    const shown = (line: ChartLine) => line.kind == 'key' && transpose ? { ...line, text: transposeKey(line.text, transpose) } : line;
+    function shown(line: ChartLine): ChartLine {
+        if (line.kind != 'key' || !transpose) return line;
+        return { ...line, text: transposeKey(line.text, transpose) };
+    }
     const onlyLine = $derived(chart.lines.length == 1);
 
     function placeholder(line: ChartLine): string {
         if (!placeholders) return '';
         const field = metaField(line);
         if (field) return metaLabel(field);
-        return line.kind == 'section' ? 'Section name' : line.kind == 'comment' ? 'Comment' : onlyLine ? 'Type or paste lyrics and chords' : '';
+        if (line.kind == 'section') return 'Section name';
+        if (line.kind == 'comment') return 'Comment';
+        if (onlyLine) return 'Type or paste lyrics and chords';
+        return '';
     }
 
     let root = $state<HTMLElement>();

@@ -3,7 +3,7 @@
     import { Badge, Button, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from 'flowbite-svelte';
     import { faFolderPlus, faTrashCan } from '@fortawesome/free-solid-svg-icons';
     import Fa from 'svelte-fa';
-    import type { Song } from '$lib/dbEntities/song';
+    import type { Song } from '$lib/api/songbook';
 
     /** Songs whose folder is gone from storage: re-create the folder, or delete the song after an inline confirmation */
     let { songs, busy, onRecreate, onDelete }: {
@@ -42,10 +42,10 @@
                 <TableBodyRow>
                     <TableBodyCell class="font-normal text-gray-500">{song.title}</TableBodyCell>
                     <TableBodyCell class="font-normal text-gray-500">{song.artist}</TableBodyCell>
-                    <TableBodyCell class="font-normal text-gray-500">{formatDate(song.creationDate)}</TableBodyCell>
+                    <TableBodyCell class="font-normal text-gray-500">{formatDate(song.added)}</TableBodyCell>
                     <TableBodyCell>
-                        {#each song.tags ?? [] as tag (tag.id)}
-                            <Badge color="dark" class="mr-2">{tag.name}</Badge>
+                        {#each song.tags as tag (tag)}
+                            <Badge color="dark" class="mr-2">{tag}</Badge>
                         {/each}
                     </TableBodyCell>
                     <TableBodyCell class="w-px py-2 text-right">

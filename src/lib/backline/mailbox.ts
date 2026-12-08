@@ -13,7 +13,10 @@ export interface MailboxEvents {
 }
 
 export function openMailbox(url: string, on: MailboxEvents): { send(text: string): void, close(): void } {
-    const withId = (params: string) => `${url}${url.includes('?') ? '&' : '?'}id=${id}${params}`;
+    const withId = (params: string) => {
+        const separator = url.includes('?') ? '&' : '?';
+        return `${url}${separator}id=${id}${params}`;
+    };
     let id: string | null = null;
     let after = 0;
     let open = true;

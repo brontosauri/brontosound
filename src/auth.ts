@@ -5,6 +5,7 @@ import { authenticateWithPassword, findActiveUser, findOrLinkUser, findUserByAcc
 import { joinWithGoogle } from "$lib/server/registration";
 import { instanceConfig } from "$lib/server/instanceConfig";
 import { googleClient } from "$lib/server/herdSettings";
+import type { User as BrontoUser } from "$lib/dbEntities/user";
 
 declare module "@auth/core/jwt" {
     interface JWT {
@@ -55,9 +56,14 @@ export const { handle, signIn, signOut } = SvelteKitAuth(async () => ({
         // Runs at sign-in (`account` set) and on every session read. Returning null clears the session cookie: done
         // when the user is gone or was signed out everywhere (sessionVersion bumped), and for tokens without userId
         async jwt({ token, user, account }) {
-            const brontoUser = !account ? (token.userId ? await findActiveUser(token.userId) : null)
-                : account.provider === 'credentials' ? await findActiveUser(Number(user.id))
-                : await findUserByAccount(account.provider, account.providerAccountId);
+            let brontoUser: BrontoUser | null = null;
+            if (!account) {
+                if (token.userId) brontoUser = await findActiveUser(token.userId);
+            } else if (account.provider === 'credentials') {
+                brontoUser = await findActiveUser(Number(user.id));
+            } else {
+                brontoUser = await findUserByAccount(account.provider, account.providerAccountId);
+            }
             if (!brontoUser || (!account && brontoUser.sessionVersion !== token.sessionVersion)) {
                 return null;
             }

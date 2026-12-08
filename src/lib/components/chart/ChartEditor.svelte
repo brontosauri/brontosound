@@ -7,13 +7,13 @@
     import { writeBronto } from '$lib/chart/bronto';
     import type { Chart, ChartPos } from '$lib/chart/chart';
     import type { Playhead } from '$lib/chart/chartClock';
-    import type { SongFile } from '$lib/songFiles/songFile';
+    import type { SongFile } from '$lib/api/songbook';
     import BottomSheet from '../controls/BottomSheet.svelte';
     import ToggleButton from '../controls/ToggleButton.svelte';
     import { Autosave } from './autosave.svelte';
     import ChordPicker from './ChordPicker.svelte';
     import DirectiveMenu, { DIRECTIVES } from './DirectiveMenu.svelte';
-    import { ChartEditor } from './chartEditor.svelte';
+    import { ChartEditor, type Directive } from './chartEditor.svelte';
     import { ChartSync, type SyncContext } from './chartSync.svelte';
     import SyncButton from './SyncButton.svelte';
     import { laneKey } from './laneKeys';
@@ -112,7 +112,12 @@
     $effect(() => {
         if (!timeOpen) return;
         const close = (event: Event) => {
-            if (event instanceof KeyboardEvent ? event.key == 'Escape' : !(event.target as Element).closest?.('[data-time-settings], [aria-controls="time-settings"]')) timeOpen = false;
+            if (event instanceof KeyboardEvent) {
+                if (event.key == 'Escape') timeOpen = false;
+                return;
+            }
+            const inside = (event.target as Element).closest?.('[data-time-settings], [aria-controls="time-settings"]');
+            if (!inside) timeOpen = false;
         };
         window.addEventListener('pointerdown', close);
         window.addEventListener('keydown', close);
@@ -271,18 +276,39 @@
         const at = caretAt(hit, editor.lines);
         const selection = editor.selection;
         if (!selection || at.line < selection.start.line || at.line > selection.end.line) editor.setCaret(at);
-        menu = { x: event.clientX, y: event.clientY, items: [
-            ...editor.selection ? [
+        menu = { x: event.clientX, y: event.clientY, items: wordsMenu() };
+    }
+
+    /** The menu over the words: the clipboard, timestamps, and what the line is */
+    function wordsMenu(): MenuItem[] {
+        const items: MenuItem[] = [];
+        if (editor.selection) {
+            items.push(
                 { label: 'Cut', keys: 'Ctrl+X', run: () => writeClipboard(editor.cut()) },
                 { label: 'Copy', keys: 'Ctrl+C', run: () => writeClipboard(editor.copy()) },
-            ] : [],
-            ...editor.selectedTimestamps.length ? [{ label: editor.selectedTimestamps.length == 1 ? 'Remove timestamp' : 'Remove timestamps', run: () => editor.removeSelectedTimestamps() }] : [],
+            );
+        }
+        const stamped = editor.selectedTimestamps.length;
+        if (stamped) {
+            const label = stamped == 1 ? 'Remove timestamp' : 'Remove timestamps';
+            items.push({ label, run: () => editor.removeSelectedTimestamps() });
+        }
+        items.push(
             { label: 'Paste', keys: 'Ctrl+V', run: () => pasteFromMenu('all') },
             { label: 'Paste chords only', run: () => pasteFromMenu('chords') },
-            ...editor.canSetKind ? ['separator' as const, ...DIRECTIVES.map(({ directive, label }) => ({
-                label, checked: editor.caretKind == directive, run: () => editor.setKind(editor.caretKind == directive ? 'lyrics' : directive),
-            }))] : [],
-        ] };
+        );
+        if (editor.canSetKind) {
+            items.push('separator');
+            for (const { directive, label } of DIRECTIVES) {
+                items.push({ label, checked: editor.caretKind == directive, run: () => toggleKind(directive) });
+            }
+        }
+        return items;
+    }
+
+    /** The caret's line becomes that, or lyrics again if it is already */
+    function toggleKind(directive: Directive) {
+        editor.setKind(editor.caretKind == directive ? 'lyrics' : directive);
     }
 
     /** Touch drags need a listener that isn't passive, which Svelte's `ontouchmove` is */
@@ -291,7 +317,9 @@
         return () => element.removeEventListener('touchmove', pointer.touchMove);
     }
 
-    const writeClipboard = (text: string | null) => text !== null && navigator.clipboard?.writeText(text);
+    function writeClipboard(text: string | null) {
+        if (text !== null) navigator.clipboard?.writeText(text);
+    }
 
     async function pasteFromMenu(mode: 'all' | 'chords') {
         const text = await navigator.clipboard?.readText().catch(() => null) ?? editor.copiedText;
@@ -299,11 +327,22 @@
         focusSink();
     }
 
+    function openTimeSettings() {
+        if (phone.current) moreOpen = true;
+        else timeOpen = true;
+    }
+
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+        if (autosave.status == 'saved') return;
+        autosave.flush();
+        event.preventDefault();
+    }
+
     let timeLabel = $derived(editor.chart.time == 'bars' ? `${editor.chart.beatsPerBar}/${editor.chart.beatUnit} · ${editor.chart.tempo} bpm` : 'Free time');
     const iconButton = 'inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 disabled:text-gray-300 disabled:hover:bg-transparent focus:outline-none focus:ring-4 focus:ring-primary-300 sm:h-9 sm:w-9';
 </script>
 
-<svelte:window onbeforeunload={event => { if (autosave.status != 'saved') { autosave.flush(); event.preventDefault(); } }} onkeydown={syncKey} />
+<svelte:window onbeforeunload={onBeforeUnload} onkeydown={syncKey} />
 
 <!-- On phones: over the player (z-30), under the settings panel (z-40, drawn after it) -->
 <div class="flex flex-col bg-white max-sm:fixed max-sm:inset-x-0 max-sm:top-0 max-sm:z-40 max-sm:h-[100dvh]"
@@ -351,7 +390,7 @@
             onfocus={() => editor.focused = true} onblur={() => editor.focused = false}
             class="pointer-events-none absolute h-6 w-px resize-none overflow-hidden border-0 p-0 text-base opacity-0" style={caretPlace}></textarea>
         <ChartView chart={editor.chart} {playhead} timestamps={!!sync.audio} marked={chartSync.marked} follow={chartSync.on}
-            marks={chartSync.on ? undefined : line => editor.marks(line)} placeholders={!chartSync.on} onTime={chartSync.on ? undefined : () => phone.current ? moreOpen = true : timeOpen = true} />
+            marks={chartSync.on ? undefined : line => editor.marks(line)} placeholders={!chartSync.on} onTime={chartSync.on ? undefined : openTimeSettings} />
         {#if editor.directiveMenu !== null}
             <DirectiveMenu active={directiveActive} style={directivePlace} onPick={directive => { editor.chooseDirective(directive); focusSink(); }} />
         {/if}

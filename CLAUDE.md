@@ -39,6 +39,7 @@ Keep the code elegant, minimal, modular and readable. Your edits should be strai
 
 - **No compatibility code.** The app handles the data of its own release only: no fallbacks for what older versions wrote, no branches for one-off cases. Bringing older data up to date is an upgrade step ([docs/upgrades.md](docs/upgrades.md)), kept apart in `src/upgrades/` and deleted once every instance has run it.
 - **One concept, one model.** A thing works the same wherever it lives: a band's files are its folder with a folder per kind, on herd storage as on WebDAV. Never branch a model for one place; fix the inconsistency instead of working around it.
+- **Readable, not compressed.** Concise means no redundant code and no needless logic, not fewer characters. One idea per line: name intermediate values, write a function's steps as statements, prefer `if` to chained ternaries and `&&` tricks, and split a line that needs rereading.
 
 ## Commits & releases
 
@@ -48,12 +49,13 @@ Conventional Commits (`feat:`, `fix:`, `refactor:`, …) — `standard-version` 
 
 ## Architecture
 
-- A herd of bands, see [docs/herd.md](docs/herd.md). `src/routes/@[handle]/(app)/**` — a band's UI, at `/@<handle>/…` (Dashboard: `/dashboard`), `src/routes/@[handle]/api/**` — its JSON endpoints (POST entity, save via TypeORM, return `instanceToPlain`); `/me` your profile and bands, `/admin` the herd's. Never save client JSON as is: build what you save field by field with [input.ts](src/lib/server/input.ts) (see [liveInput.ts](src/lib/server/liveInput.ts)); ids, authorship, band and relations are the server's.
+- A herd of bands, see [docs/herd.md](docs/herd.md). `src/routes/@[handle]/(app)/**` — a band's UI, at `/@<handle>/…` (Dashboard: `/dashboard`); `/me` your profile and bands, `/admin` the herd's. Never save client input as is: it is parsed by zod schemas, an endpoint's in the route table, a form action's in its `formAction()` ([forms.ts](src/lib/server/forms.ts)); ids, authorship, band and relations are the server's.
+- The API, `/api/v1` ([docs/api-plan.md](docs/api-plan.md)): every operation is in the route table [routes.ts](src/lib/api/routes.ts), with its permission and zod schemas; each `+server.ts` binds its handlers with `endpoint()`, and the browser calls them with `api()` ([src/lib/api](src/lib/api/index.ts)). A resource has one type, the API's, which `src/lib/server` hands endpoints and page loads alike.
 - `src/lib/dbEntities/*.ts` — TypeORM entities. Registered in the `entities` array in [src/lib/db.ts](src/lib/db.ts) — new entities must be added there. `synchronize: true`, no migrations. DB at `data/database/database.sqlite`.
 - Most entities extend `UserCreatedEntity` (id, createdBy, lastModifiedBy, creationDate).
-- [src/lib/db.ts](src/lib/db.ts) — `TypeOrm.getDb()/getRepository()` singleton; `saveEntityViaApi()` is the client-side helper that POSTs to an `/api` endpoint.
-- Entities cross the server/client boundary as plain objects: `instanceToPlain` in `+page.server.ts` load, `plainToClass` on the way back in.
-- Auth: email/password or Google SSO, see [docs/authentication.md](docs/authentication.md). [src/hooks.server.ts](src/hooks.server.ts) loads the `User` from the JWT's `userId`, guards every non-public route, and on a band's routes its membership (`event.locals.membership`, 404 for non-members). Session is `event.locals.brontoSession` (`user`, `auth`, `permissions`: the herd role's, plus the band role's inside a band). Inside a band, get the band with `requireBandPermission()`, and scope every query to it; elsewhere `requirePermission()` ([src/lib/server/session.ts](src/lib/server/session.ts)). Check in every load, endpoint and action, and hide the UI controls with `can()` ([src/lib/permissions.ts](src/lib/permissions.ts)).
+- [src/lib/db.ts](src/lib/db.ts) — `TypeOrm.getDb()/getRepository()` singleton.
+- Entities stay on the server: page loads hand the browser the API's types (plain JSON), from `src/lib/server`.
+- Auth: email/password or Google SSO, see [docs/authentication.md](docs/authentication.md). Every request gets `event.locals.access` ([access.ts](src/lib/server/access.ts)): who calls (`user`, or a live guest), the request's `band` when they are in it, and their `permissions`. Check with `authorize(locals.access, permission)` alone, in every load, action and endpoint: it returns the user and band the permission implies, else the 401/403/404 that says why; inside a band, scope every query to its band. The hook checks each route's own permission (`routePermission()`). The UI hides controls with `can()` ([permissions.ts](src/lib/permissions.ts)).
 - `data/files/` holds bands' files (herd storage), which may be mounted from elsewhere. The rest of `data/` is Brontosound's own: never expose it.
 - Outgoing email, when herd admins set SMTP: [mail.ts](src/lib/server/mail.ts); flows that need it fall back to links people pass on.
 - Herd settings: in the database, cached by [src/lib/server/herdSettings.ts](src/lib/server/herdSettings.ts); never send them raw to the client — use `safeHerdSettings()`. `config/config.json`, from [config/config.template.json](config/config.template.json) (operator-only, read by [instanceConfig.ts](src/lib/server/instanceConfig.ts)) holds `authSecret` and the built-in admin's `adminPasswordHash`; `ORIGIN` and `AUTH_URL` stay env vars. Band settings are on the `Band`.
@@ -65,7 +67,7 @@ Conventional Commits (`feat:`, `fix:`, `refactor:`, …) — `standard-version` 
 - Legal: Terms and Privacy Policy, versioned, from CC0 templates (`src/lib/server/legal/`); new accounts accept the Terms. What operators do: [docs/operating.md](docs/operating.md).
 - `+page.server.ts` loads conventionally return `pageTitle` and `breadcrumb` alongside data.
 - Dates in the UI go through `formatDate()` ([dates.ts](src/lib/dates.ts)): the person's language, else the herd's.
-- URLs are `/<id>/<slug>`, under the band's: build them with `bandAppUrl`/`buildVenueUrl`/`buildGigUrl` in [src/lib/misc.ts](src/lib/misc.ts); in the browser, call the band's API through `bandApi()` ([bandApi.ts](src/lib/bandApi.ts)).
+- URLs are `/<id>/<slug>`, under the band's: build them with `bandAppUrl`/`buildVenueUrl`/`buildGigUrl` in [src/lib/misc.ts](src/lib/misc.ts). Pages run their API calls through `Changes` ([changes.svelte.ts](src/lib/changes.svelte.ts)): one at a time, with `busy` and `error`.
 - UI follows the design system in [docs/design-system/](docs/design-system/README.md): read it before building or restyling a page.
 
 ## Notes

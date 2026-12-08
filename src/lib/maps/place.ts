@@ -1,14 +1,12 @@
-import { Location, LocationLinkType, type LocationLink } from '$lib/dbEntities/location';
+import { LocationLinkType } from '$lib/dbEntities/location';
+import type { Location, Place } from '$lib/api/live';
 
 export type LatLng = { lat: number, lng: number };
 
 /** The visible map, so searches can prefer places near it. */
 export type SearchArea = { center: LatLng, west: number, south: number, east: number, north: number };
 
-export type PlaceLink = Pick<LocationLink, 'type' | 'value'>;
-
-/** A place found on a map: the location to save on a venue, and the links found with it. */
-export type Place = { location: Location, links: PlaceLink[] };
+export type PlaceLink = Place['links'][number];
 
 export type PlaceSearch = (query: string, area: SearchArea) => Promise<Place[]>;
 
@@ -24,12 +22,8 @@ export const PLACE_PAGE_LABELS: Partial<Record<LocationLinkType, string>> = {
     [LocationLinkType.HERE_WEGO_URL]: 'HERE WeGo',
 };
 
-export function newLocation(fields: Partial<Location>): Location {
-    return Object.assign(new Location(), fields);
-}
-
-export function locationLatLng(location: Location): LatLng {
-    return { lat: Number(location.latitude), lng: Number(location.longitude) };
+export function locationLatLng(location: Pick<Location, 'latitude' | 'longitude'>): LatLng {
+    return { lat: location.latitude, lng: location.longitude };
 }
 
 /** Links from a place's contact details, skipping the missing ones. */

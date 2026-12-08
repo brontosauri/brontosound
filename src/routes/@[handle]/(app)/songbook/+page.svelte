@@ -1,15 +1,15 @@
 <script lang="ts">
     import { formatDate, formatDateTime } from '$lib/dates';
-  import { bandApi } from '$lib/bandApi';
   import { onMount } from 'svelte';
   import { Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell, Badge, Spinner, Button, Input, Alert } from 'flowbite-svelte';
   import { faMusic, faPlus, faRotate, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
   import Fa from 'svelte-fa';
   import slugify from 'slugify';
 
-  import { Song, type SongFolder } from '$lib/dbEntities/song.js';
-  import { fetchApi, saveEntityViaApi } from '$lib/db';
+  import { api } from '$lib/api';
+  import type { NewSong, Song } from '$lib/api/songbook';
   import { reconcileSongs } from '$lib/songbook';
+  import { Changes } from '$lib/changes.svelte';
   import { bandAppUrl } from '$lib/misc';
   import { can } from '$lib/permissions';
   import PageTitle from '$lib/components/PageTitle.svelte';
@@ -18,66 +18,59 @@
   import DeletedSongs from './DeletedSongs.svelte';
 
   let { data } = $props();
-  const canEdit = $derived(can(data.brontoSession, 'songbook.write'));
+  const canEdit = $derived(can(data, 'songbook.write'));
+  const band = $derived({ band: data.band.id });
   // From the load, then updated here as songs change and storage syncs
-  let songs = $derived(data.songs as Song[]);
-  let songFolders = $derived(data.songFolders as SongFolder[]);
-  let lastCacheSync = $derived(data.lastCacheSync);
+  let songs = $derived(data.songs);
+  let songsFolder = $derived(data.songsFolder);
 
   // Songs are linked to storage folders by folder name
-  let reconciled = $derived(reconcileSongs(songs, songFolders));
+  let reconciled = $derived(reconcileSongs(songs, songsFolder.folders));
   // Folders with no song yet, as editable new songs
   // $state, not $derived: the rows are edited in place, which needs a deep proxy
   // eslint-disable-next-line svelte/prefer-writable-derived
-  let newSongs = $state<Song[]>([]);
+  let newSongs = $state<NewSong[]>([]);
   $effect(() => {
-    newSongs = reconciled.newDirs.map(dir => ({ title: dir.name, artist: "", storedDirName: dir.name, deleted: false }) as Song);
+    newSongs = reconciled.newFolders.map(folder => ({ title: folder, artist: '', folder }));
   });
 
-  let busy = $state(false);
-  let errorMessage: string | null = $state(null);
+  const changes = new Changes();
   let showNewSongForm = $state(false);
   let showDeletedSongs = $state(false);
 
   /** Run a Songbook change, then sync with remote storage so folders and songs line up again */
-  async function update(failure: string, change: () => Promise<unknown>) {
-    if (busy) return;
-    busy = true;
-    errorMessage = null;
-    try {
+  function update(failure: string, change: () => Promise<unknown>) {
+    return changes.run(failure, async () => {
       await change();
-      songFolders = await fetchApi(bandApi('/storage/songsFolder'), { method: 'POST' });
-      lastCacheSync = new Date();
-    } catch (e) {
-      errorMessage = `${failure}: ${(e as Error).message}`;
-    } finally {
-      busy = false;
-    }
+      songsFolder = await api('POST /bands/[band]/songs/sync', { params: band });
+    });
   }
 
   const sync = () => update("Sync with remote storage failed", async () => {});
 
-  const saveSong = (song: Song) => update("Failed to save song", async () => {
-    const saved = await saveEntityViaApi(Song, song, bandApi('/song'));
-    songs = [...songs.filter(s => s.id !== saved.id), saved];
+  const addSong = (song: NewSong) => update("Failed to add the song", async () => {
+    songs = [...songs, await api('POST /bands/[band]/songs', { params: band, body: song })];
   });
 
   const createSong = (title: string, artist: string) => {
     showNewSongForm = false;
-    return saveSong({ title, artist, storedDirName: title.replace(/[/\\]/g, '-'), deleted: false } as Song);
+    return addSong({ title, artist });
   };
 
+  const recreateFolder = (song: Song) => update("Failed to re-create the folder",
+    () => api('PUT /bands/[band]/songs/[song]/folder', { params: { ...band, song: song.id } }));
+
   const deleteSong = (song: Song) => update("Failed to delete song", async () => {
-    await fetchApi(bandApi(`/song/${song.id}`), { method: 'DELETE' });
+    await api('DELETE /bands/[band]/songs/[song]', { params: { ...band, song: song.id } });
     songs = songs.filter(s => s.id !== song.id);
   });
 
   const syncAfterSeconds = 180;
   onMount(() => {
-    if ((Date.now() - new Date(data.lastCacheSync).getTime()) / 1000 > syncAfterSeconds) sync();
+    if ((Date.now() - new Date(songsFolder.synced ?? 0).getTime()) / 1000 > syncAfterSeconds) sync();
   });
 
-  function syncedAgo(date: Date | string | null) {
+  function syncedAgo(date: string | null) {
     if (!date) return "Never synced";
     const minutes = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
     if (minutes < 1) return "Synced just now";
@@ -90,9 +83,9 @@
 
 <PageTitle title="Songbook">
   {#snippet actions()}
-    <span class="text-sm text-gray-500">{busy ? "Syncing…" : syncedAgo(lastCacheSync)}</span>
-    <Button color="alternative" disabled={busy} onclick={sync}>
-      {#if busy}<Spinner size="4" class="me-2" />{:else}<Fa icon={faRotate} class="me-2" />{/if}Sync storage
+    <span class="text-sm text-gray-500">{changes.busy ? "Syncing…" : syncedAgo(songsFolder.synced)}</span>
+    <Button color="alternative" disabled={changes.busy} onclick={sync}>
+      {#if changes.busy}<Spinner size="4" class="me-2" />{:else}<Fa icon={faRotate} class="me-2" />{/if}Sync storage
     </Button>
     {#if canEdit && reconciled.existing.length > 0}
       <Button onclick={() => showNewSongForm = !showNewSongForm}><Fa icon={faPlus} class="me-2" />New song</Button>
@@ -100,13 +93,13 @@
   {/snippet}
 </PageTitle>
 
-{#if errorMessage}
-  <Alert color="red" class="mb-4">{errorMessage}</Alert>
+{#if changes.error}
+  <Alert color="red" class="mb-4">{changes.error}</Alert>
 {/if}
 
 {#if showNewSongForm}
   <div class="mb-6 rounded-lg border border-gray-200 p-6">
-    <NewSongForm songsFolder={data.songsFolder} {busy} onCreate={createSong} />
+    <NewSongForm songsFolder={songsFolder.path} busy={changes.busy} onCreate={createSong} />
   </div>
 {/if}
 
@@ -122,10 +115,10 @@
       <TableBodyRow>
         <TableBodyCell><a href={buildSongURL(song)} class="text-gray-900 hover:text-primary-800">{song.title}</a></TableBodyCell>
         <TableBodyCell class="font-normal text-gray-600">{song.artist}</TableBodyCell>
-        <TableBodyCell class="font-normal text-gray-600">{formatDate(song.creationDate)}</TableBodyCell>
+        <TableBodyCell class="font-normal text-gray-600">{formatDate(song.added)}</TableBodyCell>
         <TableBodyCell>
-          {#each song.tags ?? [] as tag (tag.id)}
-            <Badge class="mr-2">{tag.name}</Badge>
+          {#each song.tags as tag (tag)}
+            <Badge class="mr-2">{tag}</Badge>
           {/each}
         </TableBodyCell>
       </TableBodyRow>
@@ -135,7 +128,7 @@
           <EmptyState icon={faMusic} title="There are no songs in your Songbook yet">
             {#if canEdit}
               <p class="text-sm font-normal text-gray-600">Create your first song here. Already have song folders in your storage? Sync storage and they will show up under New songs.</p>
-              <div class="mt-3 w-full font-normal"><NewSongForm songsFolder={data.songsFolder} {busy} onCreate={createSong} /></div>
+              <div class="mt-3 w-full font-normal"><NewSongForm songsFolder={songsFolder.path} busy={changes.busy} onCreate={createSong} /></div>
             {/if}
           </EmptyState>
         </TableBodyCell>
@@ -156,12 +149,12 @@
       <TableHeadCell class="w-px"><span class="sr-only">Add</span></TableHeadCell>
     </TableHead>
     <TableBody>
-      {#each newSongs as newSong (newSong.storedDirName)}
+      {#each newSongs as newSong (newSong.folder)}
         <TableBodyRow>
-          <TableBodyCell class="font-mono font-normal text-gray-700">{data.songsFolder}/{newSong.storedDirName}</TableBodyCell>
-          <TableBodyCell class="px-2"><Input aria-label="Song name" class="min-w-40" bind:value={newSong.title} disabled={busy} /></TableBodyCell>
-          <TableBodyCell class="px-2"><Input aria-label="Artist" class="min-w-40" placeholder="Artist" bind:value={newSong.artist} disabled={busy} /></TableBodyCell>
-          <TableBodyCell class="w-px py-3 pl-2"><Button disabled={busy} onclick={() => saveSong(newSong)}><Fa icon={faPlus} class="me-2" />Add</Button></TableBodyCell>
+          <TableBodyCell class="font-mono font-normal text-gray-700">{songsFolder.path}/{newSong.folder}</TableBodyCell>
+          <TableBodyCell class="px-2"><Input aria-label="Song name" class="min-w-40" bind:value={newSong.title} disabled={changes.busy} /></TableBodyCell>
+          <TableBodyCell class="px-2"><Input aria-label="Artist" class="min-w-40" placeholder="Artist" bind:value={newSong.artist} disabled={changes.busy} /></TableBodyCell>
+          <TableBodyCell class="w-px py-3 pl-2"><Button disabled={changes.busy} onclick={() => addSong(newSong)}><Fa icon={faPlus} class="me-2" />Add</Button></TableBodyCell>
         </TableBodyRow>
       {/each}
     </TableBody>
@@ -177,6 +170,6 @@
     <h2 class="mb-2 mt-4 text-4xl font-bold text-gray-900">Deleted songs</h2>
     <p class="mb-1 text-sm text-gray-700">These songs are in your Songbook, but their folder was not found in your storage. If this is unexpected, check your storage settings.</p>
     <p class="mb-4 text-sm text-gray-500"><strong class="font-medium text-gray-700">Re-create folder</strong> makes an empty folder for the song in your storage. <strong class="font-medium text-gray-700">Delete</strong> removes the song from your Songbook for good.</p>
-    <DeletedSongs songs={reconciled.deleted} {busy} onRecreate={saveSong} onDelete={deleteSong} />
+    <DeletedSongs songs={reconciled.deleted} busy={changes.busy} onRecreate={recreateFolder} onDelete={deleteSong} />
   {/if}
 {/if}

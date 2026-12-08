@@ -15,8 +15,15 @@
         class?: string,
     } = $props();
 
-    const format = (n: number) => !signed || n == 0 ? String(n) : n > 0 ? `+${n}` : `−${-n}`;
-    const set = (n: number) => value = Math.min(max, Math.max(min, n));
+    function format(n: number): string {
+        if (!signed || n == 0) return String(n);
+        if (n > 0) return `+${n}`;
+        return `−${-n}`;
+    }
+
+    function set(n: number) {
+        value = Math.min(max, Math.max(min, n));
+    }
 
     function typed(event: Event & { currentTarget: HTMLInputElement }) {
         const n = parseInt(event.currentTarget.value.replace('−', '-').replace('+', ''));

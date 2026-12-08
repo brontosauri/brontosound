@@ -15,25 +15,25 @@ export class Location {
     formattedAddress: string
 
     @Column({ type: 'varchar', nullable: true})
-    poiName: string
+    poiName: string | null
 
     @Column({ type: 'varchar', nullable: true})
-    googlemapsPlaceId: string
+    googlemapsPlaceId: string | null
 
     @Column({ type: 'varchar', nullable: true})
-    street: string
+    street: string | null
 
     @Column({ type: 'varchar', nullable: true})
-    streetNumber: string
+    streetNumber: string | null
 
     @Column({ type: 'varchar', nullable: true})
-    city: string
+    city: string | null
 
     @Column({ type: 'varchar', nullable: true})
-    postalCode: string
+    postalCode: string | null
 
     @Column({ type: 'varchar', nullable: true})
-    country: string
+    country: string | null
 }
 
 export enum LocationLinkType {

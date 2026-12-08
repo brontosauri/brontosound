@@ -1,7 +1,7 @@
 <script lang="ts">
     import { faChevronRight, faPlus, faUpload } from '@fortawesome/free-solid-svg-icons';
     import Fa from 'svelte-fa';
-    import type { SongFile } from '$lib/songFiles/songFile';
+    import type { SongFile } from '$lib/api/songbook';
     import type { Upload } from '$lib/songFiles/upload';
     import FileTile from './FileTile.svelte';
     import UploadTile from './UploadTile.svelte';

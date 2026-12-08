@@ -1,4 +1,6 @@
-import { error, fail, isHttpError, redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
+import { z } from 'zod';
+import { formAction } from '$lib/server/forms';
 import { findPasswordLink, setPasswordWithLink } from '$lib/server/passwordLinks';
 import { loginOf } from '$lib/server/users';
 import type { Actions, PageServerLoad } from './$types';
@@ -11,16 +13,9 @@ export const load = (async ({ params }) => {
 }) satisfies PageServerLoad;
 
 export const actions = {
-    default: async ({ params, request }) => {
-        const form = await request.formData();
-        const password = String(form.get('password') ?? '');
-        if (password !== form.get('repeat')) return fail(400, { error: "The passwords don't match" });
-        try {
-            await setPasswordWithLink(params.token, password);
-        } catch (e) {
-            if (isHttpError(e)) return fail(e.status, { error: e.body.message });
-            throw e;
-        }
+    default: formAction('public', z.object({ password: z.string(), repeat: z.string() }), async ({ fields, event }) => {
+        if (fields.password !== fields.repeat) error(400, "The passwords don't match");
+        await setPasswordWithLink(event.params.token!, fields.password);
         redirect(303, '/signin?passwordChanged');
-    },
+    }),
 } satisfies Actions;

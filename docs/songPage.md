@@ -78,7 +78,7 @@ A soundfont is the [MIDI.js](https://github.com/gleitz/midi-js-soundfonts) layou
 
 Each instrument is normalised when it loads: its samples are scaled so the loudest peak is full scale, keeping the notes' relative levels. Soundfonts are recorded well below that (FluidR3 peaks around -20 dBFS), so unscaled they'd play far quieter than the built-in synth. The soundfont's balance between instruments is lost; velocities and track switches still set the mix. A limiter on the MIDI output keeps chords from clipping, with either sound.
 
-- **Self-hosted** (no third-party requests): `npm run fetch-soundfont` downloads FluidR3_GM (MIT, ~300 MB) into `data/soundfonts/FluidR3_GM/`, served to signed-in users by `/api/soundfont/<folder>/<file>`. `npm run fetch-soundfont -- <name> [<base URL>]` for another one.
+- **Self-hosted** (no third-party requests): `npm run fetch-soundfont` downloads FluidR3_GM (MIT, ~300 MB) into `data/soundfonts/FluidR3_GM/`, served to signed-in users by `/api/v1/soundfonts/<name>/<file>`. `npm run fetch-soundfont -- <name> [<base URL>]` for another one.
 - **By URL**: e.g. `https://gleitz.github.io/midi-js-soundfonts/MusyngKite/` (no drums) or `https://paulrosen.github.io/midi-js-soundfonts/FluidR3_GM/`. Every browser that plays a MIDI file then fetches from that host. The server must allow CORS.
 
 ## Code
@@ -87,7 +87,6 @@ Each instrument is normalised when it loads: its samples are scaled so the loude
 - `src/lib/chart/`: the `Chart` model; `bronto.ts` reads .bronto, ChordPro and LRC and writes .bronto; `chartFromParsed.ts` turns parsed OnSong and chords over lyrics into charts; edits, bars, the room chords take, and `chartClock.ts`: the line and bar playing, on the metronome or along the audio file.
 - `src/lib/chords/`: ChordPro syntax, the OnSong, chords-over-lyrics and iReal parsers (into `ParsedChart` and `IRealSong`), transposition, `chartTimeline.ts` (bars for the player).
 - `src/lib/player/`: one engine per source, behind `PlaybackEngine`; `transport.svelte.ts` holds the practice controls, `snap.ts` the beats, bars and sections they snap to. MIDI notes go to `MidiInstruments`: `sampler.ts` (soundfonts) or `midiSynth.ts`.
-- `src/lib/server/soundfonts.ts`: the soundfonts on offer and the user's pick; `/api/soundfont` remembers it.
+- `src/lib/server/soundfonts.ts`: the soundfonts on offer and the user's pick; `PATCH /api/v1/me` remembers it.
 - `src/lib/components/{songFolder,viewer,chart,player}/`: in `chart/`, `ChartView` draws a chart and `ChartEditor` edits one (its state in `chartEditor.svelte.ts`, syncing in `chartSync.svelte.ts`). Which audio file goes with which chart: `src/lib/songFiles/chartAudio.ts`. The page is in `src/routes/@[handle]/(app)/songbook/[songId]/[songSlug]/`.
-- `/api/song/[songId]/folder`, `/file` and `/pins`: files are addressed relative to the song folder and can't leave it. `/file` also takes uploads (POST), saves (PUT) and deletions (DELETE); the request body is the file. adapter-node caps bodies at 512K unless `BODY_SIZE_LIMIT` is set (the Dockerfile sets 200M).
-- `PATCH /api/song/[songId]`: title and artist. The folder keeps its name.
+- The song is the API's, at `/api/v1/bands/{band}/songs/{song}`: `PATCH` changes its title and artist (its folder keeps its name); `/tags`, `/pins` and `/folder` are its own. `/files?folder=` lists a folder of the song folder; `/files/{path}` reads, uploads (POST), saves (PUT) and deletes a file, by its path in the song folder, which can't leave it. Files are sent as `application/octet-stream`: adapter-node caps bodies at 512K unless `BODY_SIZE_LIMIT` is set (the Dockerfile sets 200M).

@@ -1,21 +1,15 @@
-import TypeOrm from "$lib/db";
-import { LiveGig, LiveGigStatus } from "$lib/dbEntities/live";
+import { IN_PURSUIT } from "$lib/live";
 import { bandAppUrl } from "$lib/misc";
-import { requireBandPermission } from "$lib/server/session";
-import { instanceToPlain } from "class-transformer";
-import { Not } from "typeorm";
+import { authorize } from "$lib/server/access";
+import { listGigs } from "$lib/server/gigs";
 import type { PageServerLoad } from "./$types";
 
 export const load = (async ({ locals }) => {
-  const { band } = requireBandPermission(locals, 'live.read');
-  const pursuitGigs = await (await TypeOrm.getRepository(LiveGig)).find({
-    where: { band: { id: band.id }, status: Not(LiveGigStatus.COMPLETE) },
-    relations: { venue: true, interactions: true },
-  });
+  const { band } = authorize(locals.access, 'live.read');
 
   return {
     pageTitle: "Gig pursuit",
     breadcrumb: [{title: "Gigs", href: bandAppUrl(band.handle, "/live")}, {title: "Gig pursuit", href: bandAppUrl(band.handle, "/live/pursuit")}],
-    pursuitGigs: pursuitGigs.map((gig) => instanceToPlain(gig)),
+    gigs: await listGigs(band, { status: IN_PURSUIT }),
   }
 }) satisfies PageServerLoad;

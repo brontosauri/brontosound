@@ -4,8 +4,9 @@ import { localDataRoot } from '$lib/server/config';
 import { herdSettings } from '$lib/server/herdSettings';
 import { BUILT_IN_SYNTH, type Soundfont, type SoundfontChoice } from '$lib/soundfonts';
 import type { User } from '$lib/dbEntities/user';
+import { apiUrl } from '$lib/api';
 
-/** Folders of MIDI.js files, served by `/api/soundfont/<folder>/<file>` */
+/** Folders of MIDI.js files, each a soundfont: its name the folder's, its files in the API */
 const soundfontsRoot = `${localDataRoot}/soundfonts`;
 
 /** The built-in synth, the folders in data/soundfonts, then the herd settings' URLs */
@@ -13,9 +14,14 @@ export async function listSoundfonts(): Promise<Soundfont[]> {
     const folders = await fs.readdir(soundfontsRoot, { withFileTypes: true }).catch(() => []);
     const local = folders
         .filter(entry => entry.isDirectory())
-        .map(entry => ({ name: entry.name, url: `/api/soundfont/${encodeURIComponent(entry.name)}/` }));
+        .map(entry => ({ name: entry.name, url: soundfontUrl(entry.name) }));
     const all = [BUILT_IN_SYNTH, ...local, ...herdSettings().soundfonts];
     return all.filter((soundfont, i) => all.findIndex(other => other.name == soundfont.name) == i);
+}
+
+/** Where a soundfont of data/soundfonts is: the player adds its files' names */
+function soundfontUrl(name: string): string {
+    return apiUrl('GET /soundfonts/[soundfont]/[file]', { params: { soundfont: name, file: '' } });
 }
 
 /** The user's last pick, else the herd's default, else the first soundfont there is */
@@ -26,8 +32,8 @@ export async function soundfontChoice(user: User | undefined): Promise<Soundfont
     return { soundfonts, selected };
 }
 
-/** A file in a soundfont folder: names only, nothing outside it */
-export async function readSoundfontFile(folder: string, file: string): Promise<Buffer> {
-    if ([folder, file].some(name => name.includes('/') || name.includes('\\') || name.startsWith('.'))) error(400, "Invalid name");
-    return fs.readFile(`${soundfontsRoot}/${folder}/${file}`).catch(() => error(404, "No such soundfont file"));
+/** A file of a soundfont: names only, nothing outside its folder */
+export async function readSoundfontFile(soundfont: string, file: string): Promise<Buffer> {
+    if ([soundfont, file].some(name => name.includes('/') || name.includes('\\') || name.startsWith('.'))) error(400, "Invalid name");
+    return fs.readFile(`${soundfontsRoot}/${soundfont}/${file}`).catch(() => error(404, "No such soundfont file"));
 }

@@ -3,7 +3,8 @@
     import { Button } from 'flowbite-svelte';
     import Fa from 'svelte-fa';
     import { fileTypeLabel } from '$lib/songFiles/fileTypes';
-    import { formatSize, type SongFile } from '$lib/songFiles/songFile';
+    import type { SongFile } from '$lib/api/songbook';
+    import { formatSize } from '$lib/songFiles/songFile';
     import FileIcon from '../songFolder/FileIcon.svelte';
 
     /** A file Brontosound can't show, and the way to get it */
@@ -16,6 +17,6 @@
     <FileIcon {file} width={56} downloadOnly />
     <div class="mt-1 text-xl font-bold text-gray-900">{file.name}</div>
     <p class="max-w-md text-sm text-gray-600">Brontosound can't show this file. Download it to open it on your device.</p>
-    <Button href={downloadUrl} class="mt-2"><Fa icon={faDownload} class="me-2" />Download {file.name}</Button>
+    <Button href={downloadUrl} download={file.name} class="mt-2"><Fa icon={faDownload} class="me-2" />Download {file.name}</Button>
     <span class="text-[13px] text-gray-500">{details}</span>
 </div>

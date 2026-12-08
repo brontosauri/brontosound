@@ -3,7 +3,7 @@ import TypeOrm from '$lib/db';
 import { Band, BandRole, BandStorage, Membership } from '$lib/dbEntities/band';
 import { endBandSession } from './backline/liveSession';
 import { removeHerdFolder } from './bands';
-import { claimHandle, validHandle } from './handles';
+import { claimHandle } from './handles';
 import { deletePicture } from './pictures';
 import { emailSuspension } from './suspensions';
 
@@ -61,14 +61,13 @@ export async function restoreBand(id: number): Promise<void> {
 }
 
 /** A new handle for the band: the old one is free for others. Its herd storage folder stays where it is */
-export async function renameBandHandle(id: number, handle: unknown): Promise<void> {
+export async function renameBandHandle(id: number, handle: string): Promise<void> {
     await findBand(id);
-    const newHandle = validHandle(handle);
-    await claimHandle(newHandle, async () => (await TypeOrm.getRepository(Band)).update(id, { handle: newHandle }));
+    await claimHandle(handle, async () => (await TypeOrm.getRepository(Band)).update(id, { handle }));
 }
 
 /** Deletes the band, all it has, and its herd storage folder, once `confirmation` is its handle. Its own WebDAV is left alone */
-export async function deleteBand(id: number, confirmation: unknown): Promise<void> {
+export async function deleteBand(id: number, confirmation: string): Promise<void> {
     const band = await findBand(id);
     if (confirmation !== band.handle) error(400, `Type the band's handle, ${band.handle}, to delete it`);
     await (await TypeOrm.getRepository(Band)).delete(id); // its rows go with it (onDelete: CASCADE)

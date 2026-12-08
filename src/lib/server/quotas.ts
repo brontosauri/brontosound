@@ -63,7 +63,9 @@ async function folderBytes(folder: string): Promise<number> {
     const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
     const sizes = await Promise.all(entries.map(entry => {
         const full = path.join(folder, entry.name);
-        return entry.isDirectory() ? folderBytes(full) : entry.isFile() ? stat(full).then(s => s.size) : 0;
+        if (entry.isDirectory()) return folderBytes(full);
+        if (entry.isFile()) return stat(full).then(s => s.size);
+        return 0;
     }));
     return sizes.reduce((sum, size) => sum + size, 0);
 }

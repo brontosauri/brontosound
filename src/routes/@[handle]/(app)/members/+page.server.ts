@@ -1,21 +1,25 @@
-import { fail, isHttpError, redirect } from '@sveltejs/kit';
+import { redirect } from '@sveltejs/kit';
+import { z } from 'zod';
 import { BandRole, type Band } from '$lib/dbEntities/band';
 import { bandAppUrl } from '$lib/misc';
+import { Handle, Id } from '$lib/schemas';
+import { formAction, NoFields } from '$lib/server/forms';
 import { herdSettings, Registrations } from '$lib/server/herdSettings';
-import { oneOf } from '$lib/server/input';
-import { bandLink, createLink, inputDay, revokeLink, updateLink, validUntilRange } from '$lib/server/inviteLinks';
+import { bandLink, createLink, inputDay, LinkForm, revokeLink, updateLink, validUntilRange } from '$lib/server/inviteLinks';
 import { inviteUser, listInvites, listMembers, removeMember, revokeInvite, setInviteRole, setRole } from '$lib/server/members';
 import { memberSeats, roomLeft } from '$lib/server/quotas';
-import { requireBandPermission } from '$lib/server/session';
+import { authorize } from '$lib/server/access';
+import { can } from '$lib/permissions';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals, url }) => {
-    const { band } = requireBandPermission(locals, 'band.read');
-    const manages = locals.brontoSession!.permissions.includes('members.manage');
+    const { band } = authorize(locals.access, 'band.read');
+    const manages = can(locals.access, 'members.manage');
+    const forOwners = manages ? await ownerView(band, url.origin) : undefined;
     return {
         breadcrumb: [{ title: "Members", href: bandAppUrl(band.handle, "/members") }],
-        members: (await listMembers(band)).map(({ id, role, joinedDate, user }) => ({ id, role, joinedDate, userId: user.id, name: user.name, handle: user.handle })),
-        ...(manages && await ownerView(band, url.origin)),
+        members: await listMembers(band),
+        ...forOwners,
     };
 }) satisfies PageServerLoad;
 
@@ -32,44 +36,26 @@ async function ownerView(band: Band, origin: string) {
     };
 }
 
-/** Runs an owner's change; its expected errors (an only owner, a missing row) reach the page as a message */
-async function asOwner<T extends object>(locals: App.Locals, request: Request, change: (band: Band, form: FormData) => Promise<T | void>) {
-    const { band } = requireBandPermission(locals, 'members.manage');
-    try {
-        return await change(band, await request.formData()) ?? {};
-    } catch (e) {
-        if (isHttpError(e)) return fail(e.status, { error: e.body.message });
-        throw e;
-    }
-}
-
-const linkInput = (form: FormData) => ({ places: form.get('places'), until: form.get('until') });
+const Role = z.enum(BandRole);
 
 export const actions = {
-    setRole: async ({ request, locals }) => asOwner(locals, request, (band, form) =>
-        setRole(band, Number(form.get('member')), oneOf(form.get('role'), BandRole, 'role'))),
-    remove: async ({ request, locals }) => asOwner(locals, request, (band, form) =>
-        removeMember(band, Number(form.get('member')))),
-    invite: async ({ request, locals }) => asOwner(locals, request, (band, form) =>
-        inviteUser(band, oneOf(form.get('role'), BandRole, 'role'), locals.brontoSession!.user, form.get('handle')).then(() => {})),
-    setInviteRole: async ({ request, locals }) => asOwner(locals, request, (band, form) =>
-        setInviteRole(band, Number(form.get('invite')), oneOf(form.get('role'), BandRole, 'role'))),
-    revokeInvite: async ({ request, locals }) => asOwner(locals, request, (band, form) =>
-        revokeInvite(band, Number(form.get('invite')))),
-    createLink: async ({ request, locals }) => asOwner(locals, request, (band, form) =>
-        createLink(band, locals.brontoSession!.user, linkInput(form))),
-    updateLink: async ({ request, locals }) => asOwner(locals, request, (band, form) =>
-        updateLink(band, linkInput(form))),
-    revokeLink: async ({ request, locals }) => asOwner(locals, request, band => revokeLink(band)),
+    setRole: formAction('members.manage', z.object({ member: Id, role: Role }), ({ access, fields }) =>
+        setRole(access.band, fields.member, fields.role)),
+    remove: formAction('members.manage', z.object({ member: Id }), ({ access, fields }) =>
+        removeMember(access.band, fields.member)),
+    invite: formAction('members.manage', z.object({ handle: Handle, role: Role }), async ({ access, fields }) => {
+        await inviteUser(access.band, fields.role, access.user, fields.handle);
+    }),
+    setInviteRole: formAction('members.manage', z.object({ invite: Id, role: Role }), ({ access, fields }) =>
+        setInviteRole(access.band, fields.invite, fields.role)),
+    revokeInvite: formAction('members.manage', z.object({ invite: Id }), ({ access, fields }) =>
+        revokeInvite(access.band, fields.invite)),
+    createLink: formAction('members.manage', LinkForm, ({ access, fields }) => createLink(access.band, access.user, fields)),
+    updateLink: formAction('members.manage', LinkForm, ({ access, fields }) => updateLink(access.band, fields)),
+    revokeLink: formAction('members.manage', NoFields, ({ access }) => revokeLink(access.band)),
     // Anyone may leave, but the band keeps an owner
-    leave: async ({ locals }) => {
-        const { band } = requireBandPermission(locals, 'band.read');
-        try {
-            await removeMember(band, locals.membership!.id);
-        } catch (e) {
-            if (isHttpError(e)) return fail(e.status, { error: e.body.message }); // its only owner
-            throw e;
-        }
+    leave: formAction('band.read', NoFields, async ({ access }) => {
+        await removeMember(access.band, access.user.id);
         redirect(303, '/home');
-    },
+    }),
 } satisfies Actions;

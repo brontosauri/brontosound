@@ -1,9 +1,12 @@
-import { error, fail, isHttpError } from '@sveltejs/kit';
-import { BreachedPasswords, herdSettings, Registrations, saveHerdSettings, type HerdSettingsData } from '$lib/server/herdSettings';
+import { error } from '@sveltejs/kit';
+import { z } from 'zod';
+import { BreachedPasswords, herdSettings, Registrations, saveHerdSettings } from '$lib/server/herdSettings';
 import { herdSettingEntries } from '$lib/server/herdSettingEntries';
-import { requireHerdAdmin } from '$lib/server/admin';
-import { settingsFromForm } from '$lib/server/settingsForm';
-import { text } from '$lib/server/input';
+import { authorize } from '$lib/server/access';
+import { AllFields, formAction } from '$lib/server/forms';
+import { settingsFields } from '$lib/server/settingsForm';
+import { parse } from '$lib/server/validation';
+import { Email, optional } from '$lib/schemas';
 import { listSoundfonts } from '$lib/server/soundfonts';
 import { testSmtp } from '$lib/server/mail';
 import { MAPS_PROVIDERS } from '$lib/maps/providers';
@@ -17,7 +20,8 @@ const EMAIL_SECTION = 'email';
 /** The herd settings form, with the saved values. `origin`: this site's, for Google's redirect URI */
 async function sections(origin: string): Promise<SettingsSection[]> {
     const { text, number, toggle, secret, lines, choice } = herdSettingEntries();
-    const soundfonts = [{ value: '', name: 'The first one after the synth' }, ...(await listSoundfonts()).map(({ name }) => ({ value: name, name }))];
+    const added = (await listSoundfonts()).map(({ name }) => ({ value: name, name }));
+    const soundfonts = [{ value: '', name: 'The first one after the synth' }, ...added];
     return [
         { id: "herd", title: "Herd", entries: [
             text("Herd name", "herdName"),
@@ -79,65 +83,49 @@ async function sections(origin: string): Promise<SettingsSection[]> {
 }
 
 export const load = (async ({ locals, url }) => {
-    requireHerdAdmin(locals);
+    authorize(locals.access, 'herd.admin');
     return {
         pageTitle: "Herd settings",
         breadcrumb: [{ title: "Herd settings" }],
         sections: await sections(url.origin),
         soundfonts: herdSettings().soundfonts,
-        testEmailTo: locals.brontoSession!.user.email ?? '',
+        testEmailTo: authorize(locals.access, 'herd.admin').user.email ?? '',
     };
 }) satisfies PageServerLoad;
 
-/** Saves a change; its expected errors (a value refused) reach the page as a message */
-async function save(changes: () => Promise<Partial<HerdSettingsData>>) {
-    try {
-        await saveHerdSettings(await changes());
-        return { saved: true };
-    } catch (e) {
-        if (isHttpError(e)) return fail(e.status, { error: e.body.message });
-        throw e;
-    }
+/** The fields of section `id`, parsed: what to save */
+async function sectionValues(id: unknown, fields: object, origin: string) {
+    const section = (await sections(origin)).find(section => section.id == id);
+    if (!section) error(400, 'No such section');
+    return parse(settingsFields(section.entries), fields);
 }
+
+const SoundfontForm = z.object({
+    name: z.string().trim().min(1, 'A soundfont needs a name').max(100),
+    url: z.string().trim().regex(/^https:\/\/[^/]/, 'A soundfont needs an https:// address').max(2000),
+});
 
 export const actions = {
     // One section's settings: the form sends only its fields
-    save: async ({ request, locals, url }) => {
-        requireHerdAdmin(locals);
-        const form = await request.formData();
-        return save(async () => {
-            const section = (await sections(url.origin)).find(section => section.id == form.get('section'));
-            if (!section) error(400, 'No such section');
-            return settingsFromForm(section.entries, form);
-        });
-    },
-    addSoundfont: async ({ request, locals }) => {
-        requireHerdAdmin(locals);
-        const form = await request.formData();
-        return save(async () => {
-            const name = text(form.get('name') ?? '', 'name').trim(), url = text(form.get('url') ?? '', 'url').trim();
-            if (!name || !/^https:\/\/[^/]/.test(url)) error(400, 'A soundfont needs a name and an https:// address');
-            if ((await listSoundfonts()).some(soundfont => soundfont.name == name)) error(409, `There's already a soundfont called ${name}`);
-            return { soundfonts: [...herdSettings().soundfonts, { name, url }] };
-        });
-    },
+    save: formAction('herd.admin', AllFields.extend({ section: z.string() }), async ({ fields, event }) => {
+        await saveHerdSettings(await sectionValues(fields.section, fields, event.url.origin));
+        return { saved: true };
+    }),
+    addSoundfont: formAction('herd.admin', SoundfontForm, async ({ fields: { name, url } }) => {
+        if ((await listSoundfonts()).some(soundfont => soundfont.name == name)) error(409, `There's already a soundfont called ${name}`);
+        await saveHerdSettings({ soundfonts: [...herdSettings().soundfonts, { name, url }] });
+        return { saved: true };
+    }),
+    removeSoundfont: formAction('herd.admin', z.object({ name: z.string() }), async ({ fields }) => {
+        await saveHerdSettings({ soundfonts: herdSettings().soundfonts.filter(soundfont => soundfont.name != fields.name) });
+        return { saved: true };
+    }),
     // The outgoing email fields as they are in the form, saved or not: they stay there to fix
-    testEmail: async ({ request, locals, url }) => {
-        requireHerdAdmin(locals);
-        const form = await request.formData();
-        try {
-            const entries = (await sections(url.origin)).find(section => section.id == EMAIL_SECTION)!.entries;
-            const to = text(form.get('testEmailTo') ?? '', 'test email address').trim();
-            await testSmtp({ ...herdSettings(), ...settingsFromForm(entries, form) }, to);
-            return { smtpWorks: true, emailed: to };
-        } catch (e) {
-            if (isHttpError(e)) return fail(e.status, { smtpError: e.body.message });
-            throw e;
-        }
-    },
-    removeSoundfont: async ({ request, locals }) => {
-        requireHerdAdmin(locals);
-        const name = (await request.formData()).get('name');
-        return save(async () => ({ soundfonts: herdSettings().soundfonts.filter(soundfont => soundfont.name != name) }));
-    },
+    // Without an address, it only connects
+    testEmail: formAction('herd.admin', AllFields.extend({ testEmailTo: optional(Email) }), async ({ fields, event }) => {
+        const smtp = await sectionValues(EMAIL_SECTION, fields, event.url.origin);
+        const to = fields.testEmailTo ?? '';
+        await testSmtp({ ...herdSettings(), ...smtp }, to);
+        return { smtpWorks: true, emailed: to };
+    }, 'smtpError'),
 } satisfies Actions;

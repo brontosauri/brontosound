@@ -1,4 +1,5 @@
-import { error, redirect, type Cookies } from '@sveltejs/kit';
+import { redirect, type Cookies } from '@sveltejs/kit';
+import { authorize } from '$lib/server/access';
 import type { User } from '$lib/dbEntities/user';
 import { isMember } from '$lib/server/bands';
 import { findLink, joinWithLink, joiningBand } from '$lib/server/inviteLinks';
@@ -10,7 +11,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load = (async ({ params, locals, cookies }) => {
     const found = await findLink(params.token);
     if (!found || found.end) return { closed: { reason: found?.end ?? null, bandName: found?.link.band.name ?? null } };
-    const user = locals.brontoSession?.user;
+    const { user } = locals.access;
     const member = !!user && await isMember(user.id, found.link.band.id);
     if (user && !member && cameBackToJoin(cookies, params.token)) await joinAndGo(params.token, user);
     return {
@@ -34,7 +35,6 @@ async function joinAndGo(token: string, user: User): Promise<never> {
 
 export const actions = {
     default: async ({ params, locals }) => {
-        if (!locals.brontoSession) error(403, 'Sign in first');
-        await joinAndGo(params.token, locals.brontoSession.user);
+        await joinAndGo(params.token, authorize(locals.access, 'account.write').user);
     },
 } satisfies Actions;

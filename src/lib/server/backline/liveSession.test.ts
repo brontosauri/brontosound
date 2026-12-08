@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../herdSettings', () => ({ herdSettings: () => ({ backlineStunServers: ['stun:stun.example:3478'] }) }));
 
-import { admitGuest, announce, clientFor, dropHost, dropHostOf, hostFor, join, liveBackline, mayEnter, toClients, toHost } from './liveSession';
+import { admitGuest, announce, clientFor, dropHost, dropHostOf, hostFor, isLiveGuest, join, liveBackline, toClients, toHost } from './liveSession';
 import { Mailbox } from './mailbox';
 
 const BAND = 1, OTHER_BAND = 2;
@@ -36,18 +36,16 @@ describe('live session', () => {
         expect(liveBackline(OTHER_BAND)).toBeNull();
     });
 
-    it('lets members in, and others with a guest token for the PIN when shared publicly', () => {
-        expect(mayEnter(BAND, true, undefined)).toBe(false); // nothing is live
+    it('lets visitors in with a guest token for the PIN, while shared publicly', () => {
         announce(backline);
-        expect(mayEnter(BAND, true, undefined)).toBe(true);
         expect(admitGuest(BAND, '000000')).toBeNull();
         expect(admitGuest(BAND, '')).toBeNull();
         const token = admitGuest(BAND, '123456')!;
-        expect(mayEnter(BAND, false, token)).toBe(true);
-        expect(mayEnter(BAND, false, '123456')).toBe(false); // the PIN itself is no pass
-        expect(mayEnter(BAND, false, 'made-up')).toBe(false);
+        expect(isLiveGuest(BAND, token)).toBe(true);
+        expect(isLiveGuest(BAND, '123456')).toBe(false); // the PIN itself is no pass
+        expect(isLiveGuest(BAND, 'made-up')).toBe(false);
         announce({ ...backline, public: false });
-        expect(mayEnter(BAND, false, token)).toBe(false);
+        expect(isLiveGuest(BAND, token)).toBe(false);
         expect(admitGuest(BAND, '123456')).toBeNull();
     });
 
@@ -55,12 +53,12 @@ describe('live session', () => {
         announce(backline);
         const token = admitGuest(BAND, '123456')!;
         announce({ ...backline, page: '<p>new page</p>' });
-        expect(mayEnter(BAND, false, token)).toBe(true);
+        expect(isLiveGuest(BAND, token)).toBe(true);
         announce({ ...backline, pin: '654321' });
-        expect(mayEnter(BAND, false, token)).toBe(false);
+        expect(isLiveGuest(BAND, token)).toBe(false);
         const next = admitGuest(BAND, '654321')!;
         announce({ ...backline, pin: '654321', instance: 'b' });
-        expect(mayEnter(BAND, false, next)).toBe(false);
+        expect(isLiveGuest(BAND, next)).toBe(false);
     });
 
     it('passes messages both ways', async () => {
@@ -114,8 +112,8 @@ describe("bands' live sessions", () => {
 
         expect(admitGuest(BAND, '999999')).toBeNull();
         const token = admitGuest(OTHER_BAND, '999999')!;
-        expect(mayEnter(BAND, false, token)).toBe(false);
-        expect(mayEnter(OTHER_BAND, false, token)).toBe(true);
+        expect(isLiveGuest(BAND, token)).toBe(false);
+        expect(isLiveGuest(OTHER_BAND, token)).toBe(true);
 
         const anna = join(BAND, 'user:1', 'Anna', false, 2)!;
         toClients(hostFor(OTHER_BAND, 'z', 'other'), [{ c: anna, m: 'not for Anna' }]);

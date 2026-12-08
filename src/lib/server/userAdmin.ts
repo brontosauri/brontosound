@@ -4,7 +4,7 @@ import TypeOrm from '$lib/db';
 import { Invite, Membership } from '$lib/dbEntities/band';
 import { HerdRole, PasswordLink, User, UserAccount, Visibility } from '$lib/dbEntities/user';
 import { removeLinksOf } from './backline/links';
-import { claimHandle, validHandle } from './handles';
+import { claimHandle } from './handles';
 import { bandsOnlyOwnedBy } from './members';
 import { deletePicture } from './pictures';
 import { emailSuspension } from './suspensions';
@@ -91,10 +91,9 @@ export async function restoreUser(id: number): Promise<void> {
 }
 
 /** A new handle for the user: the old one is free for others */
-export async function renameUserHandle(id: number, handle: unknown): Promise<void> {
+export async function renameUserHandle(id: number, handle: string): Promise<void> {
     await findUser(id);
-    const newHandle = validHandle(handle);
-    await claimHandle(newHandle, async () => (await TypeOrm.getRepository(User)).update(id, { handle: newHandle }));
+    await claimHandle(handle, async () => (await TypeOrm.getRepository(User)).update(id, { handle }));
 }
 
 export async function removeUser(id: number, by: User): Promise<void> {

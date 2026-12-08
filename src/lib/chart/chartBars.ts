@@ -1,5 +1,6 @@
 import type { BarRange, ChartTimeline, TimelineSection } from '$lib/chords/chartTimeline';
 import { isPlayed, type Chart, type ChartLine } from './chart';
+import { isWordStart } from './chartEdits';
 
 /**
  * Bars, for a chart in Bars (docs/bronto.md): each `|` in a line starts a bar, and the words before the first one
@@ -46,7 +47,6 @@ export interface BarGuess {
 }
 
 const NO_GUESS: BarGuess = { at: [], emptyAfter: 0 };
-const startsWord = (text: string, i: number) => i >= 0 && i < text.length && /[^\s|]/.test(text[i]) && (i == 0 || /[\s|]/.test(text[i - 1]));
 
 /**
  * The bars per line spread evenly over the words, from the first chord when it comes in the first half of the line
@@ -68,7 +68,7 @@ export function guessBars(chart: Chart, line: ChartLine): BarGuess {
     const downbeat = chordsAt.length && chordsAt[0] <= end / 2 ? chordsAt[0] : firstWord;
     const hasChord = (i: number) => chordsAt.includes(i);
     const candidates: number[] = [];
-    for (let i = downbeat + 1; i < end; i++) if (startsWord(text, i) || hasChord(i)) candidates.push(i);
+    for (let i = downbeat + 1; i < end; i++) if (isWordStart(text, i) || hasChord(i)) candidates.push(i);
 
     const at = [downbeat];
     for (let bar = 1; bar < count; bar++) {
@@ -81,9 +81,12 @@ export function guessBars(chart: Chart, line: ChartLine): BarGuess {
     return { at, emptyAfter: count - at.length };
 }
 
+/** Where the text's bar lines are */
+export const barLinePositions = (text: string): number[] => [...text].flatMap((char, i) => char == '|' ? [i] : []);
+
 /** Where a line's bars start: at its bar lines, else where they're guessed */
 export const barStarts = (line: ChartLine, guess: BarGuess): number[] =>
-    line.text.includes('|') ? [...line.text].flatMap((char, i) => char == '|' ? [i] : []) : guess.at;
+    line.text.includes('|') ? barLinePositions(line.text) : guess.at;
 
 /** The line with its placeholders as bar lines: `|` before each guessed downbeat, ` |` for each empty bar */
 export function withGuessedBars(line: ChartLine, guess: BarGuess): ChartLine {

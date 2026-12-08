@@ -19,40 +19,45 @@
   const redirectTo = /^\/(?![/\\])/.test(asked) ? asked : '/home';
   // The password was right; two-step verification asks for the code too (the form keeps email and password)
   let asksCode = $derived(['two_step_required', 'two_step_invalid'].includes(page.form?.credentialsError));
-  let infoMessage = $derived(
-    page.form?.credentialsError === 'two_step_required' ? "Enter the 6-digit code from your authenticator app."
-    : page.url.searchParams.has('twoStepOn') ? "Two-step verification is on. Sign in with your password and a code."
-    : page.url.searchParams.has('passwordChanged') ? "Password changed. Sign in with your new password."
-    : page.url.searchParams.has('joined') ? "Welcome to the herd! Sign in with your new account."
-    : page.url.searchParams.has('confirm') ? "Welcome to the herd! We sent you an email: follow its link to confirm your address, then sign in."
-    : page.url.searchParams.has('confirmed') ? "Your email is confirmed. Sign in."
-    : null
-  );
-  let errorMessage = $derived(
-    page.form?.credentialsError === 'too_many_attempts' ? "Too many attempts. Try again in 15 minutes."
-    : page.form?.credentialsError === 'slow_down' ? "Too many failed attempts for this account. Wait a minute and try again."
-    : page.form?.credentialsError === 'two_step_invalid' ? "Wrong code. Enter the one your app shows now."
-    : page.form?.credentialsError === 'busy' ? "Too many sign-ins right now. Try again in a moment."
-    : page.form?.credentialsError === 'unconfirmed' ? "Confirm your email first: follow the link we sent you."
-    : page.form?.credentialsError === 'suspended' ? `The herd's admins suspended your account${page.form.suspensionReason ? `: ${page.form.suspensionReason}` : '.'}`
-    : page.form?.credentialsError && !asksCode ? "Invalid credentials."
-    : page.url.searchParams.has('error') ? (authErrors[page.url.searchParams.get('error') ?? ''] ?? "Sign-in failed.")
-    : null
-  );
+  let infoMessage = $derived.by(() => {
+    const params = page.url.searchParams;
+    if (page.form?.credentialsError === 'two_step_required') return "Enter the 6-digit code from your authenticator app.";
+    if (params.has('twoStepOn')) return "Two-step verification is on. Sign in with your password and a code.";
+    if (params.has('passwordChanged')) return "Password changed. Sign in with your new password.";
+    if (params.has('joined')) return "Welcome to the herd! Sign in with your new account.";
+    if (params.has('confirm')) return "Welcome to the herd! We sent you an email: follow its link to confirm your address, then sign in.";
+    if (params.has('confirmed')) return "Your email is confirmed. Sign in.";
+    return null;
+  });
+  let errorMessage = $derived.by(() => {
+    const problem = page.form?.credentialsError;
+    if (problem === 'too_many_attempts') return "Too many attempts. Try again in 15 minutes.";
+    if (problem === 'slow_down') return "Too many failed attempts for this account. Wait a minute and try again.";
+    if (problem === 'two_step_invalid') return "Wrong code. Enter the one your app shows now.";
+    if (problem === 'busy') return "Too many sign-ins right now. Try again in a moment.";
+    if (problem === 'unconfirmed') return "Confirm your email first: follow the link we sent you.";
+    if (problem === 'suspended') {
+      const reason = page.form?.suspensionReason;
+      return `The herd's admins suspended your account${reason ? `: ${reason}` : '.'}`;
+    }
+    if (problem && !asksCode) return "Invalid credentials.";
+    if (page.url.searchParams.has('error')) return authErrors[page.url.searchParams.get('error') ?? ''] ?? "Sign-in failed.";
+    return null;
+  });
 </script>
   
 <BrontoHeader />
 
 <main class="flex min-h-[calc(100vh-4rem)] items-center justify-center px-6 pb-28 pt-12">
-  {#if page.data.brontoSession}
+  {#if page.data.user}
     <div>
         <Card padding="md">
             <div class="flex flex-col items-center pb-4">
                 <p class="mb-3">You are signed in as</p>
-                {#if page.data.brontoSession.auth.user?.image}
-                    <Avatar size="lg" src={page.data.brontoSession.auth.user.image} />
+                {#if page.data.avatar}
+                    <Avatar size="lg" src={page.data.avatar} />
                 {/if}
-                <h5 class="mb-1 text-xl font-medium text-gray-900 dark:text-white">{page.data.brontoSession.user?.name ?? "User"}</h5>
+                <h5 class="mb-1 text-xl font-medium text-gray-900 dark:text-white">{page.data.user.name}</h5>
                 <!-- <span class="text-sm text-gray-500 dark:text-gray-400">Visual Designer</span> -->
                 <div class="flex mt-4 space-x-3 rtl:space-x-reverse lg:mt-6">
                     <Button href={redirectTo}>Go to Home</Button>

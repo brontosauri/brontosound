@@ -5,10 +5,12 @@
     import type { ActionData } from "./$types";
 
     let { to, form }: { to: string, form: ActionData } = $props();
-    const status = $derived(
-        form?.smtpError ? { state: 'failed' as const, message: form.smtpError }
-        : form && 'smtpWorks' in form ? { state: 'done' as const, message: `It works: ${form.emailed ? `sent a test email to ${form.emailed}` : 'connected and signed in'}. Save to keep these values.` }
-        : null);
+    const status = $derived.by(() => {
+        if (form?.smtpError) return { state: 'failed' as const, message: form.smtpError };
+        if (!form || !('smtpWorks' in form)) return null;
+        const done = form.emailed ? `sent a test email to ${form.emailed}` : 'connected and signed in';
+        return { state: 'done' as const, message: `It works: ${done}. Save to keep these values.` };
+    });
 </script>
 
 <div class="space-y-3 rounded-lg bg-gray-50 p-4">

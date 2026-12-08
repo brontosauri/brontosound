@@ -5,15 +5,6 @@ import { User } from '$lib/dbEntities/user';
 
 // Users and bands share one namespace of handles: `/@lucia`, `/@the-ammonites` (later `@lucia@<herd>`)
 
-const HANDLE = /^[a-z0-9][a-z0-9._-]{0,28}[a-z0-9]$/;
-
-/** A handle to claim: 2 to 30 lowercase letters, digits, dots, hyphens and underscores, starting and ending with a letter or digit */
-export function validHandle(value: unknown): string {
-    const handle = typeof value == 'string' ? value.trim().toLowerCase().replace(/^@/, '') : '';
-    if (!HANDLE.test(handle)) error(400, 'A handle has 2 to 30 letters, digits, dots, hyphens or underscores, and starts and ends with a letter or digit');
-    return handle;
-}
-
 /** Not a user's or band's, nor a login (`admin`): people sign in with their handle */
 export async function isHandleFree(handle: string): Promise<boolean> {
     const db = await TypeOrm.getDb();

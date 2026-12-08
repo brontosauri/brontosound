@@ -1,15 +1,19 @@
-import { fail, isHttpError, redirect } from '@sveltejs/kit';
-import { BandStorage, type Band } from '$lib/dbEntities/band';
+import { redirect } from '@sveltejs/kit';
+import { z } from 'zod';
+import { BandStorage } from '$lib/dbEntities/band';
 import { bandAppUrl } from '$lib/misc';
+import { BandName } from '$lib/schemas';
 import { deleteBand } from '$lib/server/bandAdmin';
-import { renameBand, saveBandProfile, saveBandStorage, saveLogo, testWebdav } from '$lib/server/bandSettings';
+import { BandProfileForm, renameBand, saveBandProfile, saveBandStorage, saveLogo, StorageForm, testWebdav, WebdavForm } from '$lib/server/bandSettings';
+import { formAction } from '$lib/server/forms';
+import { PictureForm } from '$lib/server/pictures';
 import { herdSettings } from '$lib/server/herdSettings';
 import { herdStorage } from '$lib/server/quotas';
-import { requireBandPermission } from '$lib/server/session';
+import { authorize } from '$lib/server/access';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals }) => {
-    const { band } = requireBandPermission(locals, 'band.read');
+    const { band } = authorize(locals.access, 'band.read');
     return {
         pageTitle: "Settings",
         breadcrumb: [{ title: "Settings", href: bandAppUrl(band.handle, "/settings") }],
@@ -29,44 +33,26 @@ export const load = (async ({ locals }) => {
     };
 }) satisfies PageServerLoad;
 
-/** Runs an owner's change; its expected errors reach the page as a message */
-async function asOwner<T extends object>(locals: App.Locals, request: Request, change: (band: Band, form: FormData) => Promise<T>) {
-    const { band } = requireBandPermission(locals, 'band.manage');
-    const form = await request.formData();
-    try {
-        return await change(band, form);
-    } catch (e) {
-        if (isHttpError(e)) return fail(e.status, { error: e.body.message });
-        throw e;
-    }
-}
-
 export const actions = {
-    rename: async ({ request, locals }) => asOwner(locals, request, async (band, form) => {
-        await renameBand(band, form.get('name'));
+    rename: formAction('band.manage', z.object({ name: BandName }), async ({ access, fields }) => {
+        await renameBand(access.band, fields.name);
         return { saved: 'general' };
     }),
-    uploadLogo: async ({ request, locals }) => asOwner(locals, request, async (band, form) => {
-        await saveLogo(band, form.get('picture'));
+    uploadLogo: formAction('band.manage', PictureForm, async ({ access, fields }) => {
+        await saveLogo(access.band, fields.picture);
         return { saved: 'general' };
     }),
-    saveProfile: async ({ request, locals }) => asOwner(locals, request, async (band, form) => {
-        await saveBandProfile(band, form);
+    saveProfile: formAction('band.manage', BandProfileForm, async ({ access, fields }) => {
+        await saveBandProfile(access.band, fields);
         return { saved: 'profile' };
     }),
-    saveStorage: async ({ request, locals }) => asOwner(locals, request, async (band, form) => {
-        await saveBandStorage(band, form);
+    saveStorage: formAction('band.manage', StorageForm, async ({ access, fields }) => {
+        await saveBandStorage(access.band, fields);
         return { saved: 'storage' };
     }),
-    testStorage: async ({ request, locals }) => asOwner(locals, request, async (band, form) => ({ test: await testWebdav(band, form) })),
-    delete: async ({ request, locals }) => {
-        const { band } = requireBandPermission(locals, 'band.manage');
-        try {
-            await deleteBand(band.id, (await request.formData()).get('confirmation'));
-        } catch (e) {
-            if (isHttpError(e)) return fail(e.status, { deleteError: e.body.message });
-            throw e;
-        }
+    testStorage: formAction('band.manage', WebdavForm, async ({ access, fields }) => ({ test: await testWebdav(access.band, fields) })),
+    delete: formAction('band.manage', z.object({ confirmation: z.string() }), async ({ access, fields }) => {
+        await deleteBand(access.band.id, fields.confirmation);
         redirect(303, '/home');
-    },
+    }, 'deleteError'),
 } satisfies Actions;
