@@ -4,12 +4,12 @@
     import { Badge, Button, Checkbox, Input, Label, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from "flowbite-svelte";
     import { API_ROOT } from "$lib/api";
     import { SCOPES } from "$lib/api/scopes";
-    import { formatDate } from "$lib/dates";
+    import { formatDate } from "$lib/ui/dates";
     import ConfirmBar from "$lib/components/controls/ConfirmBar.svelte";
     import FormStatus from "$lib/components/FormStatus.svelte";
     import ShownOnce from "$lib/components/ShownOnce.svelte";
     import SettingsCard from "$lib/components/settings/SettingsCard.svelte";
-    import type { TokenView } from "$lib/server/apiTokens";
+    import type { TokenView } from "$lib/server/auth/apiTokens";
 
     let { tokens, created, error }: {
         tokens: TokenView[],

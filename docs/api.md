@@ -8,12 +8,12 @@ What stays out of the API, as form actions: signing up and in, profile, tokens, 
 
 - **Uniform**: every endpoint has the same shape. Plural nouns, ids in the path, `GET` reads, `POST` creates, `PATCH` changes the fields sent, `PUT` replaces, `DELETE` removes. Every name is checked for meaning.
 - **One error payload**: `{ message }`, from SvelteKit's `error()`, with the status that says what went wrong: 400 names the invalid field, then 401, 403 with the reason, 404, 405, 409, 410, 413, 415. 500 only for the unexpected (`handleError`). OAuth's endpoints answer as OAuth has it (`{ error, error_description }`).
-- **One validation model**: zod schemas, for endpoints (`endpoint()`) and form actions (`formAction()`: permission, fields, refusals as `fail()`) alike, parsed by `parse()` ([validation.ts](../src/lib/server/validation.ts)): a schema's own message as it is, zod's after the field's name. Shared fields (`Id`, `Email`, `Handle`, `Checkbox`…) in [schemas.ts](../src/lib/schemas.ts); a form's schema next to the server function it feeds (`ProfileForm`, `saveProfile`).
+- **One validation model**: zod schemas, for endpoints (`endpoint()`) and form actions (`formAction()`: permission, fields, refusals as `fail()`) alike, parsed by `parse()` ([validation.ts](../src/lib/server/http/validation.ts)): a schema's own message as it is, zod's after the field's name. Shared fields (`Id`, `Email`, `Handle`, `Checkbox`…) in [schemas.ts](../src/lib/schemas.ts); a form's schema next to the server function it feeds (`ProfileForm`, `saveProfile`).
 - **One type per resource**: the API's (`src/lib/api/*.ts`, plain JSON: dates are ISO strings), which `src/lib/server` hands endpoints and page loads alike; entities stay on the server.
 - **Thin handlers**: a `+server.ts` binds each method with `endpoint(key, …)` to a function of `src/lib/server/<resource>.ts`. Responses: JSON with 200, or 204 without a body. Files are `'file'` in the table and travel as `application/octet-stream`, but pictures, as the image type checked when uploaded; files to save (exports) with `download()`.
 - **The caller**: `/me` is the account calling; its bands are `/me/bands`. The session's user reaches pages as `Me` (root layout), never as the entity.
 - **Pictures**: users and bands keep a picture's id; the API's types give its URL (`pictureUrl()`).
-- **The browser**: `api(key, { params, query, body | file })`, `apiUrl()` for links; params as values, a resource's own as one object (`SongParams`). Pages run their calls through `Changes` ([changes.svelte.ts](../src/lib/changes.svelte.ts)): queued in order, with `busy` and `error`.
+- **The browser**: `api(key, { params, query, body | file })`, `apiUrl()` for links; params as values, a resource's own as one object (`SongParams`). Pages run their calls through `Changes` ([changes.svelte.ts](../src/lib/ui/changes.svelte.ts)): queued in order, with `busy` and `error`.
 - **References**: a resource points to another by `{ id, name }` (a gig's `venue`, an interaction's `author`); what it is sent is the id.
 
 ## Who calls
@@ -27,7 +27,7 @@ What stays out of the API, as form actions: signing up and in, profile, tokens, 
 
 Tokens are `ApiToken`s, whose scopes are the permissions the API's operations need ([scopes.ts](../src/lib/api/scopes.ts)); they work on `/api/v1` only. How each is checked: [authentication.md](authentication.md#api-tokens).
 
-Every request, in `hooks.server.ts`: `identify()` finds the caller (a bearer header wins over cookies), `accessOf()` the band of `[band]` and their membership, giving `locals.access` ([access.ts](../src/lib/server/access.ts)): their permissions, from their herd role and band role, within a token's scopes. On `/api/v1`, the hook then checks the operation's permission with `authorize()`; a method missing from the table is a 405. Loads, actions and handlers call the same `authorize()`, which returns the user and band the permission implies; the UI hides controls with `can()`.
+Every request, in `hooks.server.ts`: `identify()` finds the caller (a bearer header wins over cookies), `accessOf()` the band of `[band]` and their membership, giving `locals.access` ([access.ts](../src/lib/server/http/access.ts)): their permissions, from their herd role and band role, within a token's scopes. On `/api/v1`, the hook then checks the operation's permission with `authorize()`; a method missing from the table is a 405. Loads, actions and handlers call the same `authorize()`, which returns the user and band the permission implies; the UI hides controls with `can()`.
 
 ## Building a resource
 

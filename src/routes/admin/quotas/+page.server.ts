@@ -1,7 +1,7 @@
-import { authorize } from '$lib/server/access';
-import { formAction } from '$lib/server/forms';
-import { herdSettings } from '$lib/server/herdSettings';
-import { DefaultsForm, listOverrides, OverrideForm, OverrideKey, removeOverride, saveDefaults, setOverride } from '$lib/server/quotaAdmin';
+import { authorize } from '$lib/server/http/access';
+import { formAction } from '$lib/server/http/forms';
+import { herdSettings } from '$lib/server/herd/herdSettings';
+import { DefaultsForm, listOverrides, OverrideForm, OverrideKey, removeOverride, saveDefaults, setOverride } from '$lib/server/herd/quotaAdmin';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals }) => {

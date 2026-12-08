@@ -3,7 +3,7 @@
     import { enhance } from "$app/forms";
     import { invalidateAll } from "$app/navigation";
     import { Alert, Button, Heading, Input, P } from "flowbite-svelte";
-    import { openMailbox } from "$lib/backline/mailbox";
+    import { openMailbox } from "$lib/bands/backline/mailbox";
     import type { ActionData, PageData } from "./$types";
 
     export let data: PageData;

@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { CurrencyCode } from '$lib/currencyCodes';
-import { InteractionSender, LiveGigStatus, LiveVenueLinkSource } from '$lib/dbEntities/live';
-import { LocationLinkType } from '$lib/dbEntities/location';
-import { safeUrl } from '$lib/safeUrl';
+import { CurrencyCode } from '$lib/bands/currencyCodes';
+import { InteractionSender, LiveGigStatus, LiveVenueLinkSource } from '$lib/db/entities/live';
+import { LocationLinkType } from '$lib/db/entities/location';
+import { safeUrl } from '$lib/urls';
 
 // Live in the API: the band's venues, and its gigs at them, each with the interactions that won it
 

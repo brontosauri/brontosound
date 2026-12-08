@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatDate, formatDateTime } from '$lib/dates';
+    import { formatDate, formatDateTime } from '$lib/ui/dates';
   import { onMount } from 'svelte';
   import { Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell, Badge, Spinner, Button, Input, Alert } from 'flowbite-svelte';
   import { faMusic, faPlus, faRotate, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
@@ -8,10 +8,10 @@
 
   import { api } from '$lib/api';
   import type { NewSong, Song } from '$lib/api/songbook';
-  import { reconcileSongs } from '$lib/songbook';
-  import { Changes } from '$lib/changes.svelte';
-  import { bandAppUrl } from '$lib/misc';
-  import { can } from '$lib/permissions';
+  import { reconcileSongs } from '$lib/files/songs';
+  import { Changes } from '$lib/ui/changes.svelte';
+  import { bandAppUrl } from '$lib/urls';
+  import { can } from '$lib/auth/permissions';
   import PageTitle from '$lib/components/PageTitle.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import NewSongForm from './NewSongForm.svelte';

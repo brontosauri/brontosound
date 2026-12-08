@@ -1,12 +1,12 @@
 import { redirect } from '@sveltejs/kit';
 import { z } from 'zod';
-import { authorize } from '$lib/server/access';
-import { formAction } from '$lib/server/forms';
+import { authorize } from '$lib/server/http/access';
+import { formAction } from '$lib/server/http/forms';
 import { Id } from '$lib/schemas';
-import { listMyBands } from '$lib/server/account';
-import { pictureUrl } from '$lib/server/pictures';
-import { acceptUserInvite, declineInvite, invitesFor } from '$lib/server/members';
-import { bandAppUrl } from '$lib/misc';
+import { listMyBands } from '$lib/server/users/account';
+import { pictureUrl } from '$lib/server/users/pictures';
+import { acceptUserInvite, declineInvite, invitesFor } from '$lib/server/bands/members';
+import { bandAppUrl } from '$lib/urls';
 import type { Actions, PageServerLoad } from './$types';
 
 // Your invites and bands

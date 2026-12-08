@@ -1,4 +1,4 @@
-import { authorize } from '$lib/server/access';
+import { authorize } from '$lib/server/http/access';
 import type { LayoutServerLoad } from './$types';
 
 export const load = (({ locals }) => {

@@ -1,10 +1,10 @@
 import { instanceConfig } from '$lib/server/instanceConfig';
-import { authorize } from '$lib/server/access';
-import { safeHerdSettings } from '$lib/server/herdSettings';
-import { authSecretWarning } from '$lib/server/authSecret';
-import { listMyBands, myBandOf } from '$lib/server/account';
-import { liveBackline } from '$lib/server/backline/liveSession';
-import { can } from '$lib/permissions';
+import { authorize } from '$lib/server/http/access';
+import { safeHerdSettings } from '$lib/server/herd/herdSettings';
+import { authSecretWarning } from '$lib/server/auth/authSecret';
+import { listMyBands, myBandOf } from '$lib/server/users/account';
+import { liveBackline } from '$lib/server/bands/backline/liveSession';
+import { can } from '$lib/auth/permissions';
 import type { LayoutServerLoad } from './$types';
 
 export const load = (async ({ locals, params, depends }) => {

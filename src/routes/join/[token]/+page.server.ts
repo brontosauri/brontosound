@@ -1,9 +1,9 @@
 import { redirect, type Cookies } from '@sveltejs/kit';
-import { authorize } from '$lib/server/access';
-import type { User } from '$lib/dbEntities/user';
-import { isMember } from '$lib/server/bands';
-import { findLink, joinWithLink, joiningBand } from '$lib/server/inviteLinks';
-import { INVITE_COOKIE, mayJoin } from '$lib/server/registration';
+import { authorize } from '$lib/server/http/access';
+import type { User } from '$lib/db/entities/user';
+import { isMember } from '$lib/server/bands/members';
+import { findLink, joinWithLink, joiningBand } from '$lib/server/herd/inviteLinks';
+import { INVITE_COOKIE, mayJoin } from '$lib/server/auth/registration';
 import type { Actions, PageServerLoad } from './$types';
 
 // A band's invite link: open to visitors, who sign up or in first (registration.ts, INVITE_COOKIE); back here,

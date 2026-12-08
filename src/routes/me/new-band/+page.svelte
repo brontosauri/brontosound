@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { verbatim } from '$lib/verbatim';
+    import { verbatim } from '$lib/ui/verbatim';
     import { enhance } from "$app/forms";
     import { Alert, Button, Input, Label } from "flowbite-svelte";
     import slugify from "slugify";

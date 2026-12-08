@@ -6,7 +6,7 @@
     import { Button } from "flowbite-svelte";
     import AppShell from "$lib/components/shell/AppShell.svelte";
     import UserAvatar from "$lib/components/UserAvatar.svelte";
-    import { HerdRole } from "$lib/dbEntities/user";
+    import { HerdRole } from "$lib/db/entities/user";
     import SignOut from "../signin/SignOut.svelte";
     import YourBands from "./YourBands.svelte";
 

@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { authorize } from '$lib/server/access';
-import { formAction } from '$lib/server/forms';
+import { authorize } from '$lib/server/http/access';
+import { formAction } from '$lib/server/http/forms';
 import { Handle, Id } from '$lib/schemas';
-import { deleteBand, listBands, renameBandHandle, restoreBand, suspendBand } from '$lib/server/bandAdmin';
-import { SuspensionReason } from '$lib/server/suspensions';
+import { deleteBand, listBands, renameBandHandle, restoreBand, suspendBand } from '$lib/server/herd/bandAdmin';
+import { SuspensionReason } from '$lib/server/herd/suspensions';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals }) => {

@@ -1,8 +1,8 @@
 <script lang="ts">
     import { Button, Input, Label, Select, Textarea } from 'flowbite-svelte';
     import type { NewGig } from '$lib/api/live';
-    import { LiveGigStatus } from '$lib/dbEntities/live';
-    import { GIG_STATUS_ITEMS } from '$lib/live';
+    import { LiveGigStatus } from '$lib/db/entities/live';
+    import { GIG_STATUS_ITEMS } from '$lib/bands/gigs';
 
     /** A new gig at the venue, dated today */
     let { venueName, busy, onCreate, onCancel }: {

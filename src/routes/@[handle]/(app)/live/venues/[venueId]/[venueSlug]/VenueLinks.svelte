@@ -3,9 +3,9 @@
     import { Badge } from 'flowbite-svelte';
     import { EnvelopeOutline, GlobeOutline, LinkOutline, MapPinOutline, PhoneOutline, ProfileCardOutline } from 'flowbite-svelte-icons';
     import type { VenueLink } from '$lib/api/live';
-    import { LocationLinkType } from '$lib/dbEntities/location';
+    import { LocationLinkType } from '$lib/db/entities/location';
     import { PLACE_PAGE_LABELS } from '$lib/maps/place';
-    import { safeUrl } from '$lib/safeUrl';
+    import { safeUrl } from '$lib/urls';
 
     /** A venue's links, as badges; with `onRemove`, each can be dismissed */
     let { links, onRemove }: {

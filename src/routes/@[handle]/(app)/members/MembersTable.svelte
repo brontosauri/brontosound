@@ -2,8 +2,8 @@
     // The band's members, then (for owners) who is invited by handle, each with their role
     import { enhance } from "$app/forms";
     import { Badge, Button, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from "flowbite-svelte";
-    import { formatDate } from '$lib/dates';
-    import { BandRole } from "$lib/dbEntities/band";
+    import { formatDate } from '$lib/ui/dates';
+    import { BandRole } from "$lib/db/entities/band";
     import ConfirmBar from "$lib/components/controls/ConfirmBar.svelte";
     import type { Member } from "$lib/api/band";
 

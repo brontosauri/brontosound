@@ -1,10 +1,10 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { formAction } from '$lib/server/forms';
-import { admitGuest, GUEST_COOKIE, liveBackline } from '$lib/server/backline/liveSession';
+import { formAction } from '$lib/server/http/forms';
+import { admitGuest, GUEST_COOKIE, liveBackline } from '$lib/server/bands/backline/liveSession';
 import { findBand } from '$lib/server/bands';
-import { can } from '$lib/permissions';
-import { countLoginAttempt, MAX_LOGIN_ATTEMPTS } from '$lib/server/users';
+import { can } from '$lib/auth/permissions';
+import { countLoginAttempt, MAX_LOGIN_ATTEMPTS } from '$lib/server/auth/signIn';
 import type { Actions, PageServerLoad } from './$types';
 
 // The band's live session: its members get in, and visitors with the PIN while Backline shares publicly. Any handle

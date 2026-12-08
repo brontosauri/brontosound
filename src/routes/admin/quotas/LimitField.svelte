@@ -1,7 +1,7 @@
 <script lang="ts">
     // A limit: a number in its unit, or no limit
     import { Checkbox, Input } from 'flowbite-svelte';
-    import type { Limit } from '$lib/quotas';
+    import type { Limit } from '$lib/herd/quotas';
 
     let { name, unit, limit }: { name: string, unit: string, limit: Limit } = $props();
     let noLimit = $derived(limit === null);

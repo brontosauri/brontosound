@@ -4,8 +4,8 @@
     import FolderBrowser from '$lib/components/songFolder/FolderBrowser.svelte';
     import DocumentViewer from '$lib/components/viewer/DocumentViewer.svelte';
     import PlayerBar from '$lib/components/player/PlayerBar.svelte';
-    import { pathJoin } from '$lib/misc';
-    import { can } from '$lib/permissions';
+    import { pathJoin } from '$lib/urls';
+    import { can } from '$lib/auth/permissions';
     import type { SongFile } from '$lib/api/songbook';
     import { untrack } from 'svelte';
     import SongHeader from './SongHeader.svelte';

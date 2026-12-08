@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { formatDate } from '$lib/dates';
+    import { formatDate } from '$lib/ui/dates';
     import { page } from '$app/state';
     import type { Gig } from '$lib/api/live';
-    import { buildGigUrl } from '$lib/misc';
+    import { buildGigUrl } from '$lib/urls';
     import { startGigDrag } from './gigDrag';
 
     let { gig, movable }: { gig: Gig, movable: boolean } = $props(); // movable: dragged to another column

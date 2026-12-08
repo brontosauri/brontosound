@@ -7,7 +7,7 @@
     import { formatTime, type SnapUnit } from '$lib/player/snap';
     import type { SongParams } from '$lib/api/routes';
     import { songFileUrl } from '$lib/songFiles/songFile';
-    import type { SoundfontChoice } from '$lib/soundfonts';
+    import type { SoundfontChoice } from '$lib/files/soundfonts';
     import BottomSheet from '../controls/BottomSheet.svelte';
     import DeleteConfirmRow from '../controls/DeleteConfirmRow.svelte';
     import PinButton from '../controls/PinButton.svelte';

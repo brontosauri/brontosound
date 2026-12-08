@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { bandAppUrl } from '$lib/misc';
+import { bandAppUrl } from '$lib/urls';
 import type { PageServerLoad } from './$types';
 
 // A band's pages were at /@<handle>/app/…

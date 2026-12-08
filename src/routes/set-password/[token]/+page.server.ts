@@ -1,7 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
-import { formAction } from '$lib/server/forms';
-import { findPasswordLink, setPasswordWithLink } from '$lib/server/passwordLinks';
+import { formAction } from '$lib/server/http/forms';
+import { findPasswordLink, setPasswordWithLink } from '$lib/server/auth/passwordLinks';
 import { loginOf } from '$lib/server/users';
 import type { Actions, PageServerLoad } from './$types';
 

@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { verbatim } from '$lib/verbatim';
+    import { verbatim } from '$lib/ui/verbatim';
     // Invites someone in the herd: they find it in their profile
     import { enhance } from "$app/forms";
     import { Badge, Button, Input, Label, Select } from "flowbite-svelte";
-    import { BandRole } from "$lib/dbEntities/band";
+    import { BandRole } from "$lib/db/entities/band";
 
     let { full }: { full: boolean } = $props();
     const roles = Object.values(BandRole).map(role => ({ value: role, name: role }));

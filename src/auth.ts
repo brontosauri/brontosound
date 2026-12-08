@@ -1,11 +1,12 @@
 import Credentials from "@auth/core/providers/credentials";
 import Google from "@auth/core/providers/google";
 import { SvelteKitAuth } from "@auth/sveltekit";
-import { authenticateWithPassword, findActiveUser, findOrLinkUser, findUserByAccount, normalizeEmail } from "$lib/server/users";
-import { joinWithGoogle } from "$lib/server/registration";
+import { authenticateWithPassword, findOrLinkUser, findUserByAccount } from "$lib/server/auth/signIn";
+import { findActiveUser, normalizeEmail } from "$lib/server/users";
+import { joinWithGoogle } from "$lib/server/auth/registration";
 import { instanceConfig } from "$lib/server/instanceConfig";
-import { googleClient } from "$lib/server/herdSettings";
-import type { User as BrontoUser } from "$lib/dbEntities/user";
+import { googleClient } from "$lib/server/herd/herdSettings";
+import type { User as BrontoUser } from "$lib/db/entities/user";
 
 declare module "@auth/core/jwt" {
     interface JWT {

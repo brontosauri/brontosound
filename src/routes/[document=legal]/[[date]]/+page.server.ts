@@ -1,5 +1,5 @@
-import { legalPage } from '$lib/server/legal/documents';
-import type { LegalDocument } from '$lib/dbEntities/legal';
+import { legalPage } from '$lib/server/herd/legal/documents';
+import type { LegalDocument } from '$lib/db/entities/legal';
 import type { PageServerLoad } from './$types';
 
 export const load = (async ({ params }) => ({

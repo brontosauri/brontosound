@@ -1,14 +1,14 @@
 import { z } from 'zod';
-import { BandStorage } from '$lib/dbEntities/band';
-import { HerdRole } from '$lib/dbEntities/user';
-import { authorize } from '$lib/server/access';
-import { formAction } from '$lib/server/forms';
+import { BandStorage } from '$lib/db/entities/band';
+import { HerdRole } from '$lib/db/entities/user';
+import { authorize } from '$lib/server/http/access';
+import { formAction } from '$lib/server/http/forms';
 import { Id } from '$lib/schemas';
-import { listBands } from '$lib/server/bandAdmin';
-import { herdSettings } from '$lib/server/herdSettings';
-import { listUsers } from '$lib/server/userAdmin';
-import { emailReady } from '$lib/server/mail';
-import { dismissReport, hideReportedProfile, listReports } from '$lib/server/reports';
+import { listBands } from '$lib/server/herd/bandAdmin';
+import { herdSettings } from '$lib/server/herd/herdSettings';
+import { listUsers } from '$lib/server/herd/userAdmin';
+import { emailReady } from '$lib/server/herd/mail';
+import { dismissReport, hideReportedProfile, listReports } from '$lib/server/herd/reports';
 import type { Actions, PageServerLoad } from './$types';
 
 const RECENT = 8;

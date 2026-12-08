@@ -2,7 +2,7 @@
     import { enhance } from "$app/forms";
     import { Alert, Button, Heading, Label, P } from "flowbite-svelte";
     import BrontoHeader from "$lib/components/shell/BrontoHeader.svelte";
-    import { MIN_PASSWORD_LENGTH } from "$lib/passwordPolicy";
+    import { MIN_PASSWORD_LENGTH } from "$lib/auth/passwordPolicy";
     import PasswordInput from "$lib/components/PasswordInput.svelte";
     import NewPasswordInput from "$lib/components/NewPasswordInput.svelte";
 

@@ -1,15 +1,15 @@
 import { redirect } from '@sveltejs/kit';
 import { z } from 'zod';
-import { BandRole, type Band } from '$lib/dbEntities/band';
-import { bandAppUrl } from '$lib/misc';
+import { BandRole, type Band } from '$lib/db/entities/band';
+import { bandAppUrl } from '$lib/urls';
 import { Handle, Id } from '$lib/schemas';
-import { formAction, NoFields } from '$lib/server/forms';
-import { herdSettings, Registrations } from '$lib/server/herdSettings';
-import { bandLink, createLink, inputDay, LinkForm, revokeLink, updateLink, validUntilRange } from '$lib/server/inviteLinks';
-import { inviteUser, listInvites, listMembers, removeMember, revokeInvite, setInviteRole, setRole } from '$lib/server/members';
-import { memberSeats, roomLeft } from '$lib/server/quotas';
-import { authorize } from '$lib/server/access';
-import { can } from '$lib/permissions';
+import { formAction, NoFields } from '$lib/server/http/forms';
+import { herdSettings, Registrations } from '$lib/server/herd/herdSettings';
+import { bandLink, createLink, inputDay, LinkForm, revokeLink, updateLink, validUntilRange } from '$lib/server/herd/inviteLinks';
+import { inviteUser, listInvites, listMembers, removeMember, revokeInvite, setInviteRole, setRole } from '$lib/server/bands/members';
+import { memberSeats, roomLeft } from '$lib/server/herd/quotas';
+import { authorize } from '$lib/server/http/access';
+import { can } from '$lib/auth/permissions';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals, url }) => {

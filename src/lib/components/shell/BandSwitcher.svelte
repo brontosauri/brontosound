@@ -3,7 +3,7 @@
     import Fa from 'svelte-fa';
     import { faChevronDown, faPlus, faUser } from '@fortawesome/free-solid-svg-icons';
     import type { MyBand } from '$lib/api/account';
-    import { bandAppUrl } from '$lib/misc';
+    import { bandAppUrl } from '$lib/urls';
     import BandLogo from '$lib/components/BandLogo.svelte';
 
     let { band, bands }: { band: MyBand, bands: MyBand[] } = $props();

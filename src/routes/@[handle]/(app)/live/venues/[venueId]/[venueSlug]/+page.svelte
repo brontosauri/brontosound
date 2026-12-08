@@ -5,12 +5,12 @@
   import EditableTextBox from '$lib/components/EditableTextBox.svelte';
   import PlaceholderBox from '$lib/components/PlaceholderBox.svelte';
   import VenueMap from '$lib/components/maps/VenueMap.svelte';
-  import { formatDate } from '$lib/dates';
-  import { GIG_STATUS_NAMES } from '$lib/live';
+  import { formatDate } from '$lib/ui/dates';
+  import { GIG_STATUS_NAMES } from '$lib/bands/gigs';
   import { locationLatLng } from '$lib/maps/place';
-  import { buildGigUrl } from '$lib/misc';
-  import { Changes } from '$lib/changes.svelte';
-  import { can } from '$lib/permissions';
+  import { buildGigUrl } from '$lib/urls';
+  import { Changes } from '$lib/ui/changes.svelte';
+  import { can } from '$lib/auth/permissions';
   import NewGigForm from './NewGigForm.svelte';
   import VenueLinks from './VenueLinks.svelte';
 

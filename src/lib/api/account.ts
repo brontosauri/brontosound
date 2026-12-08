@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { BandRole } from '$lib/dbEntities/band';
-import { HerdRole } from '$lib/dbEntities/user';
+import { BandRole } from '$lib/db/entities/band';
+import { HerdRole } from '$lib/db/entities/user';
 
 // The caller's account in the API: who they are, and the bands they're in
 

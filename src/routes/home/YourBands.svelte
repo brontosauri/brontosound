@@ -3,7 +3,7 @@
     import { Badge, Button } from "flowbite-svelte";
     import Fa from "svelte-fa";
     import { faChevronRight, faPlus } from "@fortawesome/free-solid-svg-icons";
-    import { bandAppUrl } from "$lib/misc";
+    import { bandAppUrl } from "$lib/urls";
     import type { MyBand } from "$lib/api/account";
     import BandLogo from "$lib/components/BandLogo.svelte";
     import YourInvites, { type PendingInvite } from "./YourInvites.svelte";

@@ -2,7 +2,7 @@
     import BrontoHeader from "$lib/components/shell/BrontoHeader.svelte";
     import HerdFooter from "$lib/components/HerdFooter.svelte";
     import LegalText from "$lib/components/LegalText.svelte";
-    import { formatDate } from "$lib/dates";
+    import { formatDate } from "$lib/ui/dates";
 
     let { data } = $props();
     const url = (date: string) => `/${data.document}/${date}`;

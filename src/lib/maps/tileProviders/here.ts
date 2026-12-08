@@ -1,4 +1,4 @@
-import { LocationLinkType } from '$lib/dbEntities/location';
+import { LocationLinkType } from '$lib/db/entities/location';
 import { fetchJson, placeLinks, SEARCH_LIMIT, type SearchArea } from '$lib/maps/place';
 import type { Place } from '$lib/api/live';
 import type { TileProvider } from './tileProvider';

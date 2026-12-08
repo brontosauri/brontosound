@@ -1,7 +1,7 @@
 import type { SongFile } from "$lib/api/songbook";
-import { listSongFiles } from "$lib/server/songFolder";
-import { soundfontChoice } from "$lib/server/soundfonts";
-import { authorize } from "$lib/server/access";
+import { listSongFiles } from "$lib/server/files/songFolder";
+import { soundfontChoice } from "$lib/server/files/soundfonts";
+import { authorize } from "$lib/server/http/access";
 import type { PageServerLoad } from "./$types";
 
 export const load = (async ({ params, locals }) => {

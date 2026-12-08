@@ -4,7 +4,7 @@
     import { Button, Heading, P } from "flowbite-svelte";
     import Fa from "svelte-fa";
     import { faLink } from "@fortawesome/free-solid-svg-icons";
-    import type { LinkEnd } from "$lib/server/inviteLinks";
+    import type { LinkEnd } from "$lib/server/herd/inviteLinks";
 
     let { reason, bandName }: { reason: LinkEnd | null, bandName: string | null } = $props();
     const why: Record<LinkEnd, string> = $derived({

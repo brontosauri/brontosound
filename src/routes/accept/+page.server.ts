@@ -1,8 +1,8 @@
 import { redirect } from '@sveltejs/kit';
-import { formAction, NoFields } from '$lib/server/forms';
-import { acceptTerms, termsCheckboxes, TermsForm } from '$lib/server/legal/acceptance';
-import { herdSettings } from '$lib/server/herdSettings';
-import { deleteOwnAccount } from '$lib/server/userAdmin';
+import { formAction, NoFields } from '$lib/server/http/forms';
+import { acceptTerms, termsCheckboxes, TermsForm } from '$lib/server/herd/legal/acceptance';
+import { herdSettings } from '$lib/server/herd/herdSettings';
+import { deleteOwnAccount } from '$lib/server/herd/userAdmin';
 import type { Actions, PageServerLoad } from './$types';
 
 // After joining with Google, which asks for nothing: the Terms, before anything else (hooks.server.ts)

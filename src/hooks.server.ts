@@ -2,12 +2,12 @@ import { isHttpError, json, type Handle, type HandleServerError, type ServerInit
 import { randomBytes } from "node:crypto";
 import { handle as authenticationHandle } from "./auth"
 import { sequence } from "@sveltejs/kit/hooks";
-import { accessOf, authorize, bandKeyOf, identify, isApiRoute, routePermission, type Access } from "$lib/server/access";
+import { accessOf, authorize, bandKeyOf, identify, isApiRoute, routePermission, type Access } from "$lib/server/http/access";
 import { error, redirect } from "@sveltejs/kit";
 import { API_ROOT } from "$lib/api";
 import { isSetUp, setupPage } from "$lib/server/setup";
 import { configPath } from "$lib/server/config";
-import { bearerChallenge } from "$lib/server/oauth/metadata";
+import { bearerChallenge } from "$lib/server/auth/oauth/metadata";
 import { upgradeData } from "./upgrades";
 
 export const init: ServerInit = async () => {

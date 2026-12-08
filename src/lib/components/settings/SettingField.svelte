@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Input, Label, Select, Textarea, Toggle } from 'flowbite-svelte';
     import PasswordInput from '$lib/components/PasswordInput.svelte';
-    import { verbatim } from '$lib/verbatim';
+    import { verbatim } from '$lib/ui/verbatim';
     import type { SettingEntry } from './settingEntries';
 
     /** A setting: a field named by its key, or read-only; `onToggle`: a toggle's changes */

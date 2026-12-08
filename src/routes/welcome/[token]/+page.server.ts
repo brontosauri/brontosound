@@ -1,9 +1,9 @@
 import { error, redirect } from '@sveltejs/kit';
-import { formAction } from '$lib/server/forms';
-import { herdSettings } from '$lib/server/herdSettings';
-import { findHerdInvite } from '$lib/server/herdInvites';
-import { acceptHerdInvite, AccountForm } from '$lib/server/registration';
-import { termsCheckboxes } from '$lib/server/legal/acceptance';
+import { formAction } from '$lib/server/http/forms';
+import { herdSettings } from '$lib/server/herd/herdSettings';
+import { findHerdInvite } from '$lib/server/herd/herdInvites';
+import { acceptHerdInvite, AccountForm } from '$lib/server/auth/registration';
+import { termsCheckboxes } from '$lib/server/herd/legal/acceptance';
 import type { Actions, PageServerLoad } from './$types';
 
 // A herd admin's invitation: open to visitors, whatever the herd's registrations

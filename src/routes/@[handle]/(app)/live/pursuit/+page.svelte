@@ -1,8 +1,8 @@
 <script lang="ts">
     import { api } from '$lib/api';
     import type { Gig } from '$lib/api/live';
-    import { GIG_STATUS_NAMES, PURSUIT_COLUMNS, type PursuitColumn } from '$lib/live';
-    import { can } from '$lib/permissions';
+    import { GIG_STATUS_NAMES, PURSUIT_COLUMNS, type PursuitColumn } from '$lib/bands/gigs';
+    import { can } from '$lib/auth/permissions';
     import GigPursuitColumn from './GigPursuitColumn.svelte';
 
     let { data } = $props();

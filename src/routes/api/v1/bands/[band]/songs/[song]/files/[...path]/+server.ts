@@ -1,5 +1,5 @@
-import { endpoint } from '$lib/server/endpoint';
-import { deleteSongFile, readSongFile, uploadedFile, writeSongFile } from '$lib/server/songFolder';
+import { endpoint } from '$lib/server/http/endpoint';
+import { deleteSongFile, readSongFile, uploadedFile, writeSongFile } from '$lib/server/files/songFolder';
 
 export const GET = endpoint('GET /bands/[band]/songs/[song]/files/[...path]', async ({ access, params }) => {
     const file = await readSongFile(access.band, params.song, params.path);

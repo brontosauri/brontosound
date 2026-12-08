@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { verbatim } from '$lib/verbatim';
-    import { formatDate } from '$lib/dates';
+    import { verbatim } from '$lib/ui/verbatim';
+    import { formatDate } from '$lib/ui/dates';
     import { enhance } from "$app/forms";
     import { Badge, Button, Input, Label, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from "flowbite-svelte";
-    import { formatLimit, QUOTA_KEYS, QUOTAS } from "$lib/quotas";
+    import { formatLimit, QUOTA_KEYS, QUOTAS } from "$lib/herd/quotas";
     import LimitField from "./LimitField.svelte";
     import SaveForm from "$lib/components/settings/SaveForm.svelte";
     import SettingsCard from "$lib/components/settings/SettingsCard.svelte";

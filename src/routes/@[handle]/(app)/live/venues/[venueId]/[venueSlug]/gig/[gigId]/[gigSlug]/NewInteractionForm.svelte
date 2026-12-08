@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button, Datepicker, Textarea, Toggle, Toolbar } from 'flowbite-svelte';
   import type { NewInteraction } from '$lib/api/live';
-  import { InteractionSender } from '$lib/dbEntities/live';
+  import { InteractionSender } from '$lib/db/entities/live';
 
   /** An update on the gig: what the band or the venue said, and when */
   let { busy, onPost }: {

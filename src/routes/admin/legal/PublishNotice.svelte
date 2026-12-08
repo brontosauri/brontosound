@@ -2,8 +2,8 @@
     // Publishing a change, inside its draft's form: how to announce it (a banner, an email), then a last look
     import { page } from '$app/state';
     import { Button, Checkbox, Label, Textarea } from 'flowbite-svelte';
-    import { formatDate } from '$lib/dates';
-    import { changeEmailText, changeSubject, LEGAL_TITLES, type LegalDocumentId } from '$lib/legal';
+    import { formatDate } from '$lib/ui/dates';
+    import { changeEmailText, changeSubject, LEGAL_TITLES, type LegalDocumentId } from '$lib/herd/legal';
 
     let { document, form, recipients, busy, oncancel }: {
         document: LegalDocumentId,

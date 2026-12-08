@@ -4,11 +4,11 @@ import { isHttpError, isRedirect, type RequestEvent } from '@sveltejs/kit';
 vi.mock('./auth', () => ({ handle: vi.fn() }));
 vi.mock('$lib/server/users', () => ({ ensureDefaultAdmin: vi.fn(), findActiveUser: vi.fn(async (id: number) => ({ id, herdRole: 'admin' })) }));
 // User 1 is in band `the-ammonites`, id 7
-vi.mock('$lib/server/bands', () => ({
+vi.mock('$lib/server/bands/members', () => ({
     findMembership: vi.fn(async (key: { handle?: string, id?: number }, userId: number) =>
         (key.handle == 'the-ammonites' || key.id == 7) && userId == 1 ? { role: 'viewer', band: { id: 7, handle: 'the-ammonites' } } : null),
 }));
-vi.mock('$lib/server/herdSettings', () => ({ herdSettings: () => ({ adminsNeedTwoStep: false }) }));
+vi.mock('$lib/server/herd/herdSettings', () => ({ herdSettings: () => ({ adminsNeedTwoStep: false }) }));
 
 import { accessHandle, apiNotFoundHandle, handleError } from './hooks.server';
 

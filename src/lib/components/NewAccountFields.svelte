@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { verbatim } from '$lib/verbatim';
+    import { verbatim } from '$lib/ui/verbatim';
     // What everyone picks for a new account (registration.ts): display name, handle and password; and the Terms
     import { Input, Label } from "flowbite-svelte";
     import TermsCheckboxes from "./TermsCheckboxes.svelte";
     import slugify from "slugify";
-    import { MIN_PASSWORD_LENGTH } from "$lib/passwordPolicy";
+    import { MIN_PASSWORD_LENGTH } from "$lib/auth/passwordPolicy";
     import NewPasswordInput from "./NewPasswordInput.svelte";
 
     let { terms }: { terms: { minimumAge: number, consent: string } } = $props();

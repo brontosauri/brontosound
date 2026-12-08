@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { verbatim } from '$lib/verbatim';
+    import { verbatim } from '$lib/ui/verbatim';
     import { enhance } from "$app/forms";
     import { Button, Checkbox, Input, Label, Radio, Textarea } from "flowbite-svelte";
     import PasswordInput from "$lib/components/PasswordInput.svelte";
-    import { BandStorage } from "$lib/dbEntities/band";
-    import { Visibility } from "$lib/dbEntities/user";
-    import { can } from "$lib/permissions";
+    import { BandStorage } from "$lib/db/entities/band";
+    import { Visibility } from "$lib/db/entities/user";
+    import { can } from "$lib/auth/permissions";
     import { apiUrl } from "$lib/api";
     import StorageMeter from "./StorageMeter.svelte";
     import BandLogo from "$lib/components/BandLogo.svelte";

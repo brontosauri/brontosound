@@ -2,7 +2,7 @@
     import { faCalendarDays, faGauge, faGears, faHeartPulse, faMusic, faUsers } from '@fortawesome/free-solid-svg-icons';
     import AppShell from '$lib/components/shell/AppShell.svelte';
     import BandSwitcher from '$lib/components/shell/BandSwitcher.svelte';
-    import { bandAppUrl } from '$lib/misc';
+    import { bandAppUrl } from '$lib/urls';
 
     let { data, children } = $props();
     let home = $derived(bandAppUrl(data.band.handle));

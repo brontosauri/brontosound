@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { formatDate } from '$lib/dates';
+    import { formatDate } from '$lib/ui/dates';
     import { faCalendarDays, faMusic } from '@fortawesome/free-solid-svg-icons';
     import StatPanel from '$lib/components/StatPanel.svelte';
-    import { bandAppUrl } from '$lib/misc';
+    import { bandAppUrl } from '$lib/urls';
 
     let { data } = $props();
     let songbook = $derived(bandAppUrl(data.band.handle, "/songbook"));

@@ -2,12 +2,12 @@
   import { Heading, Input, Label, Select, Spinner } from 'flowbite-svelte';
   import { api } from '$lib/api';
   import type { GigChanges, NewInteraction } from '$lib/api/live';
-  import { Changes } from '$lib/changes.svelte';
+  import { Changes } from '$lib/ui/changes.svelte';
   import EditableTextBox from '$lib/components/EditableTextBox.svelte';
-  import { CurrencyCode } from '$lib/currencyCodes';
-  import type { LiveGigStatus } from '$lib/dbEntities/live';
-  import { GIG_STATUS_ITEMS } from '$lib/live';
-  import { can } from '$lib/permissions';
+  import { CurrencyCode } from '$lib/bands/currencyCodes';
+  import type { LiveGigStatus } from '$lib/db/entities/live';
+  import { GIG_STATUS_ITEMS } from '$lib/bands/gigs';
+  import { can } from '$lib/auth/permissions';
   import GigInteractionCard from './GigInteractionCard.svelte';
   import NewInteractionForm from './NewInteractionForm.svelte';
 

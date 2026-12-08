@@ -20,7 +20,7 @@ const quietDependencies = {
 const typeormInBrowser = {
 	name: 'typeorm-in-browser',
 	enforce: 'pre',
-	resolveId: (id, importer, options) => id == 'typeorm' && !options?.ssr ? fileURLToPath(new URL('src/lib/typeormBrowser.ts', import.meta.url)) : null
+	resolveId: (id, importer, options) => id == 'typeorm' && !options?.ssr ? fileURLToPath(new URL('src/lib/db/typeormBrowser.ts', import.meta.url)) : null
 };
 
 export default defineConfig({

@@ -1,7 +1,7 @@
 <script lang="ts">
     // A new password's field: on blur, warns if the password appears in data breaches (when the herd checks them)
     import PasswordInput from "./PasswordInput.svelte";
-    import { MIN_PASSWORD_LENGTH } from "$lib/passwordPolicy";
+    import { MIN_PASSWORD_LENGTH } from "$lib/auth/passwordPolicy";
     import { api } from "$lib/api";
 
     let { name }: { name: string } = $props();

@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-    import { formatDate } from '$lib/dates';
+    import { formatDate } from '$lib/ui/dates';
     import { enhance } from "$app/forms";
     import { Button } from "flowbite-svelte";
     import BandLogo from "$lib/components/BandLogo.svelte";

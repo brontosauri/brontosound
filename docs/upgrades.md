@@ -9,7 +9,7 @@ Operators: back up `data/` before upgrading.
 
 ## Migrations
 
-The database's schema is its migrations', [src/lib/migrations/](../src/lib/migrations), which TypeORM runs in timestamp
+The database's schema is its migrations', [src/lib/db/migrations/](../src/lib/db/migrations), which TypeORM runs in timestamp
 order and lists in the `migrations` table; each runs in a transaction.
 
 - Change an entity, then write its migration: `npm run -s generate-migration <Name>` diffs the entities against the

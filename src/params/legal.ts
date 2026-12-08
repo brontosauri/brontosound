@@ -1,5 +1,5 @@
 import type { ParamMatcher } from '@sveltejs/kit';
-import { LegalDocument } from '$lib/dbEntities/legal';
+import { LegalDocument } from '$lib/db/entities/legal';
 
 const documents: string[] = Object.values(LegalDocument);
 

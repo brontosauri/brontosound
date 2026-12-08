@@ -1,4 +1,4 @@
-import { LocationLinkType } from '$lib/dbEntities/location';
+import { LocationLinkType } from '$lib/db/entities/location';
 import type { Location, Place } from '$lib/api/live';
 
 export type LatLng = { lat: number, lng: number };

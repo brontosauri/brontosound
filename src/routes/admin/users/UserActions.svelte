@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { verbatim } from '$lib/verbatim';
+    import { verbatim } from '$lib/ui/verbatim';
     // What a herd admin can do to one user
     import { enhance } from "$app/forms";
     import { Button, Input, Select } from "flowbite-svelte";
-    import { HerdRole } from "$lib/dbEntities/user";
-    import type { UserListItem } from "$lib/server/userAdmin";
+    import { HerdRole } from "$lib/db/entities/user";
+    import type { UserListItem } from "$lib/server/herd/userAdmin";
 
     let { user }: { user: UserListItem } = $props();
     const roles = Object.values(HerdRole).map(role => ({ value: role, name: role }));

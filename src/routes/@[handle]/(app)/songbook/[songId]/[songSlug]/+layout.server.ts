@@ -1,9 +1,9 @@
 import TypeOrm from "$lib/db";
-import { SongTag } from "$lib/dbEntities/song";
-import { bandAppUrl } from "$lib/misc";
-import { authorize } from "$lib/server/access";
-import { songsFolderOf } from "$lib/server/bands";
-import { findSong } from "$lib/server/songs";
+import { SongTag } from "$lib/db/entities/song";
+import { bandAppUrl } from "$lib/urls";
+import { authorize } from "$lib/server/http/access";
+import { songsFolderOf } from "$lib/server/files/bandStorage";
+import { findSong } from "$lib/server/files/songs";
 import type { LayoutServerLoad } from "./$types";
 
 export const load = (async ({ params, locals }) => {

@@ -1,5 +1,5 @@
-import { download, endpoint } from '$lib/server/endpoint';
-import { bandExport } from '$lib/server/bandExport';
+import { download, endpoint } from '$lib/server/http/endpoint';
+import { bandExport } from '$lib/server/bands/bandExport';
 
 export const GET = endpoint('GET /bands/[band]/export', async ({ access: { band } }) => {
     const today = new Date().toISOString().slice(0, 10);

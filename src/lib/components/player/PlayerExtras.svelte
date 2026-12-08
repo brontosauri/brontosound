@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { PlayerState } from '$lib/player/playerState.svelte';
-    import type { Soundfont } from '$lib/soundfonts';
+    import type { Soundfont } from '$lib/files/soundfonts';
     import ToggleButton from '../controls/ToggleButton.svelte';
     import SoundfontPicker from './SoundfontPicker.svelte';
 

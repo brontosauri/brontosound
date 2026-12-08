@@ -1,11 +1,11 @@
 <script lang="ts">
     // Inviting people into the herd, and the invitations not accepted yet
-    import { formatDate } from '$lib/dates';
+    import { formatDate } from '$lib/ui/dates';
     import { enhance } from "$app/forms";
     import { Alert, Badge, Button, Input, Label, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from "flowbite-svelte";
-    import { HerdRole } from "$lib/dbEntities/user";
+    import { HerdRole } from "$lib/db/entities/user";
     import ShownOnce from "$lib/components/ShownOnce.svelte";
-    import type { HerdInviteItem } from "$lib/server/herdInvites";
+    import type { HerdInviteItem } from "$lib/server/herd/herdInvites";
     import type { ActionData } from "./$types";
 
     let { invites, emailReady, form }: { invites: HerdInviteItem[], emailReady: boolean, form: ActionData } = $props();

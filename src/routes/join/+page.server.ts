@@ -1,10 +1,10 @@
 import { redirect } from '@sveltejs/kit';
-import { formAction } from '$lib/server/forms';
-import { googleClient, herdSettings } from '$lib/server/herdSettings';
-import { joiningBand } from '$lib/server/inviteLinks';
-import { mayJoin, register, rememberInvite, SignUpForm } from '$lib/server/registration';
-import { sendEmailConfirmation } from '$lib/server/emailLinks';
-import { termsCheckboxes } from '$lib/server/legal/acceptance';
+import { formAction } from '$lib/server/http/forms';
+import { googleClient, herdSettings } from '$lib/server/herd/herdSettings';
+import { joiningBand } from '$lib/server/herd/inviteLinks';
+import { mayJoin, register, rememberInvite, SignUpForm } from '$lib/server/auth/registration';
+import { sendEmailConfirmation } from '$lib/server/herd/emailLinks';
+import { termsCheckboxes } from '$lib/server/herd/legal/acceptance';
 import type { Actions, PageServerLoad } from './$types';
 
 // Joining the herd: open to visitors, as registrations allow. `?invite=<token>`: with a band's invite link

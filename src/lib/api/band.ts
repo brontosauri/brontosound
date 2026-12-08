@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BandRole } from '$lib/dbEntities/band';
+import { BandRole } from '$lib/db/entities/band';
 
 // A band in the API: who is in it
 

@@ -4,7 +4,7 @@
     import Fa from 'svelte-fa';
     import { invalidateAll } from '$app/navigation';
     import { page } from '$app/state';
-    import { bandAppUrl } from '$lib/misc';
+    import { bandAppUrl } from '$lib/urls';
     import { api } from '$lib/api';
     import type { SongParams } from '$lib/api/routes';
     import SongTags from './SongTags.svelte';

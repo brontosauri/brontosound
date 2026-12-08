@@ -1,8 +1,8 @@
 import { isConfigured, instanceConfig } from '$lib/server/instanceConfig';
-import { checkAuthSecret } from '$lib/server/authSecret';
-import { loadHerdSettings } from '$lib/server/herdSettings';
+import { checkAuthSecret } from '$lib/server/auth/authSecret';
+import { loadHerdSettings } from '$lib/server/herd/herdSettings';
 import { ensureDefaultAdmin } from '$lib/server/users';
-import { anonymiseRemovedUsers } from '$lib/server/userAdmin';
+import { anonymiseRemovedUsers } from '$lib/server/herd/userAdmin';
 import setupPageHtml from './setupPage.html?raw';
 
 let started: Promise<void> | null = null;

@@ -2,7 +2,7 @@
     import { Button } from 'flowbite-svelte';
     import Fa from 'svelte-fa';
     import { faPlay } from '@fortawesome/free-solid-svg-icons';
-    import { formatTime } from '$lib/dates';
+    import { formatTime } from '$lib/ui/dates';
 
     /** The band's live session, and the way in: a tab of its own, as the session fills the window */
     let { live, href }: { live: { by: string, since: Date, public: boolean, joined: number }, href: string } = $props();

@@ -1,6 +1,6 @@
-import { bandAppUrl } from "$lib/misc";
-import { liveBackline } from "$lib/server/backline/liveSession";
-import { authorize } from "$lib/server/access";
+import { bandAppUrl } from "$lib/urls";
+import { liveBackline } from "$lib/server/bands/backline/liveSession";
+import { authorize } from "$lib/server/http/access";
 import type { PageServerLoad } from "./$types";
 
 export const load = (({ locals, depends }) => {

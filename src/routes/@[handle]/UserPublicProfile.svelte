@@ -3,9 +3,9 @@
     import { Alert, Button, Label, Select } from 'flowbite-svelte';
     import Avatar from '$lib/components/Avatar.svelte';
     import BandLogo from '$lib/components/BandLogo.svelte';
-    import { BandRole } from '$lib/dbEntities/band';
-    import { formatDate } from '$lib/dates';
-    import type { UserProfile } from '$lib/server/publicProfiles';
+    import { BandRole } from '$lib/db/entities/band';
+    import { formatDate } from '$lib/ui/dates';
+    import type { UserProfile } from '$lib/server/users/publicProfiles';
     import ProfileHero from './ProfileHero.svelte';
 
     let { profile, herdDomain, form }: { profile: UserProfile, herdDomain: string, form: { error?: string, invited?: string } | null } = $props();

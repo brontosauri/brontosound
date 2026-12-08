@@ -1,16 +1,16 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { BreachedPasswords, herdSettings, Registrations, saveHerdSettings } from '$lib/server/herdSettings';
-import { herdSettingEntries } from '$lib/server/herdSettingEntries';
-import { authorize } from '$lib/server/access';
-import { AllFields, formAction } from '$lib/server/forms';
-import { settingsFields } from '$lib/server/settingsForm';
-import { parse } from '$lib/server/validation';
+import { BreachedPasswords, herdSettings, Registrations, saveHerdSettings } from '$lib/server/herd/herdSettings';
+import { herdSettingEntries } from '$lib/server/herd/herdSettingEntries';
+import { authorize } from '$lib/server/http/access';
+import { AllFields, formAction } from '$lib/server/http/forms';
+import { settingsFields } from '$lib/server/http/settingsForm';
+import { parse } from '$lib/server/http/validation';
 import { Email, optional } from '$lib/schemas';
-import { listSoundfonts } from '$lib/server/soundfonts';
-import { testSmtp } from '$lib/server/mail';
+import { listSoundfonts } from '$lib/server/files/soundfonts';
+import { testSmtp } from '$lib/server/herd/mail';
 import { MAPS_PROVIDERS } from '$lib/maps/providers';
-import { LOCALES } from '$lib/locales';
+import { LOCALES } from '$lib/ui/locales';
 import type { SettingsSection } from '$lib/components/settings/settingEntries';
 import type { Actions, PageServerLoad } from './$types';
 

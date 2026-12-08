@@ -3,7 +3,7 @@
     import SignOut from "../signin/SignOut.svelte";
     import ApiTokens from "./ApiTokens.svelte";
     import TwoStepSettings from "./TwoStepSettings.svelte";
-    import { MIN_PASSWORD_LENGTH } from "$lib/passwordPolicy";
+    import { MIN_PASSWORD_LENGTH } from "$lib/auth/passwordPolicy";
     import PasswordInput from "$lib/components/PasswordInput.svelte";
     import NewPasswordInput from "$lib/components/NewPasswordInput.svelte";
     import ProfileDetails from "./ProfileDetails.svelte";

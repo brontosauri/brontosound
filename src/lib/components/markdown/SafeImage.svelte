@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Tokens } from 'marked';
-    import { safeUrl } from '$lib/safeUrl';
+    import { safeUrl } from '$lib/urls';
 
     export let token: Tokens.Image;
 </script>

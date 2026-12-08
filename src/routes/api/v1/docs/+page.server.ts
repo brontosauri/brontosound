@@ -1,5 +1,5 @@
 import { API_ROOT } from '$lib/api';
-import { openApi } from '$lib/server/openApi';
+import { openApi } from '$lib/server/http/openApi';
 import { operationsOf, schemasOf, type Spec } from './spec';
 import type { PageServerLoad } from './$types';
 

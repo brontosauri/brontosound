@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { formAction } from '$lib/server/forms';
-import { sendPasswordReset } from '$lib/server/emailLinks';
-import { emailReady } from '$lib/server/mail';
-import { countLoginAttempt, MAX_LOGIN_ATTEMPTS } from '$lib/server/users';
+import { formAction } from '$lib/server/http/forms';
+import { sendPasswordReset } from '$lib/server/herd/emailLinks';
+import { emailReady } from '$lib/server/herd/mail';
+import { countLoginAttempt, MAX_LOGIN_ATTEMPTS } from '$lib/server/auth/signIn';
 import type { Actions, PageServerLoad } from './$types';
 
 // "Forgot your password?": a link by email, when the herd has outgoing email

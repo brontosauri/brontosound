@@ -1,5 +1,5 @@
 // Writes the migration of what the entities changed in the schema since the last migration (docs/upgrades.md):
-// src/lib/migrations/<timestamp>-<Name>.ts. Data the change needs converted, write into its up() by hand
+// src/lib/db/migrations/<timestamp>-<Name>.ts. Data the change needs converted, write into its up() by hand
 //   npm run -s generate-migration <Name>
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -18,7 +18,7 @@ if (upQueries.length === 0) {
 	process.exit(0);
 }
 const timestamp = Date.now();
-const file = `src/lib/migrations/${timestamp}-${name}.ts`;
+const file = `src/lib/db/migrations/${timestamp}-${name}.ts`;
 await writeFile(file, migration(`${name}${timestamp}`, upQueries, downQueries.reverse()));
 console.error(`Wrote ${file}.`);
 
@@ -26,7 +26,7 @@ console.error(`Wrote ${file}.`);
 async function schemaChanges() {
 	// The app's own Vite loads the entities, as the server does: their decorators need its TypeScript settings
 	const vite = await createServer({ appType: 'custom', server: { middlewareMode: true }, logLevel: 'error' });
-	const { dataSource } = await vite.ssrLoadModule('/src/lib/db.ts');
+	const { dataSource } = await vite.ssrLoadModule('/src/lib/db/index.ts');
 	const folder = await mkdtemp(path.join(tmpdir(), 'brontosound-migration-'));
 	const db = await dataSource(`${folder}/database.sqlite`).initialize();
 	try {

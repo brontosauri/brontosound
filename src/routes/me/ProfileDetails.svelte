@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { verbatim } from '$lib/verbatim';
+    import { verbatim } from '$lib/ui/verbatim';
     import { Input, Label, Radio, Select, Textarea, Toggle } from "flowbite-svelte";
-    import { Visibility } from "$lib/dbEntities/user";
-    import { LOCALES } from "$lib/locales";
+    import { Visibility } from "$lib/db/entities/user";
+    import { LOCALES } from "$lib/ui/locales";
     import Avatar from "$lib/components/Avatar.svelte";
     import PictureUpload from "$lib/components/PictureUpload.svelte";
     import SaveForm from "$lib/components/settings/SaveForm.svelte";

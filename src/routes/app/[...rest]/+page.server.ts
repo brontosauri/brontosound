@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
-import { authorize } from '$lib/server/access';
-import { bandAppUrl } from '$lib/misc';
-import { listMemberships } from '$lib/server/bands';
+import { authorize } from '$lib/server/http/access';
+import { bandAppUrl } from '$lib/urls';
+import { listMemberships } from '$lib/server/bands/members';
 import type { PageServerLoad } from './$types';
 
 // The addresses of before bands: your band's pages if you're in one, else Home

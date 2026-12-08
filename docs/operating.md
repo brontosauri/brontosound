@@ -40,4 +40,4 @@ Turned a third party on or off (a maps provider, Google sign-in)? Change the Pri
 - Deleting an account erases name, email and profile, leaving "Former member" on what they added.
 - No cookies but the technical ones; fonts are self-hosted.
 
-The templates, [terms.md](../src/lib/server/legal/terms.md) and [privacy.md](../src/lib/server/legal/privacy.md), are dedicated to the public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)): use them freely, in Brontosound or not.
+The templates, [terms.md](../src/lib/server/herd/legal/terms.md) and [privacy.md](../src/lib/server/herd/legal/privacy.md), are dedicated to the public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)): use them freely, in Brontosound or not.

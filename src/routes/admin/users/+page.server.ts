@@ -1,16 +1,16 @@
 import { z } from 'zod';
-import { HerdRole } from '$lib/dbEntities/user';
-import { authorize } from '$lib/server/access';
-import { formAction } from '$lib/server/forms';
+import { HerdRole } from '$lib/db/entities/user';
+import { authorize } from '$lib/server/http/access';
+import { formAction } from '$lib/server/http/forms';
 import { Email, Handle, Id } from '$lib/schemas';
 import TypeOrm from '$lib/db';
-import { User } from '$lib/dbEntities/user';
-import { passwordLinkFor } from '$lib/server/emailLinks';
-import { emailReady } from '$lib/server/mail';
-import { resetTwoStep } from '$lib/server/twoStep';
-import { createInviteLink, type Delivery, inviteByEmail, listHerdInvites, newInviteLink, sendAgain, withdrawInvite } from '$lib/server/herdInvites';
-import { listUsers, removeUser, renameUserHandle, restoreUser, setHerdRole, suspendUser } from '$lib/server/userAdmin';
-import { SuspensionReason } from '$lib/server/suspensions';
+import { User } from '$lib/db/entities/user';
+import { passwordLinkFor } from '$lib/server/herd/emailLinks';
+import { emailReady } from '$lib/server/herd/mail';
+import { resetTwoStep } from '$lib/server/auth/twoStep';
+import { createInviteLink, type Delivery, inviteByEmail, listHerdInvites, newInviteLink, sendAgain, withdrawInvite } from '$lib/server/herd/herdInvites';
+import { listUsers, removeUser, renameUserHandle, restoreUser, setHerdRole, suspendUser } from '$lib/server/herd/userAdmin';
+import { SuspensionReason } from '$lib/server/herd/suspensions';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals }) => {

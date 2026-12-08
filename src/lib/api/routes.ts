@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Permission } from '$lib/permissions';
+import type { Permission } from '$lib/auth/permissions';
 import { API_ROOT } from '$lib/api';
 import { Id } from '$lib/schemas';
 import { Me, MeChanges, MyBand, NewPasswordCheck, PasswordCheck } from './account';

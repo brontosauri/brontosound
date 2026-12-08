@@ -6,8 +6,8 @@
     import { Button, Input, Label, Textarea } from 'flowbite-svelte';
     import FormStatus, { type Status } from '$lib/components/FormStatus.svelte';
     import SettingsCard from '$lib/components/settings/SettingsCard.svelte';
-    import { formatDate } from '$lib/dates';
-    import type { LegalDocumentId } from '$lib/legal';
+    import { formatDate } from '$lib/ui/dates';
+    import type { LegalDocumentId } from '$lib/herd/legal';
     import PublishNotice from './PublishNotice.svelte';
 
     let { view, noticeDays, recipients }: {

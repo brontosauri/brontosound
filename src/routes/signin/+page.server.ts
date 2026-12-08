@@ -1,9 +1,9 @@
 import { CredentialsSignin } from "@auth/sveltekit"
 import { fail } from "@sveltejs/kit"
 import { signIn } from "../../auth"
-import { joiningBand } from "$lib/server/inviteLinks"
-import { mayJoin, rememberInvite } from "$lib/server/registration"
-import { AccountSuspended } from "$lib/server/users"
+import { joiningBand } from "$lib/server/herd/inviteLinks"
+import { mayJoin, rememberInvite } from "$lib/server/auth/registration"
+import { AccountSuspended } from "$lib/server/auth/signIn";
 import type { Actions, PageServerLoad } from "./$types"
 
 // `?invite=<token>`: signing in to join with a band's invite link; back at it, they join

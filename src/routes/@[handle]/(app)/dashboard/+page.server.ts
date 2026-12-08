@@ -1,13 +1,13 @@
 import TypeOrm from "$lib/db";
-import { LiveGigStatus } from "$lib/dbEntities/live";
-import { SongTag } from "$lib/dbEntities/song";
-import { IN_PURSUIT } from "$lib/live";
-import { buildGigUrl } from "$lib/misc";
-import { authorize } from "$lib/server/access";
-import { countGigs, listGigs } from "$lib/server/gigs";
-import { listedSongsFolder, listSongs } from "$lib/server/songs";
-import { countVenues } from "$lib/server/venues";
-import { reconcileSongs } from "$lib/songbook";
+import { LiveGigStatus } from "$lib/db/entities/live";
+import { SongTag } from "$lib/db/entities/song";
+import { IN_PURSUIT } from "$lib/bands/gigs";
+import { buildGigUrl } from "$lib/urls";
+import { authorize } from "$lib/server/http/access";
+import { countGigs, listGigs } from "$lib/server/bands/gigs";
+import { listedSongsFolder, listSongs } from "$lib/server/files/songs";
+import { countVenues } from "$lib/server/bands/venues";
+import { reconcileSongs } from "$lib/files/songs";
 import type { PageServerLoad } from "./$types";
 
 export const load = (async ({ locals }) => {

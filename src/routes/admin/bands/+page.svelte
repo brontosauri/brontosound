@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { verbatim } from '$lib/verbatim';
-    import { formatDate } from '$lib/dates';
+    import { verbatim } from '$lib/ui/verbatim';
+    import { formatDate } from '$lib/ui/dates';
     import { enhance } from "$app/forms";
     import { Alert, Badge, Button, Input, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from "flowbite-svelte";
-    import { BandStorage } from "$lib/dbEntities/band";
+    import { BandStorage } from "$lib/db/entities/band";
 
     let { data, form } = $props();
     let search = $state('');

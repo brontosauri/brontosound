@@ -4,7 +4,7 @@
     import { Button, Heading, P } from "flowbite-svelte";
     import BrontoHeader from "$lib/components/shell/BrontoHeader.svelte";
     import JoiningBand from "$lib/components/JoiningBand.svelte";
-    import { bandAppUrl } from "$lib/misc";
+    import { bandAppUrl } from "$lib/urls";
     import ShareMeta from "$lib/components/ShareMeta.svelte";
     import LinkClosed from "./LinkClosed.svelte";
 

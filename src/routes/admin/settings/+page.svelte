@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { verbatim } from '$lib/verbatim';
+    import { verbatim } from '$lib/ui/verbatim';
     import { enhance } from "$app/forms";
     import { Button, Input, Label, Table, TableBody, TableBodyCell, TableBodyRow } from "flowbite-svelte";
     import SaveForm from "$lib/components/settings/SaveForm.svelte";

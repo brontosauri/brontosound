@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm';
-import Baseline from '$lib/migrations/1796803051077-Baseline';
+import Baseline from '$lib/db/migrations/1796803051077-Baseline';
 
 /**
  * Instances made before migrations, up to 0.3, have the baseline's schema, which `synchronize` made: it's recorded as

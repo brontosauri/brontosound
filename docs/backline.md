@@ -1,6 +1,6 @@
 # Backline
 
-Brontosound Backline is Brontosound's companion app for playing live. Brontosound integrates with it through the API ([api.md](api.md)); the code is in `src/lib/server/backline/`, `src/routes/api/v1/bands/[band]/backline/`, `src/routes/@[handle]/backline/live/` (the browsers' page) and the band's Backline section, `src/routes/@[handle]/(app)/backline/`.
+Brontosound Backline is Brontosound's companion app for playing live. Brontosound integrates with it through the API ([api.md](api.md)); the code is in `src/lib/server/bands/backline/`, `src/routes/api/v1/bands/[band]/backline/`, `src/routes/@[handle]/backline/live/` (the browsers' page) and the band's Backline section, `src/routes/@[handle]/(app)/backline/`.
 
 `/@<handle>/backline/live` shows the Live page of [Backline](https://github.com/brontosauri/brontosound-backline), the app that plays the show, on any phone or tablet: who is there sees the song as it plays and can drive it (play, cue a song, jump to a scene). Members find it in the band's Backline section, which shows whose Backline is live, how many joined, who gets in and since when, and polls every 5 s; Join opens it in a new tab.
 
@@ -10,7 +10,7 @@ Brontosound does three things, and nothing else:
 
    Sharing, the person picks one of their bands in Backline (`GET /api/v1/me/bands`), whose id is in the path of every request. Hosting needs `backline.host`: editors and owners have it, as going live opens the band's session to guests and puts Backline's page before every member who joins; viewers join. Announcing returns the band's handle, so Backline's address and QR code follow a renamed band. Leaving the band takes their Backline off its live session.
 2. **Decides who gets in**: the band's members, signed in as usual; or, when Backline shares publicly, anyone with the PIN Backline shows (10 attempts per address per 15 minutes), up to `backlineGuests` browsers at once per band (50 by default; members don't count). A person has one seat, across bands, so nobody pulls two streams: joining in another window takes it, and the window that had it says so and offers to take it back.
-3. **Passes messages** between Backline and the browsers ([liveSession.ts](../src/lib/server/backline/liveSession.ts), its API side [live.ts](../src/lib/server/backline/live.ts)). It never reads them. The page the browsers show is HTML sent by Backline, run in a sandboxed frame so it cannot touch this site's session.
+3. **Passes messages** between Backline and the browsers ([liveSession.ts](../src/lib/server/bands/backline/liveSession.ts), its API side [live.ts](../src/lib/server/bands/backline/live.ts)). It never reads them. The page the browsers show is HTML sent by Backline, run in a sandboxed frame so it cannot touch this site's session.
 
 Once in, the page in the frame looks for a direct path to Backline (WebRTC) and uses this server as the fallback. The messages and the reasons are in Backline's `docs/reference/share.md`.
 
@@ -20,7 +20,7 @@ Each band has its own live session, kept in memory. The band's Backline that ann
 
 ## Mailboxes
 
-Both sides talk in plain HTTP requests ([mailbox.ts](../src/lib/server/backline/mailbox.ts)): a `GET` waits until there is a message (25 s at most), a `POST` brings some. No WebSocket, so nothing to set up in the server or a proxy in front of it; the proxy must only let a request last 30 s.
+Both sides talk in plain HTTP requests ([mailbox.ts](../src/lib/server/bands/backline/mailbox.ts)): a `GET` waits until there is a message (25 s at most), a `POST` brings some. No WebSocket, so nothing to set up in the server or a proxy in front of it; the proxy must only let a request last 30 s.
 
 Under `/api/v1/bands/{band}/backline/live`:
 

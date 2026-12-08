@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Fields of the API's schemas (src/lib/api) and form actions' (src/lib/server/forms.ts)
+// Fields of the API's schemas (src/lib/api) and form actions' (src/lib/server/http/forms.ts)
 
 /** A row's id, as a path or a form sends it */
 export const Id = z.coerce.number().int().positive();

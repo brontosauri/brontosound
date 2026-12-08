@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { configPath, configRoot, filesRoot, localDataRoot } from '../src/lib/server/config.ts';
-import { hashPassword } from '../src/lib/server/password.ts';
+import { hashPassword } from '../src/lib/server/auth/password.ts';
 import { askNewPassword, closePrompt } from './prompt.js';
 
 async function createConfig() {

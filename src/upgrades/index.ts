@@ -4,7 +4,7 @@ import { localDataRoot } from '$lib/server/config';
 import { adoptMigrations } from './adoptMigrations';
 
 // Brings an instance's data to this release, at startup (docs/upgrades.md): the database's migrations
-// (src/lib/migrations), then the upgrade steps of its files. Each step is a file here, `<yyyymmdd>-<what>.ts`, its
+// (src/lib/db/migrations), then the upgrade steps of its files. Each step is a file here, `<yyyymmdd>-<what>.ts`, its
 // default export the step; each runs once per instance, in name order
 
 type Step = () => Promise<void>;

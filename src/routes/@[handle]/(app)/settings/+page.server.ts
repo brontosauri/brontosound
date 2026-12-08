@@ -1,15 +1,15 @@
 import { redirect } from '@sveltejs/kit';
 import { z } from 'zod';
-import { BandStorage } from '$lib/dbEntities/band';
-import { bandAppUrl } from '$lib/misc';
+import { BandStorage } from '$lib/db/entities/band';
+import { bandAppUrl } from '$lib/urls';
 import { BandName } from '$lib/schemas';
-import { deleteBand } from '$lib/server/bandAdmin';
-import { BandProfileForm, renameBand, saveBandProfile, saveBandStorage, saveLogo, StorageForm, testWebdav, WebdavForm } from '$lib/server/bandSettings';
-import { formAction } from '$lib/server/forms';
-import { PictureForm } from '$lib/server/pictures';
-import { herdSettings } from '$lib/server/herdSettings';
-import { herdStorage } from '$lib/server/quotas';
-import { authorize } from '$lib/server/access';
+import { deleteBand } from '$lib/server/herd/bandAdmin';
+import { BandProfileForm, renameBand, saveBandProfile, saveBandStorage, saveLogo, StorageForm, testWebdav, WebdavForm } from '$lib/server/bands/bandSettings';
+import { formAction } from '$lib/server/http/forms';
+import { PictureForm } from '$lib/server/users/pictures';
+import { herdSettings } from '$lib/server/herd/herdSettings';
+import { herdStorage } from '$lib/server/herd/quotas';
+import { authorize } from '$lib/server/http/access';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ locals }) => {

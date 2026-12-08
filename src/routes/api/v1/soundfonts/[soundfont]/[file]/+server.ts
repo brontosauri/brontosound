@@ -1,5 +1,5 @@
-import { endpoint } from '$lib/server/endpoint';
-import { readSoundfontFile } from '$lib/server/soundfonts';
+import { endpoint } from '$lib/server/http/endpoint';
+import { readSoundfontFile } from '$lib/server/files/soundfonts';
 
 export const GET = endpoint('GET /soundfonts/[soundfont]/[file]', async ({ params }) => {
     const file = await readSoundfontFile(params.soundfont, params.file);

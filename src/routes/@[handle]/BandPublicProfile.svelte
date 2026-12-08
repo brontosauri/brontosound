@@ -2,8 +2,8 @@
     import { Button, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from 'flowbite-svelte';
     import Avatar from '$lib/components/Avatar.svelte';
     import BandLogo from '$lib/components/BandLogo.svelte';
-    import { formatDate } from '$lib/dates';
-    import type { BandProfile } from '$lib/server/publicProfiles';
+    import { formatDate } from '$lib/ui/dates';
+    import type { BandProfile } from '$lib/server/users/publicProfiles';
     import ProfileHero from './ProfileHero.svelte';
 
     let { profile, herdDomain }: { profile: BandProfile, herdDomain: string } = $props();

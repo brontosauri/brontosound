@@ -1,5 +1,5 @@
 <script>
-  import { verbatim } from '$lib/verbatim';
+  import { verbatim } from '$lib/ui/verbatim';
   import { Card, Avatar, Button, Alert, Input, Label } from 'flowbite-svelte';
   import PasswordInput from '$lib/components/PasswordInput.svelte';
   import { page } from "$app/state"

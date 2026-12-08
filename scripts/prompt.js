@@ -1,7 +1,7 @@
 // Questions for the scripts, on stderr so stdout stays for results. Answers can also be piped in, one per line.
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
-import { passwordProblem } from '../src/lib/server/password.ts';
+import { passwordProblem } from '../src/lib/server/auth/password.ts';
 
 const interactive = !!process.stdin.isTTY;
 // vite-node's Vite exits the process when piped input ends, before the script has used it

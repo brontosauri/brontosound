@@ -2,8 +2,8 @@
     import { Card, Dropdown, DropdownItem } from "flowbite-svelte";
     import { DotsHorizontalOutline, StoreOutline, UserOutline } from "flowbite-svelte-icons";
     import type { Interaction } from "$lib/api/live";
-    import { formatDate } from '$lib/dates';
-    import { InteractionSender } from "$lib/dbEntities/live";
+    import { formatDate } from '$lib/ui/dates';
+    import { InteractionSender } from "$lib/db/entities/live";
 
     let { interaction }: { interaction: Interaction } = $props();
     const fromVenue = $derived(interaction.from == InteractionSender.VENUE);

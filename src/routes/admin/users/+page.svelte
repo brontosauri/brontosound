@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { formatDate } from '$lib/dates';
+    import { formatDate } from '$lib/ui/dates';
     import { Alert, Badge, Button, Input, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from "flowbite-svelte";
-    import { HerdRole } from "$lib/dbEntities/user";
+    import { HerdRole } from "$lib/db/entities/user";
     import ShownOnce from "$lib/components/ShownOnce.svelte";
     import UserActions from "./UserActions.svelte";
     import HerdInvites from "./HerdInvites.svelte";

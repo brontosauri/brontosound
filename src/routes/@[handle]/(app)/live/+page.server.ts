@@ -1,8 +1,8 @@
-import { IN_PURSUIT } from "$lib/live";
-import { bandAppUrl } from "$lib/misc";
-import { authorize } from "$lib/server/access";
-import { countGigs } from "$lib/server/gigs";
-import { countVenues } from "$lib/server/venues";
+import { IN_PURSUIT } from "$lib/bands/gigs";
+import { bandAppUrl } from "$lib/urls";
+import { authorize } from "$lib/server/http/access";
+import { countGigs } from "$lib/server/bands/gigs";
+import { countVenues } from "$lib/server/bands/venues";
 import type { PageServerLoad } from "./$types";
 
 export const load = (async ({ locals }) => {

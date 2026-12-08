@@ -1,8 +1,8 @@
 <script lang="ts">
     import type { MidiEngine } from '$lib/player/midiEngine';
-    import type { Soundfont } from '$lib/soundfonts';
+    import type { Soundfont } from '$lib/files/soundfonts';
     import { api } from '$lib/api';
-    import { Changes } from '$lib/changes.svelte';
+    import { Changes } from '$lib/ui/changes.svelte';
 
     /** Which soundfont plays the MIDI file; the pick is remembered for the user (docs/songPage.md) */
     let { engine, soundfonts, selected = $bindable(), class: className = '' }: { engine: MidiEngine, soundfonts: Soundfont[], selected: string, class?: string } = $props();

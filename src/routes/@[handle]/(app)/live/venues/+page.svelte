@@ -1,9 +1,9 @@
 <script lang="ts">
-    import { formatDate } from '$lib/dates';
+    import { formatDate } from '$lib/ui/dates';
     import { api } from '$lib/api';
-    import { buildVenueUrl } from '$lib/misc';
-    import { Changes } from '$lib/changes.svelte';
-    import { can } from '$lib/permissions';
+    import { buildVenueUrl } from '$lib/urls';
+    import { Changes } from '$lib/ui/changes.svelte';
+    import { can } from '$lib/auth/permissions';
     import { Button, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell, Input, Spinner } from 'flowbite-svelte';
     import { CirclePlusOutline } from 'flowbite-svelte-icons';
 

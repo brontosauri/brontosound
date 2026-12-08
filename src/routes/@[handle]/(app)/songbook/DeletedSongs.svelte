@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { formatDate } from '$lib/dates';
+    import { formatDate } from '$lib/ui/dates';
     import { Badge, Button, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from 'flowbite-svelte';
     import { faFolderPlus, faTrashCan } from '@fortawesome/free-solid-svg-icons';
     import Fa from 'svelte-fa';

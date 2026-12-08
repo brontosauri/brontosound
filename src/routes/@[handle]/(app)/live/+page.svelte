@@ -1,7 +1,7 @@
 <script lang="ts">
   import { FireOutline, StoreOutline, TableColumnOutline } from 'flowbite-svelte-icons';
   import SectionCard from '$lib/components/SectionCard.svelte';
-  import { bandAppUrl } from '$lib/misc';
+  import { bandAppUrl } from '$lib/urls';
 
   let { data } = $props();
   let live = $derived(bandAppUrl(data.band.handle, '/live'));

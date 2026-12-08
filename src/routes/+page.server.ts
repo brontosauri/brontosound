@@ -1,10 +1,10 @@
 import { IsNull } from 'typeorm';
 import { redirect } from '@sveltejs/kit';
 import TypeOrm from '$lib/db';
-import { Band } from '$lib/dbEntities/band';
-import { User, Visibility } from '$lib/dbEntities/user';
-import { herdSettings } from '$lib/server/herdSettings';
-import { pictureUrl } from '$lib/server/pictures';
+import { Band } from '$lib/db/entities/band';
+import { User, Visibility } from '$lib/db/entities/user';
+import { herdSettings } from '$lib/server/herd/herdSettings';
+import { pictureUrl } from '$lib/server/users/pictures';
 import type { PageServerLoad } from './$types';
 
 const BANDS_SHOWN = 8;

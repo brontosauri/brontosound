@@ -1,15 +1,15 @@
 import { z } from 'zod';
-import { LegalDocument } from '$lib/dbEntities/legal';
-import { LEGAL_TITLES } from '$lib/legal';
-import { authorize } from '$lib/server/access';
-import { saveHerdSettings } from '$lib/server/herdSettings';
-import { herdSettingEntries } from '$lib/server/herdSettingEntries';
-import { settingsFields } from '$lib/server/settingsForm';
-import { AllFields, formAction } from '$lib/server/forms';
-import { parse } from '$lib/server/validation';
+import { LegalDocument } from '$lib/db/entities/legal';
+import { LEGAL_TITLES } from '$lib/herd/legal';
+import { authorize } from '$lib/server/http/access';
+import { saveHerdSettings } from '$lib/server/herd/herdSettings';
+import { herdSettingEntries } from '$lib/server/herd/herdSettingEntries';
+import { settingsFields } from '$lib/server/http/settingsForm';
+import { AllFields, formAction } from '$lib/server/http/forms';
+import { parse } from '$lib/server/http/validation';
 import { Checkbox } from '$lib/schemas';
-import { checkDraft, discardDraft, findDraft, NOTICE_DAYS, publishDraft, publishedVersions, saveDraft, templateText } from '$lib/server/legal/documents';
-import { recipientCount } from '$lib/server/legal/announce';
+import { checkDraft, discardDraft, findDraft, NOTICE_DAYS, publishDraft, publishedVersions, saveDraft, templateText } from '$lib/server/herd/legal/documents';
+import { recipientCount } from '$lib/server/herd/legal/announce';
 import type { Actions, PageServerLoad } from './$types';
 
 async function documentView(document: LegalDocument) {

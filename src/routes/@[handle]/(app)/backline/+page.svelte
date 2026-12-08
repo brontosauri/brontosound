@@ -4,7 +4,7 @@
   import { Button } from 'flowbite-svelte';
   import { DownloadOutline, GithubSolid } from 'flowbite-svelte-icons';
   import SectionCard from '$lib/components/SectionCard.svelte';
-  import { bandBacklineUrl } from '$lib/misc';
+  import { bandBacklineUrl } from '$lib/urls';
   import LivePageSketch from './LivePageSketch.svelte';
   import LiveSession from './LiveSession.svelte';
 

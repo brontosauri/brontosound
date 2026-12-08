@@ -1,6 +1,6 @@
-import { bandAppUrl } from "$lib/misc";
-import { authorize } from "$lib/server/access";
-import { listVenues } from "$lib/server/venues";
+import { bandAppUrl } from "$lib/urls";
+import { authorize } from "$lib/server/http/access";
+import { listVenues } from "$lib/server/bands/venues";
 import type { PageServerLoad } from "./$types";
 
 export const load = (async ({ locals }) => {

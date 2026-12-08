@@ -5,8 +5,8 @@
     import Fa from 'svelte-fa';
     import { faXmark } from '@fortawesome/free-solid-svg-icons';
     import { page } from '$app/state';
-    import { formatDate } from '$lib/dates';
-    import { LEGAL_TITLES, type LegalChange } from '$lib/legal';
+    import { formatDate } from '$lib/ui/dates';
+    import { LEGAL_TITLES, type LegalChange } from '$lib/herd/legal';
 
     const key = (change: LegalChange) => `legalChangeClosed:${change.document}:${change.effectiveDate}`;
     let closed = $state<string[]>((page.data.legalChanges ?? []).map(key)); // until the browser says otherwise: no flash on load
