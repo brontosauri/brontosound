@@ -2,7 +2,7 @@
     import { formatDate } from '$lib/dates';
     import { Alert, Badge, Button, Input, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from "flowbite-svelte";
     import { HerdRole } from "$lib/dbEntities/user";
-    import LinkToPass from "$lib/components/LinkToPass.svelte";
+    import ShownOnce from "$lib/components/ShownOnce.svelte";
     import UserActions from "./UserActions.svelte";
     import HerdInvites from "./HerdInvites.svelte";
 
@@ -23,9 +23,9 @@
     <Alert color="green" class="mb-4">Emailed {form.emailed} a link to set their password.</Alert>
 {:else if form?.passwordLink}
     <div class="mb-6">
-        <LinkToPass url={form.passwordLink.url}>
+        <ShownOnce value={form.passwordLink.url}>
             {form.passwordLink.notSent ? "Couldn't email it: check outgoing email in Herd settings. " : ''}Send this link to {form.passwordLink.name}: it sets their password, once, within 7 days, and isn't shown again.
-        </LinkToPass>
+        </ShownOnce>
     </div>
 {/if}
 

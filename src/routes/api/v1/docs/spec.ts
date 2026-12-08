@@ -4,7 +4,7 @@ import { fieldsOf, typeOf, type Field, type JsonSchema, type TypePart } from './
 
 interface SpecOperation {
     summary: string;
-    'x-permission': string;
+    security: [{ token: string[] }, { oauth2: string[] }] | []; // either scheme, with the same permission; none: anyone may call it
     parameters: { name: string, in: 'path' | 'query', required: boolean, schema: JsonSchema }[];
     requestBody?: { content: SpecContent };
     responses: Record<string, { content?: SpecContent }>;
@@ -26,7 +26,7 @@ export interface Operation {
     method: string;
     path: string;
     summary: string;
-    permission: string;
+    permission: string | null; // null: no sign-in
     parameters: (Field & { in: string })[];
     body: Content | null;
     response: Content | null;
@@ -48,7 +48,7 @@ function operationOf(method: string, path: string, operation: SpecOperation): Op
         method,
         path,
         summary: operation.summary,
-        permission: operation['x-permission'],
+        permission: operation.security[0]?.token[0] ?? null,
         parameters: operation.parameters.map(({ name, in: location, required, schema }) =>
             ({ name, in: location, required, type: typeOf(schema), description: schema.description ?? null })),
         body: operation.requestBody ? contentOf(operation.requestBody.content) : null,

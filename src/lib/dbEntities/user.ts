@@ -1,5 +1,6 @@
 import { BeforeInsert, Column, Entity, ManyToOne, OneToMany, PrimaryGeneratedColumn, Unique } from "typeorm";
 import type { QuotaOverrides } from "$lib/quotas";
+import type { Scope } from "$lib/api/scopes";
 
 // A role in the herd, the whole instance. Roles in a band are on its Membership
 export enum HerdRole {
@@ -193,6 +194,28 @@ export abstract class UserCreatedEntity {
             this.createdBy = this.lastModifiedBy;
         }
     }
+}
+
+// A token that signs in to the API as its creator (apiTokens.ts): made for a script, or granted to an app. It may do
+// what its scopes allow, within what its creator may; only its hash is kept
+@Entity()
+export class ApiToken extends UserCreatedEntity {
+    // What it is for: named by its creator, or the app's name
+    @Column({ type: 'varchar' })
+    name: string;
+
+    // The app's OAuth client id; null for a personal token
+    @Column({ type: 'varchar', nullable: true })
+    client: string | null;
+
+    @Column({ type: 'simple-json' })
+    scopes: Scope[];
+
+    @Column({ type: 'varchar', unique: true })
+    tokenHash: string;
+
+    @Column({ type: 'datetime', nullable: true })
+    lastUsedDate: Date | null;
 }
 
 // An invite into the herd from its admins (herdInvites.ts), working once: emailed, or a link they pass on

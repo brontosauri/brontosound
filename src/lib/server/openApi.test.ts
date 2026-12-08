@@ -6,12 +6,12 @@ describe('openApi', () => {
 
     it('describes each operation with its permission, params and schemas', () => {
         expect(spec.paths['/bands/{band}/songs/{song}'].patch).toMatchObject({
-            'x-permission': 'songbook.write',
+            security: [{ token: ['songbook.write'] }, { oauth2: ['songbook.write'] }],
             parameters: [{ name: 'band', in: 'path', required: true }, { name: 'song', in: 'path', required: true }],
             requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/SongChanges' } } } },
             responses: { 200: { content: { 'application/json': { schema: { $ref: '#/components/schemas/Song' } } } } },
         });
-        expect(spec.paths['/openapi.json'].get).toMatchObject({ 'x-permission': 'public' });
+        expect(spec.paths['/openapi.json'].get).toMatchObject({ security: [] });
     });
 
     it('refers only to components it has', () => {

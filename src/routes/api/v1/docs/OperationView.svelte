@@ -28,7 +28,7 @@
         </h3>
         <p class="text-gray-700">{operation.summary}</p>
         <p class="text-sm text-gray-500">
-            {#if operation.permission == 'public'}No sign-in{:else}Needs <code class="font-mono">{operation.permission}</code>{/if}
+            {#if operation.permission}Needs <code class="font-mono">{operation.permission}</code>{:else}No sign-in{/if}
         </p>
     </div>
     {#if operation.parameters.length}

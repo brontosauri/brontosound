@@ -2,7 +2,7 @@ import "reflect-metadata"
 import { DataSource, type Repository, type EntityTarget, type ObjectLiteral } from "typeorm"
 import { Song, SongFolder, SongTag } from "$lib/dbEntities/song"
 import { LiveGig, LiveGigInteraction, LiveVenue, LiveVenueLink, LiveVenueLocation } from "./dbEntities/live";
-import { HerdInvite, PasswordLink, User, UserAccount } from "./dbEntities/user";
+import { ApiToken, HerdInvite, PasswordLink, User, UserAccount } from "./dbEntities/user";
 import { Contact } from "./dbEntities/contacts";
 import { BacklineLink } from "./dbEntities/backline";
 import { Band, Invite, InviteLink, Membership } from "./dbEntities/band";
@@ -31,6 +31,7 @@ class TypeOrm {
             User,
             UserAccount,
             PasswordLink,
+            ApiToken,
             HerdInvite,
             Band,
             Membership,

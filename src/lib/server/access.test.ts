@@ -23,7 +23,7 @@ const person = (fields: Partial<User> = {}) => ({ id: 1, herdRole: HerdRole.USER
 /** A person's access inside the band, with `role` in it, or not in it */
 async function memberAccess(role: BandRole | null, user = person()): Promise<Access> {
     membership = role ? { id: 3, role, band } as Membership : null;
-    return accessOf({ user, guestToken: null }, { handle: band.handle });
+    return accessOf({ user, scopes: null, guestToken: null }, { handle: band.handle });
 }
 
 function statusOf(access: Access, permission: Permission): number {
@@ -70,7 +70,7 @@ describe('authorize', () => {
     });
 
     it('asks visitors to sign in', async () => {
-        const visitor = await accessOf({ user: null, guestToken: null }, { handle: band.handle });
+        const visitor = await accessOf({ user: null, scopes: null, guestToken: null }, { handle: band.handle });
         expect(statusOf(visitor, 'band.read')).toBe(401);
         expect(statusOf(visitor, 'account.read')).toBe(401);
     });
@@ -83,7 +83,7 @@ describe('authorize', () => {
 
     it("gives nothing in a band the herd's admins suspended", async () => {
         membership = { id: 3, role: BandRole.OWNER, band: { ...band, suspendedDate: new Date() } } as Membership;
-        const access = await accessOf({ user: person(), guestToken: null }, { handle: band.handle });
+        const access = await accessOf({ user: person(), scopes: null, guestToken: null }, { handle: band.handle });
         expect(statusOf(access, 'band.read')).toBe(403);
         expect(statusOf(access, 'account.read')).toBe(200);
     });
@@ -94,13 +94,22 @@ describe('authorize', () => {
         expect(statusOf(await memberAccess(null, person({ herdRole: HerdRole.ADMIN, totpEnabled: true })), 'herd.admin')).toBe(200);
     });
 
+    it("keeps a token within its scopes, and says which it lacks", async () => {
+        membership = { id: 3, role: BandRole.VIEWER, band } as Membership;
+        const access = await accessOf({ user: person(), scopes: new Set(['songbook.read', 'songbook.write']), guestToken: null }, { id: band.id });
+        expect(statusOf(access, 'songbook.read')).toBe(200);
+        expect(statusOf(access, 'songbook.write')).toBe(403); // a viewer's token does what a viewer may
+        expect(statusOf(access, 'live.read')).toBe(403);
+        expect(() => authorize(access, 'live.read')).toThrow(expect.objectContaining({ body: { message: 'The token lacks the live.read scope' } }));
+    });
+
     it('lets live guests join, and nothing else', async () => {
         liveGuest = true;
-        const guest = await accessOf({ user: null, guestToken: 'token' }, { handle: band.handle });
+        const guest = await accessOf({ user: null, scopes: null, guestToken: 'token' }, { handle: band.handle });
         expect(authorize(guest, 'backline.join').band.id).toBe(band.id);
         expect(statusOf(guest, 'band.read')).toBe(403);
         liveGuest = false;
-        expect(statusOf(await accessOf({ user: null, guestToken: 'token' }, { handle: band.handle }), 'backline.join')).toBe(401);
+        expect(statusOf(await accessOf({ user: null, scopes: null, guestToken: 'token' }, { handle: band.handle }), 'backline.join')).toBe(401);
     });
 });
 
@@ -120,6 +129,13 @@ describe('routePermission', () => {
         expect(permission('/administrators')).toBe('account.read');
         expect(permission('/home')).toBe('account.read');
         expect(permission(null)).toBeNull();
+    });
+
+    it("asks a signed-in person to consent to an app, and nothing of OAuth's other endpoints", () => {
+        expect(permission('/oauth/authorize')).toBe('account.read');
+        expect(permission('/oauth/token', 'POST')).toBeNull();
+        expect(permission('/oauth/revoke', 'POST')).toBeNull();
+        expect(permission('/.well-known/oauth-protected-resource')).toBeNull();
     });
 
     it("asks the API operation's own permission, and refuses methods it doesn't have", () => {

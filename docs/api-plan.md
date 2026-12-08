@@ -6,11 +6,11 @@ One API at `/api/v1`, used by the Brontosound UI and third parties alike. Spec: 
 
 **Why**: Backline's integration (cloud backups of its projects, reading and writing the band's song files, sharing its Stage view) had grown into endpoints scattered under `/backline/host/…`, `/@<handle>/api/…` and `/api/…`, each with its own auth checks, while third parties (Backline, mobile apps, MCP clients) need one documented API. The owner asked for a clean public API instead: one root, one permission model, no shortcuts or tech debt, refactors included.
 
-**Done**: steps 1 and 2a–2e, on `feat/public-api` (branched from `fix/band-data-root`, which `main` doesn't have yet). Nothing is left under `/api` but `/api/v1`.
+**Done**: steps 1, 2a–2e, 3a and 3b, on `feat/public-api` (branched from `fix/band-data-root`, which `main` doesn't have yet). Nothing is left under `/api` but `/api/v1`.
 
-**Next**: step 3 (see [Next step](#next-step-3)), then 4, a commit each. A step too big for one session ends at a commit that works; the next session goes on from this file.
+**Next**: step 3c (see [Next step](#next-step-3c)), then 4, a commit each. A step too big for one session ends at a commit that works; the next session goes on from this file.
 
-**Backline branch**: `feat/backline-share` holds the unfinished Backline work, committed as it was: backups (`backline/bandFiles.ts`, `/backline/host/backup/…`), song files for Backline (`/backline/host/files/…`, duplicating the song file endpoints), the one-time code for linking, and API levels (`backline/api.ts`, `Backline-Api` header, 426). After step 3, rebase it onto `feat/public-api` and rebuild what it adds the API's way: backups as `…/backline/backups` endpoints with `backline.host`, song files through the songs endpoints, linking replaced by OAuth, API levels replaced by `/v1`. Drop whatever the API already covers.
+**Backline branch**: `feat/backline-share` holds the unfinished Backline work, committed as it was: backups (`backline/bandFiles.ts`, `/backline/host/backup/…`), song files for Backline (`/backline/host/files/…`, duplicating the song file endpoints), the one-time code for linking, and API levels (`backline/api.ts`, `Backline-Api` header, 426). After step 3c, rebase it onto `feat/public-api` and rebuild what it adds the API's way: backups as `…/backline/backups` endpoints with `backline.host`, song files through the songs endpoints, linking replaced by OAuth, API levels replaced by `/v1`. Drop whatever the API already covers.
 
 ## Principles
 
@@ -89,7 +89,7 @@ These stay out of the API, as form actions: signing up and in, profile, tokens, 
 | Live guest | browsers with Backline's PIN | guest cookie | `backline.join` on its band |
 
 - OAuth and personal tokens are one entity, `ApiToken` (user, client, scopes, token hash, last used), listed and revoked in Profile → Apps. Scope names are permission names.
-- OAuth: `/.well-known/oauth-authorization-server`, `/oauth/authorize` (consent page), `/oauth/token`, `/oauth/revoke`. Public clients only (PKCE S256, no secret). Redirects go to loopback (`http://127.0.0.1:<port>`: Backline, local MCP clients) or, when `client_id` is an https URL, to the `redirect_uris` its JSON lists (mobile apps, hosted MCP clients: MCP's Client ID Metadata Documents).
+- OAuth: `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource` (the API's 401s point to it), `/oauth/authorize` (consent page), `/oauth/token`, `/oauth/revoke`. Public clients only (PKCE S256, no secret). Redirects go to loopback (`http://127.0.0.1:<port>`: Backline, local MCP clients) or, when `client_id` is an https URL, to the `redirect_uris` its JSON lists (mobile apps, hosted MCP clients: MCP's Client ID Metadata Documents). Details: [authentication.md](authentication.md).
 
 ## Permissions: one model, one check
 
@@ -142,9 +142,9 @@ The table, `src/lib/api/routes.ts`, gives each endpoint its permission, summary 
 
 Upgrade step: drop the `backline_link` table; Backlines link again.
 
-## Next step: 3
+## Next step: 3c
 
-Tokens and OAuth, as [Authentication](#authentication) and step 3 below say. Profile → Apps links the docs page, `/api/v1/docs` (a page, open to visitors: `OPEN_ROUTES`), which then says how to get a token; its intro speaks of signed-in browsers only.
+Backline signs in with OAuth (a loopback `client_id`, as 3b built) and calls `/api/v1`: its routes (`/backline/host/**`, `@[handle]/backline/live/client`) become the `…/backline/…` endpoints of [Endpoints](#endpoints), `backline.host` and `backline.join` become scopes, and `BacklineLink`, the link code, `requireLink`/`requireBandLink` and Profile's Backline card go, with an upgrade step dropping `backline_link`.
 
 ## Known debts
 
@@ -154,10 +154,11 @@ Not in any step yet; each is small:
 - A gig's date is set to its creation and can't be edited in the UI.
 - The live pages keep their old markup (Flowbite tables, inline styles): restyle them to `docs/design-system/` when touched for features.
 - `GET /signout` is a 500: the route has a sign-out action only.
+- No CORS anywhere: browser apps on other sites can't call `/oauth/token` or the API yet.
 
 ## Steps
 
-Each step is one commit on `feat/public-api`, and the app works after each. Backline's pending work (backups, band files) is on `feat/backline-share`: once step 3 lands, it is rebased and its endpoints are built the API's way.
+Each step is one commit on `feat/public-api`, and the app works after each. Backline's pending work (backups, band files) is on `feat/backline-share`: once step 3c lands, it is rebased and its endpoints are built the API's way.
 
 1. **Access** (done): `Permission`, `identify` (session, live guest), `accessOf`, `authorize`; every old check replaced. No URL changes.
 2. **API v1**, a commit per part:
@@ -166,5 +167,8 @@ Each step is one commit on `feat/public-api`, and the app works after each. Back
     - c. (done) Venues and gigs, the live pages' form actions too; `liveInput.ts`, `bandApi`, `fetchApi`, `saveEntityViaApi` deleted.
     - d. (done) `/me`, `/me/bands`, members, soundfonts, pictures (stored by id: upgrade step), password checks, exports (built from the API's types); the session user as `Me`; `class-transformer` dropped.
     - e. (done) Every form action on `formAction()` and zod; `input.ts` deleted. The docs page, `/api/v1/docs`, drawn from the spec.
-3. **Tokens and OAuth**: `ApiToken`, bearer identity, `/oauth/*`, Profile → Apps; Backline's routes move to `/api/v1`; link code, `BacklineLink`, `backline/api.ts` deleted; upgrade step. Backline's matching release ships with it.
+3. **Tokens and OAuth**, a commit per part:
+    - a. (done) `ApiToken`, bearer identity (API only; scopes cap permissions, `Access.scopes`), personal tokens in Profile → Apps, the spec's `token` scheme (each operation's `security` names its permission).
+    - b. (done) OAuth: `/.well-known/*`, `/oauth/*`, the consent page; the API's 401s name the resource metadata; the spec's `oauth2` scheme. Cross-site form checks moved to `csrfHandle`.
+    - c. Backline's routes move to `/api/v1` (`backline.host`, `backline.join` become scopes); link code, `BacklineLink`, Profile's Backline card deleted; upgrade step. Backline's matching release ships with it.
 4. **Docs**: `docs/api.md` replaces this plan; update `authentication.md`, `backline.md`, `CLAUDE.md`.

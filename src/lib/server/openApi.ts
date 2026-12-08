@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { API_ROOT } from '$lib/api';
 import { routes, type Operation } from '$lib/api/routes';
+import { SCOPES } from '$lib/api/scopes';
 import versionInfo from '$lib/version.json';
 
 // The route table in OpenAPI 3.1, for /api/v1/openapi.json. Schemas with an id (`.meta({ id })`) become components.
@@ -36,7 +37,8 @@ export function openApi(): Record<string, unknown> {
         paths[path] ??= {};
         paths[path][method.toLowerCase()] = {
             summary: operation.summary,
-            'x-permission': operation.permission ?? 'public',
+            // The permission it needs, a token's scope
+            security: operation.public ? [] : [{ token: [operation.permission] }, { oauth2: [operation.permission] }],
             parameters: [...parameters(operation.params, 'path'), ...parameters(operation.query, 'query')],
             requestBody: operation.body ? { required: true, content: content(operation.body, 'application/octet-stream') } : undefined,
             responses: { ...done, default: { $ref: '#/components/responses/Error' } },
@@ -46,11 +48,19 @@ export function openApi(): Record<string, unknown> {
 
     const document = {
         openapi: '3.1.1',
-        info: { title: 'Brontosound', version: versionInfo.version, description: 'Each operation needs the permission in its `x-permission`.' },
+        info: { title: 'Brontosound', version: versionInfo.version, description: 'Each operation needs the permission its `security` names, which is also the scope a token needs.' },
         servers: [{ url: API_ROOT }],
         paths,
         components: {
             schemas: components,
+            securitySchemes: {
+                token: { type: 'http', scheme: 'bearer', description: 'A token from Your profile → Apps. Browsers signed in here send their session instead' },
+                oauth2: {
+                    type: 'oauth2',
+                    description: 'For apps: OAuth 2.1, public clients with PKCE (S256). Sent as a bearer token',
+                    flows: { authorizationCode: { authorizationUrl: '/oauth/authorize', tokenUrl: '/oauth/token', scopes: SCOPES } },
+                },
+            },
             responses: {
                 Error: {
                     description: 'What went wrong',

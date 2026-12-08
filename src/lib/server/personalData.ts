@@ -3,20 +3,21 @@ import { Invite, Membership } from '$lib/dbEntities/band';
 import { BacklineLink } from '$lib/dbEntities/backline';
 import { LiveGig, LiveGigInteraction, LiveVenue } from '$lib/dbEntities/live';
 import { ProfileReport } from '$lib/dbEntities/report';
-import { User } from '$lib/dbEntities/user';
+import { ApiToken, User } from '$lib/dbEntities/user';
 import { herdSettings } from './herdSettings';
 import { pictureUrl } from './pictures';
 
 // "Download your data" (GET /api/v1/me/export): what the herd keeps about a person, as JSON (GDPR art. 15, 20). Their bands'
-// content is the bands': owners export it (bandExport.ts). Secrets (password hash, two-step key, tokens) stay out
+// content is the bands': owners export it (bandExport.ts). Secrets (password hash, two-step key, tokens' secrets) stay out
 
 export async function personalData(userId: number) {
     const db = await TypeOrm.getDb();
     const byUser = { where: { createdBy: { id: userId } }, relations: { band: true } };
-    const [user, memberships, invites, backlineLinks, venues, gigs, gigNotes, reports] = await Promise.all([
+    const [user, memberships, invites, apiTokens, backlineLinks, venues, gigs, gigNotes, reports] = await Promise.all([
         db.getRepository(User).findOneOrFail({ where: { id: userId }, relations: { accounts: true } }),
         db.getRepository(Membership).find({ where: { user: { id: userId } }, relations: { band: true } }),
         db.getRepository(Invite).find({ where: { user: { id: userId } }, relations: { band: true } }),
+        db.getRepository(ApiToken).findBy({ createdBy: { id: userId } }),
         db.getRepository(BacklineLink).findBy({ createdBy: { id: userId } }),
         db.getRepository(LiveVenue).find(byUser),
         db.getRepository(LiveGig).find(byUser),
@@ -38,6 +39,7 @@ export async function personalData(userId: number) {
         signInWith: (user.accounts ?? []).map(({ provider, email, linkedDate }) => ({ provider, email, linked: linkedDate })),
         bands: memberships.map(({ band, role, joinedDate }) => ({ band: band.name, handle: band.handle, role, joined: joinedDate })),
         invites: invites.map(({ band, role, creationDate }) => ({ band: band.name, role, sent: creationDate })),
+        apiTokens: apiTokens.map(({ name, scopes, creationDate, lastUsedDate }) => ({ name, scopes, created: creationDate, lastUsed: lastUsedDate })),
         backlineLinks: backlineLinks.map(({ creationDate }) => ({ linked: creationDate })),
         youAdded: {
             venues: venues.map(({ band, name, creationDate }) => ({ band: band.name, name, added: creationDate })),

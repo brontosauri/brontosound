@@ -9,6 +9,8 @@ const config = {
     // If your environment is not supported or you settled on a specific environment, switch out the adapter.
     // See https://kit.svelte.dev/docs/adapters for more information about adapters.
     adapter: adapter(),
+    // Checked in hooks.server.ts instead (csrfHandle), but for OAuth's endpoints, which apps post forms to
+    csrf: { trustedOrigins: ['*'] },
   },
 
   preprocess: [vitePreprocess({})],

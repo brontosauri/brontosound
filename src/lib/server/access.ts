@@ -8,6 +8,7 @@ import { GUEST_COOKIE, isLiveGuest } from './backline/liveSession';
 import { findBand, findMembership, type BandKey } from './bands';
 import { herdSettings } from './herdSettings';
 import { findActiveUser } from './users';
+import { findToken } from './apiTokens';
 
 // Who calls and what they may do (docs/authentication.md): worked out once per request, whatever way they signed in
 // (`identify`, `accessOf`), and checked by `authorize()` alone.
@@ -16,6 +17,7 @@ export interface Access {
     user: User | null;                   // the person signed in
     band: Band | null;                   // the request's band, when the caller is in it: a member, or a live guest
     membership: Membership | null;       // the caller's, in `band`
+    scopes: ReadonlySet<Permission> | null; // a token's, the most it may do; null for a session
     permissions: ReadonlySet<Permission>;
 }
 
@@ -29,9 +31,10 @@ export type Granted<P extends Permission> =
     : P extends GuestPermission ? GuestAccess
     : never;
 
-/** How the caller signed in: as a person, and as a guest of a band's live session */
+/** How the caller signed in: as a person (with a token's scopes, or a session), and as a guest of a band's live session */
 export interface Identity {
     user: User | null;
+    scopes: ReadonlySet<Permission> | null;
     guestToken: string | null;
 }
 
@@ -44,10 +47,21 @@ const ROLE_PERMISSIONS: Record<BandRole, BandPermission[]> = {
 };
 const GUEST_PERMISSIONS: GuestPermission[] = ['backline.join'];
 
+/** A token, sent as `Authorization: Bearer <token>`, wins over cookies */
 export async function identify(event: RequestEvent): Promise<Identity> {
+    const token = /^Bearer (.+)$/i.exec(event.request.headers.get('authorization') ?? '')?.[1];
+    if (token) return await tokenIdentity(token, event.route.id);
     const userId = Number((await event.locals.auth())?.user?.id);
     const user = userId ? await findActiveUser(userId) : null; // looked up every time: removed users lose access at once
-    return { user, guestToken: event.cookies.get(GUEST_COOKIE) ?? null };
+    return { user, scopes: null, guestToken: event.cookies.get(GUEST_COOKIE) ?? null };
+}
+
+/** Tokens sign in to the API only: pages and their forms (passwords, two-step, tokens) are a session's */
+async function tokenIdentity(token: string, routeId: string | null): Promise<Identity> {
+    if (!routeId?.startsWith(`${API_ROOT}/`)) error(401, 'Tokens sign in to the API only');
+    const found = await findToken(token);
+    if (!found) error(401, 'Unknown token');
+    return { user: found.user, scopes: new Set(found.scopes), guestToken: null };
 }
 
 /** The band a request is about: `[band]`, its id, in the API; `[handle]` on pages */
@@ -56,21 +70,20 @@ export function bandKeyOf(params: Partial<Record<string, string>>): BandKey | nu
     return params.handle ? { handle: params.handle } : null;
 }
 
-/** What the caller may do, inside `band` if the request is about one */
-export async function accessOf({ user, guestToken }: Identity, bandKey: BandKey | null): Promise<Access> {
+/** What the caller may do, inside `band` if the request is about one, within a token's scopes */
+export async function accessOf({ user, scopes, guestToken }: Identity, bandKey: BandKey | null): Promise<Access> {
     const membership = user && bandKey ? await findMembership(bandKey, user.id) : null;
     const guestOf = !membership && guestToken && bandKey ? await liveGuestBand(bandKey, guestToken) : null;
     const band = membership?.band ?? guestOf;
     const person = user && !user.mustAcceptTerms ? user : null; // until they accept the Terms, they may do nothing
     const active = !band?.suspendedDate;
-    return {
-        user, band, membership,
-        permissions: new Set<Permission>([
-            ...(person ? herdPermissionsOf(person) : []),
-            ...(person && membership && active ? ROLE_PERMISSIONS[membership.role] : []),
-            ...(guestOf && active ? GUEST_PERMISSIONS : []),
-        ]),
-    };
+    const granted: Permission[] = [
+        ...(person ? herdPermissionsOf(person) : []),
+        ...(person && membership && active ? ROLE_PERMISSIONS[membership.role] : []),
+        ...(guestOf && active ? GUEST_PERMISSIONS : []),
+    ];
+    const permissions = scopes ? granted.filter(permission => scopes.has(permission)) : granted;
+    return { user, band, membership, scopes, permissions: new Set(permissions) };
 }
 
 function herdPermissionsOf(user: User): HerdPermission[] {
@@ -92,13 +105,14 @@ export function authorize<P extends Permission>(access: Access, permission: P): 
     return access as Granted<P>;
 }
 
-function refusal({ user, band }: Access, permission: Permission): [number, string] {
+function refusal({ user, band, scopes }: Access, permission: Permission): [number, string] {
     if (!user && !band) return [401, 'Sign in first'];
     if (user?.mustAcceptTerms) return [403, 'Accept the Terms first'];
     if (isBandPermission(permission)) {
         if (!band) return [404, 'Not found']; // a band shows only to its members: others don't see it exists
         if (band.suspendedDate) return [403, `The herd's admins suspended this band: ${band.suspensionReason ?? 'ask them why'}`];
     }
+    if (scopes && !scopes.has(permission)) return [403, `The token lacks the ${permission} scope`];
     if (permission === 'herd.admin' && user?.herdRole === HerdRole.ADMIN) {
         return [403, 'Herd admins need two-step verification: turn it on in your profile, then come back'];
     }
@@ -106,10 +120,11 @@ function refusal({ user, band }: Access, permission: Permission): [number, strin
 }
 
 // Routes anyone may open: they check what they show themselves. Backline's (`/backline/…`) sign in with its token.
-// The API's docs are a page, not one of its operations
+// The API's docs are a page, not one of its operations. Apps get tokens from OAuth's endpoints with a code or a token
 const OPEN_ROUTES = new Set([
     '/', '/rules', '/[document=legal]/[[date]]', '/signin', '/signout', '/join', '/join/[token]', '/set-password/[token]',
     '/forgot', '/confirm/[token]', '/welcome/[token]', '/accept', '/@[handle]', '/@[handle]/backline/live', `${API_ROOT}/docs`,
+    '/.well-known/oauth-authorization-server', '/.well-known/oauth-protected-resource', '/oauth/token', '/oauth/revoke',
 ]);
 
 /**

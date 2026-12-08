@@ -4,7 +4,7 @@
     import { enhance } from "$app/forms";
     import { Alert, Badge, Button, Input, Label, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from "flowbite-svelte";
     import { HerdRole } from "$lib/dbEntities/user";
-    import LinkToPass from "$lib/components/LinkToPass.svelte";
+    import ShownOnce from "$lib/components/ShownOnce.svelte";
     import type { HerdInviteItem } from "$lib/server/herdInvites";
     import type { ActionData } from "./$types";
 
@@ -35,7 +35,7 @@
         <Alert color="red">Couldn't email the invitation to {form.inviteNotSent}. Check outgoing email in Herd settings, then send it again below.</Alert>
     {:else if form?.inviteLink}
         {#key form.inviteLink}
-            <LinkToPass url={form.inviteLink}>Send this link to who you invite. It works once, for 14 days, and isn't shown again.</LinkToPass>
+            <ShownOnce value={form.inviteLink}>Send this link to who you invite. It works once, for 14 days, and isn't shown again.</ShownOnce>
         {/key}
     {/if}
 

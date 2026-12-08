@@ -21,7 +21,17 @@
                 <a href={apiUrl('GET /openapi.json')} class="text-primary-800 hover:text-primary-900">OpenAPI 3.1 spec</a>
             </p>
             <div class="space-y-2 text-gray-700">
-                <p>A browser signed in here calls it as that person. Each operation needs a permission, from their herd role or their role in the band.</p>
+                <p>
+                    A browser signed in here calls it as that person. Scripts send a token, <code class="font-mono text-sm">Authorization: Bearer &lt;token&gt;</code>,
+                    made in <a href="/me" class="text-primary-800 hover:text-primary-900">Your profile</a> → Apps.
+                </p>
+                <p>
+                    Apps get theirs with OAuth 2.1 (<a href="/.well-known/oauth-authorization-server" class="text-primary-800 hover:text-primary-900">metadata</a>):
+                    an authorization code with PKCE (S256), and no secret. Their <code class="font-mono text-sm">client_id</code> is the https address of their
+                    metadata document, which lists their <code class="font-mono text-sm">redirect_uris</code>; an app on the person's device may name itself
+                    and redirect to <code class="font-mono text-sm">http://127.0.0.1:&lt;port&gt;</code>. Tokens work until revoked, at <code class="font-mono text-sm">/oauth/revoke</code>.
+                </p>
+                <p>Each operation needs a permission, from the caller's herd role or role in the band; a token needs it among its scopes too.</p>
                 <p>Bodies are JSON, files <code class="font-mono text-sm">application/octet-stream</code>. Errors respond <code class="font-mono text-sm">{'{ "message": "…" }'}</code> with their status; a 400 names the field.</p>
             </div>
         </div>

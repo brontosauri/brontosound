@@ -4,6 +4,7 @@ import TypeOrm from '$lib/db';
 import { Invite, Membership } from '$lib/dbEntities/band';
 import { HerdRole, PasswordLink, User, UserAccount, Visibility } from '$lib/dbEntities/user';
 import { removeLinksOf } from './backline/links';
+import { removeTokensOf } from './apiTokens';
 import { claimHandle } from './handles';
 import { bandsOnlyOwnedBy } from './members';
 import { deletePicture } from './pictures';
@@ -82,6 +83,7 @@ export async function suspendUser(id: number, by: User, reason: string): Promise
     await users.update(id, { suspendedDate: new Date(), suspensionReason: reason });
     await users.increment({ id }, 'sessionVersion', 1);
     await removeLinksOf(id); // their Backline goes offline, and needs linking again
+    await removeTokensOf(id);
     await emailSuspension([user.email], 'your account', reason);
 }
 
@@ -116,7 +118,7 @@ const anonymous = (id: number): Partial<User> => ({
     totpSecret: null, totpEnabled: false, totpLastStep: null, quotaOverrides: {},
 });
 
-// Revokes all sign-in methods, sessions, bands, invites and Backline links, and anonymises the user; see
+// Revokes all sign-in methods, sessions, tokens, bands, invites and Backline links, and anonymises the user; see
 // `User.removedDate`. A band's only owner can't go
 async function removeAccount(user: User): Promise<void> {
     const { id } = user;
@@ -134,6 +136,7 @@ async function removeAccount(user: User): Promise<void> {
         await manager.increment(User, { id }, 'sessionVersion', 1);
     });
     await removeLinksOf(id);
+    await removeTokensOf(id);
     await deletePicture(user.avatar);
 }
 
