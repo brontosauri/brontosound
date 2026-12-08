@@ -5,8 +5,8 @@ import { BandStorage, Membership, type Band } from '$lib/dbEntities/band';
 import { Contact } from '$lib/dbEntities/contacts';
 import { LiveGig, LiveVenue } from '$lib/dbEntities/live';
 import { Song } from '$lib/dbEntities/song';
-import { filesRoot } from './config';
-import { FilesystemStorage } from './storage';
+import path from 'node:path';
+import { herdFolderPath, songsFolderOf } from './bands';
 
 // "Export band" (owners): a ZIP of the band, its own backup. band.json holds its records; songs/ its files, when
 // they're on herd storage. A band's own WebDAV keeps its files itself: JSON only
@@ -19,7 +19,7 @@ export async function bandExport(band: Band): Promise<ReadableStream> {
     zip.pipe(output);
     zip.append(JSON.stringify(await bandRecords(band), null, 2), { name: 'band.json' });
     if (band.storage == BandStorage.HERD) {
-        zip.directory(new FilesystemStorage(filesRoot, band.herdFolder).root, 'songs');
+        zip.directory(path.join(herdFolderPath(band), songsFolderOf(band)), 'songs');
     }
     void zip.finalize();
     return Readable.toWeb(output) as ReadableStream;

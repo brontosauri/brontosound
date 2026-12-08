@@ -6,24 +6,24 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { assertInside, FilesystemStorage, isFolderName } from './storage';
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'brontosound-storage-'));
-fs.mkdirSync(path.join(base, 'Songs/Autumn Leaves'), { recursive: true });
-fs.writeFileSync(path.join(base, 'Songs/Autumn Leaves/chords.chordpro'), 'chords');
-fs.writeFileSync(path.join(base, 'bandSettings.json'), '{}');
+fs.writeFileSync(path.join(base, 'bandSettings.json'), '{}'); // beside the band's folder: out of its reach
 afterAll(() => fs.rmSync(base, { recursive: true }));
 
 describe('filesystem storage', () => {
-    const storage = new FilesystemStorage(base, 'Songs');
+    const storage = new FilesystemStorage(path.join(base, 'band'));
+    fs.mkdirSync(path.join(base, 'band/Songs/Autumn Leaves'), { recursive: true });
+    fs.writeFileSync(path.join(base, 'band/Songs/Autumn Leaves/chords.chordpro'), 'chords');
 
-    it('reads and lists inside the songs folder', async () => {
+    it("reads and lists inside the band's folder", async () => {
         expect(await storage.readTextFileContent('Songs/Autumn Leaves/chords.chordpro')).toBe('chords');
         expect((await storage.listFolder('Songs')).map(entry => entry.name)).toEqual(['Autumn Leaves']);
     });
 
-    it('refuses paths outside the songs folder', async () => {
-        for (const outside of ['bandSettings.json', 'Songs/../bandSettings.json', '../etc/passwd', 'Songs/x\0']) {
-            await expect(storage.readTextFileContent(outside)).rejects.toThrow('Outside the songs folder');
+    it("refuses paths outside the band's folder", async () => {
+        for (const outside of ['../bandSettings.json', 'Songs/../../bandSettings.json', '../../etc/passwd', 'Songs/x\0']) {
+            await expect(storage.readTextFileContent(outside)).rejects.toThrow("Outside the band's folder");
         }
-        await expect(storage.writeFile('Songs/../written.txt', new Uint8Array())).rejects.toThrow('Outside the songs folder');
+        await expect(storage.writeFile('Songs/../../written.txt', new Uint8Array())).rejects.toThrow("Outside the band's folder");
         expect(fs.existsSync(path.join(base, 'written.txt'))).toBe(false);
     });
 });

@@ -47,4 +47,4 @@ Owners invite by @handle: the invite waits on that person's Home and in the band
 
 ## Storage
 
-Each band has its own ([bands.ts](../src/lib/server/bands.ts), `bandStorage()`): a folder of herd storage, `data/files/<herd storage folder>/<handle>`, fixed when the band is created; or its own WebDAV server and songs folder, set by owners in Band › Settings ([bandSettings.ts](../src/lib/server/bandSettings.ts)). WebDAV servers on the herd's own network are refused unless admins allow them ([publicAddress.ts](../src/lib/server/publicAddress.ts)).
+Each band has its own folder ([bands.ts](../src/lib/server/bands.ts), `bandStorage()`): on herd storage `data/files/<herd storage folder>/<handle>`, fixed when the band is created; or the folder of its own WebDAV server's address, set by owners in Band › Settings ([bandSettings.ts](../src/lib/server/bandSettings.ts)). In it, each kind of file has a folder: songs in `Songs/`, or on WebDAV the songs folder owners name. WebDAV servers on the herd's own network are refused unless admins allow them ([publicAddress.ts](../src/lib/server/publicAddress.ts)).

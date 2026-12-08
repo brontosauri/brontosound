@@ -10,7 +10,7 @@ import { checkServerAddress } from './publicAddress';
 import { savePicture } from './pictures';
 import { FileNotFoundError, isFolderName, WebdavStorage } from './storage';
 
-// What owners change of their band (Band › Settings): its name, and where its songs are
+// What owners change of their band (Band › Settings): its name, and where its files are
 
 export async function renameBand(band: Band, name: unknown): Promise<void> {
     const newName = text(name, 'name').trim();
@@ -70,7 +70,7 @@ async function savedPassword(band: Band): Promise<string> {
     return saved.webdavPassword ?? '';
 }
 
-/** Moves the band's songs to herd storage or its own WebDAV. Files aren't moved: owners copy them first */
+/** Moves the band's files to herd storage or its own WebDAV. Files aren't moved: owners copy them first */
 export async function saveBandStorage(band: Band, form: FormData): Promise<void> {
     const storage = oneOf(form.get('storage'), BandStorage, 'storage');
     if (storage == BandStorage.WEBDAV && band.storage != BandStorage.WEBDAV && !herdSettings().webdavAllowed) {
@@ -92,7 +92,7 @@ const TEST_FILE = 'brontosound-connection-test.tmp';
 export async function testWebdav(band: Band, form: FormData): Promise<StorageTest> {
     const settings = await webdavFromForm(band, form);
     const storage = new WebdavStorage(settings.webdavServer, settings.webdavUsername, settings.webdavPassword,
-        settings.webdavSongsFolder, herdSettings().webdavConcurrentConnections);
+        herdSettings().webdavConcurrentConnections);
     const attempt = async (check: () => Promise<unknown>) => check().then(() => null, problemOf);
     return {
         read: await attempt(() => storage.listFolder(settings.webdavSongsFolder)),

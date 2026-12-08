@@ -66,7 +66,7 @@
 
     <SettingsCard title="Storage">
         <SaveForm action="?/saveStorage" canSave={owner}>
-            <p class="text-sm text-gray-700">Where your songs live: readmes, charts, recordings.</p>
+            <p class="text-sm text-gray-700">Where your band's files live: songs with their readmes, charts and recordings.</p>
             <div class="grid gap-3 md:grid-cols-2">
                 <Radio name="storage" value={BandStorage.HERD} bind:group={storage} disabled={!owner} class="rounded-lg border border-gray-200 p-4">Herd storage, on this herd's server</Radio>
                 {#if data.webdavAllowed}
@@ -87,7 +87,7 @@
                     {#if owner}
                         <Label>Username<Input name="webdavUsername" class="mt-2" autocomplete="off" {...verbatim} value={data.settings.webdavUsername} /></Label>
                         <Label>Password<PasswordInput name="webdavPassword" class="mt-2" autocomplete="new-password" {...verbatim} placeholder="Saved: type to replace it" />
-                            <p class="mt-1 text-[13px] font-normal text-gray-500">Use an app password limited to the songs folder.</p>
+                            <p class="mt-1 text-[13px] font-normal text-gray-500">Use an app password limited to the server's folder.</p>
                         </Label>
                     {/if}
                 </div>
@@ -100,7 +100,7 @@
                             {/each}
                         {/if}
                     </div>
-                    <p class="text-[13px] text-gray-500">Brontosound reads and writes only inside the songs folder.</p>
+                    <p class="text-[13px] text-gray-500">Brontosound reads and writes only in the folder of this address. Songs go in its songs folder.</p>
                 {/if}
             {/if}
             {#if owner}

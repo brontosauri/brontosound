@@ -38,22 +38,20 @@ export function isFolderName(name: unknown): name is string {
 export function assertInside(root: string, fullPath: string, paths: path.PlatformPath): void {
     const relative = paths.relative(root, fullPath);
     if (fullPath.includes('\0') || relative == '..' || relative.startsWith('..' + paths.sep) || paths.isAbsolute(relative))
-        throw new FileAccessError(`Outside the songs folder: ${fullPath}`);
+        throw new FileAccessError(`Outside the band's folder: ${fullPath}`);
 }
 
-/** Files under `basePath`. Paths are relative to it, and can't leave its folder `root`. */
+/** Files in a folder of this server, the band's: paths are relative to it, and can't leave it */
 export class FilesystemStorage implements PersistedStorage {
-    basePath: string;
     root: string;
 
-    constructor(basePath: string, root: string) {
-        this.basePath = basePath;
-        this.root = path.resolve(path.join(basePath, root));
+    constructor(root: string) {
+        this.root = path.resolve(root);
     }
 
     private full(...pathSegments: string[]): string {
-        const fullPath = path.join(this.basePath, ...pathSegments);
-        assertInside(this.root, path.resolve(fullPath), path);
+        const fullPath = path.resolve(this.root, path.join(...pathSegments));
+        assertInside(this.root, fullPath, path);
         return fullPath;
     }
 
@@ -110,14 +108,13 @@ export class FilesystemStorage implements PersistedStorage {
 
 }
 
-/** Files on a WebDAV server. Paths can't leave the folder `root`. */
+/** Files on a WebDAV server, in the folder its address names, the band's: paths are relative to it, and can't leave it */
 export class WebdavStorage implements PersistedStorage {
 
     client: WebDAVClient;
     concurrency: number;
-    root: string;
 
-    constructor(server: string, username: string, password: string, root: string, concurrency: number = 5) {
+    constructor(server: string, username: string, password: string, concurrency: number = 5) {
         this.client = createClient(
             server,
             {
@@ -126,12 +123,11 @@ export class WebdavStorage implements PersistedStorage {
             }
         );
         this.concurrency = concurrency;
-        this.root = path.posix.join('/', root);
     }
 
     private full(...pathSegments: string[]): string {
-        const fullPath = path.join(...pathSegments);
-        assertInside(this.root, path.posix.join('/', fullPath), path.posix);
+        const fullPath = path.posix.join('/', ...pathSegments);
+        assertInside('/', fullPath, path.posix);
         return fullPath;
     }
 

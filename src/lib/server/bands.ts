@@ -22,7 +22,7 @@ export async function createBand({ name, handle }: { name: string, handle: strin
         await manager.insert(Membership, { band: { id: band.id }, user: { id: creator.id }, role: BandRole.OWNER });
         return band;
     }));
-    await (await bandStorage(band)).createDirectory(band.herdFolder);
+    await (await bandStorage(band)).createDirectory(songsFolderOf(band));
     return band;
 }
 
@@ -51,12 +51,18 @@ export async function isMember(userId: number, bandId: number): Promise<boolean>
     return (await TypeOrm.getRepository(Membership)).existsBy({ user: { id: userId }, band: { id: bandId } });
 }
 
-/** Where the band's songs are: its folder in herd storage, or the songs folder on its own WebDAV server */
+// A band's files are in its folder, a folder per kind of file: on herd storage `data/files/<herd storage folder>/<handle>`,
+// on its own WebDAV the folder of the server's address
+
+/** The band's folder of herd storage, on this server */
+export const herdFolderPath = (band: Band) => path.join(filesRoot, band.herdFolder);
+
+/** The band's songs folder, in its folder: on WebDAV the one owners name */
 export function songsFolderOf(band: Band): string {
-    return band.storage == BandStorage.WEBDAV ? band.webdavSongsFolder ?? '' : band.herdFolder;
+    return band.storage == BandStorage.WEBDAV ? band.webdavSongsFolder ?? 'Songs' : 'Songs';
 }
 
-/** The band's file storage. Paths start with its songs folder, and can't leave it */
+/** The band's file storage: paths are relative to its folder, and can't leave it */
 export async function bandStorage(band: Band): Promise<PersistedStorage> {
     if (band.storage == BandStorage.WEBDAV) {
         const { webdavPassword } = await (await TypeOrm.getRepository(Band)).createQueryBuilder('band')
@@ -64,9 +70,9 @@ export async function bandStorage(band: Band): Promise<PersistedStorage> {
             .where('band.id = :id', { id: band.id })
             .getOneOrFail();
         return new WebdavStorage(band.webdavServer ?? '', band.webdavUsername ?? '', webdavPassword ?? '',
-            songsFolderOf(band), herdSettings().webdavConcurrentConnections);
+            herdSettings().webdavConcurrentConnections);
     }
-    return new FilesystemStorage(filesRoot, band.herdFolder);
+    return new FilesystemStorage(herdFolderPath(band));
 }
 
 export function bandSummary({ band, role }: Membership): BandSummary {
@@ -75,7 +81,7 @@ export function bandSummary({ band, role }: Membership): BandSummary {
 
 /** Empties and removes the band's folder of herd storage */
 export async function removeHerdFolder(band: Band): Promise<void> {
-    const root = path.resolve(filesRoot), folder = path.resolve(root, band.herdFolder);
+    const root = path.resolve(filesRoot), folder = path.resolve(herdFolderPath(band));
     assertInside(root, folder, path);
     if (folder !== root) {
         await rm(folder, { recursive: true, force: true });
