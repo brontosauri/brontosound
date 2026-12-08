@@ -35,6 +35,11 @@ In-depth explanation goes in [docs/](docs/), not in README or chat — and short
 
 Keep the code elegant, minimal, modular and readable. Your edits should be straightforward to understand and code review for human reviwers, minimize cognitive overload. If you need to add complex logic, factor it in components or libraries so that the abstract implementation remains clear. So no infinite blobs or obscure logic; yes: short functions, carefully named entities, reusable components with clear responsibilities.
 
+**Every line a developer reads must matter today.** Code that is read has to be beautiful, consistent and minimal:
+
+- **No compatibility code.** The app handles the data of its own release only: no fallbacks for what older versions wrote, no branches for one-off cases. Bringing older data up to date is an upgrade step ([docs/upgrades.md](docs/upgrades.md)), kept apart in `src/upgrades/` and deleted once every instance has run it.
+- **One concept, one model.** A thing works the same wherever it lives: a band's files are its folder with a folder per kind, on herd storage as on WebDAV. Never branch a model for one place; fix the inconsistency instead of working around it.
+
 ## Commits & releases
 
 Conventional Commits (`feat:`, `fix:`, `refactor:`, …) — `standard-version` builds
@@ -53,6 +58,7 @@ Conventional Commits (`feat:`, `fix:`, `refactor:`, …) — `standard-version` 
 - Outgoing email, when herd admins set SMTP: [mail.ts](src/lib/server/mail.ts); flows that need it fall back to links people pass on.
 - Herd settings: in the database, cached by [src/lib/server/herdSettings.ts](src/lib/server/herdSettings.ts); never send them raw to the client — use `safeHerdSettings()`. `config/config.json`, from [config/config.template.json](config/config.template.json) (operator-only, read by [instanceConfig.ts](src/lib/server/instanceConfig.ts)) holds `authSecret` and the built-in admin's `adminPasswordHash`; `ORIGIN` and `AUTH_URL` stay env vars. Band settings are on the `Band`.
 - Backline (the band's companion app for playing live) integrates here: links to user accounts, the band's Backline section, and its Live page at `/@<handle>/backline/live`. See [docs/backline.md](docs/backline.md); code in `src/lib/server/backline/`, `src/routes/backline/` and `src/routes/@[handle]/backline/live/` (public routes: they check access themselves).
+- Data upgrades: [src/upgrades/](src/upgrades/index.ts) runs, at startup, what brings an older instance's data to this release ([docs/upgrades.md](docs/upgrades.md)).
 - Song files (readme, chordpro) live in file storage, not the DB: `PersistedStorage` in [src/lib/server/storage.ts](src/lib/server/storage.ts), per band via `bandStorage()` ([bands.ts](src/lib/server/bands.ts)): the band's folder, in `data/files/` or on its own WebDAV, with a folder per kind of file: songs in `songsFolderOf(band)` (`Songs/`, or the one WebDAV owners name). Paths are relative to the band's folder and can't leave it; never build paths from client input without `isFolderName()` or the song-scoped helpers in [songFolder.ts](src/lib/server/songFolder.ts).
 - Song page: folder browser, viewer (charts in every format drawn the same way, PDF…), chart editor and practice player, see [docs/songPage.md](docs/songPage.md). Charts are saved as `.bronto` (ChordPro with bars, timestamps and sections, read by Backline too): [docs/bronto.md](docs/bronto.md).
 - Venue maps: the provider (OpenStreetMap, Mapbox, HERE, Google) is chosen by `mapsProvider` in herd settings, see [docs/maps.md](docs/maps.md); code in `src/lib/maps/` and `src/lib/components/maps/`.

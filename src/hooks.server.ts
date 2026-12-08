@@ -11,11 +11,14 @@ import { findActiveUser } from "$lib/server/users";
 import { findMembership } from "$lib/server/bands";
 import { isSetUp, setupPage } from "$lib/server/setup";
 import { configPath } from "$lib/server/config";
+import { upgradeData } from "./upgrades";
 
 export const init: ServerInit = async () => {
     if (!await isSetUp()) {
         console.warn(`${configPath} or its authSecret is missing: pages show how to set up, with npm run init`);
+        return;
     }
+    await upgradeData();
 }
 
 // Every request gets the setup instructions until `npm run init` has run: the first one after starts the app
