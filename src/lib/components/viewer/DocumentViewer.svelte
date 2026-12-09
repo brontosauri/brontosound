@@ -23,6 +23,7 @@
     import MarkdownView from './MarkdownView.svelte';
     import PdfView from './PdfView.svelte';
     import TextEditor from './TextEditor.svelte';
+    import MetronomeIcon from '../player/MetronomeIcon.svelte';
 
     /**
      * The file selected in the folder, shown in full: charts, documents, or a download panel. When `editable`, charts and
@@ -62,11 +63,11 @@
 
     let key = $derived(documentKey(document));
     let iRealBar = $derived.by(() => {
-        if (document?.kind != 'iReal' || playhead?.follows != 'metronome') return null;
+        if (document?.kind != 'iReal' || playhead?.follows != 'metronome' || playhead.countInClick === false) return null;
         return Math.floor(playhead.seconds / secondsPerBar(document.timeline));
     });
     let isChart = $derived((document?.kind == 'chart' && !!key) || document?.kind == 'iReal');
-    let playLabel = $derived(sync.audio ? `Play ${sync.audio.name}` : 'Play this chart in the player');
+    let playLabel = $derived(sync.audio ? `Play ${sync.audio.name}` : 'Play this chart on the metronome');
     const copyName = (file: SongFile) => file.name.replace(/\.[^.]*$/, '') + '.bronto';
     function transposeBy(semitones: number) {
         transpose = Math.min(11, Math.max(-11, transpose + semitones));
@@ -102,7 +103,7 @@
                         aria-label={inPlayer ? 'In the player' : playLabel} title={inPlayer ? 'In the player' : playLabel}
                         class="ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border text-primary-700 focus:outline-none focus:ring-4 focus:ring-primary-300 sm:ml-0 sm:h-9 sm:w-9
                             {inPlayer ? 'cursor-default border-primary-300 bg-primary-100' : 'border-gray-300 bg-white hover:bg-gray-50'}">
-                        <Fa icon={faPlay} size="sm" />
+                        {#if sync.audio}<Fa icon={faPlay} size="sm" />{:else}<MetronomeIcon class="text-base" />{/if}
                     </button>
                 {/if}
             </div>

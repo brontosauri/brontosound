@@ -9,7 +9,7 @@
     /**
      * A chart, as every format but iReal Pro is drawn: its title and such, sections, comments, and chords over their letters (docs/songPage.md).
      * The editor draws through it too, with `marks`, so nothing moves between viewing and editing.
-     * While the player plays it, or its audio file, the line playing is highlighted, and in Bars its bar.
+     * While the player plays it, or its audio file, the line playing is highlighted, and in Bars its bar, which flashes while counting in.
      */
     let { chart, transpose = 0, playhead = null, timestamps = false, marked = null, follow = false, marks, placeholders = false, onTime, onPlayLine }: {
         chart: Chart,
@@ -34,7 +34,7 @@
     let clock = $derived(follows && chartClock(chart, follows));
     let place = $derived(clock && playhead ? clock(playhead.seconds) : null);
     let playingLine = $derived(place?.line ?? null);
-    let playingBar = $derived(place?.bar ?? null);
+    let playingBar = $derived(playhead?.countInClick === false ? null : place?.bar ?? null);
 
     const chordNames = (names: string[]) => names.map(name => isAnnotation(name) ? name.slice(1) : transposeChord(name));
     function shown(line: ChartLine): ChartLine {

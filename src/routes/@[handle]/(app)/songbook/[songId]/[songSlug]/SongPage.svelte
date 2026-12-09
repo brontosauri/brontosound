@@ -23,7 +23,8 @@
     let player = $state<PlayerBar>();
     let position = $state(0); // in the player, seconds
     let playing = $state(false);
-    let playhead = $derived<Playhead | null>(page.follows && { seconds: position, follows: page.follows });
+    let countInClick = $state<boolean | null>(null);
+    let playhead = $derived<Playhead | null>(page.follows && { seconds: position, follows: page.follows, countInClick });
 
     const sync: SyncContext = {
         get audio() { return page.audio; },
@@ -64,6 +65,6 @@
 
 {#if page.playerSource}
     <PlayerBar bind:this={player} {editable} song={songParams} source={page.playerSource} autoplay={page.autoplay} chartInViewer={page.chartInPlayer} bind:transpose={page.transpose}
-        bind:position bind:playing pinned={!!page.playerFile && page.pins.audio == page.playerFile.path} soundfonts={data.soundfonts} onTogglePin={() => page.togglePin('audio')}
+        bind:position bind:playing bind:countInClick pinned={!!page.playerFile && page.pins.audio == page.playerFile.path} soundfonts={data.soundfonts} onTogglePin={() => page.togglePin('audio')}
         onClose={() => page.closePlayer()} onDeleteFile={() => page.deleteFile(page.playerFile!)} />
 {/if}

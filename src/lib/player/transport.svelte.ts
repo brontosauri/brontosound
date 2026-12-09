@@ -12,6 +12,7 @@ export class Transport {
     startPoint = $state<number | null>(null);
     loop = $state(false);
     loopEnd = $state<number | null>(null); // null: the end of the song
+    countInClick = $state<boolean | null>(null); // while counting in: a click sounds now; null otherwise
 
     private engine: PlaybackEngine | null = null;
     private frame = 0;
@@ -64,6 +65,7 @@ export class Transport {
         this.engine?.pause();
         this.playing = false;
         this.jump = null;
+        this.countInClick = null;
         cancelAnimationFrame(this.frame);
     }
 
@@ -117,6 +119,7 @@ export class Transport {
     private follow = () => {
         if (!this.engine || !this.playing) return;
         const position = this.engine.position();
+        this.countInClick = this.engine.countInClick?.() ?? null;
         if (this.jump && (position >= this.jump.at || position < this.position)) this.jump = null; // it happened
         this.position = position;
         const [loopStart, loopEnd] = this.loopRange;

@@ -23,7 +23,7 @@
      * Space plays and pauses, every play starts from the start point, which snaps to beats, bars or sections; so do arrows.
      * Practice settings, pin and delete show with Options. On phones it's a single bar that opens a sheet with every control.
      */
-    let { editable, song, source, autoplay, chartInViewer, transpose = $bindable(), position = $bindable(), playing = $bindable(), pinned, soundfonts, onTogglePin, onClose, onDeleteFile }: {
+    let { editable, song, source, autoplay, chartInViewer, transpose = $bindable(), position = $bindable(), playing = $bindable(), countInClick = $bindable(), pinned, soundfonts, onTogglePin, onClose, onDeleteFile }: {
         editable: boolean, // pin and delete the file
         song: SongParams,
         source: PlayerSource, // an audio or MIDI file, or a chart's track
@@ -32,6 +32,7 @@
         transpose: number, // the chart's key, shared with the viewer
         position: number, // seconds, for the viewer to follow a chart
         playing: boolean,
+        countInClick: boolean | null, // while counting in: a click sounds now
         pinned: boolean,
         soundfonts: SoundfontChoice, // for MIDI files
         onTogglePin: () => void,
@@ -49,6 +50,7 @@
 
     $effect(() => { position = transport.position; });
     $effect(() => { playing = player.playing; });
+    $effect(() => { countInClick = transport.countInClick; });
 
     /** For the page: syncing a chart plays and moves the audio file */
     export const togglePlay = () => player.togglePlay();
@@ -113,7 +115,7 @@
 {#snippet timeline()}
     {#if player.view}
         <Timeline view={player.view} duration={transport.duration} position={transport.position} startPoint={transport.startPoint} {startLabel}
-            loopRange={transport.loop ? transport.loopRange : null} waitingFor={transport.waitingFor} snap={player.snap}
+            loopRange={transport.loop ? transport.loopRange : null} waitingFor={transport.waitingFor} countInClick={transport.countInClick} snap={player.snap}
             onSetStart={time => transport.setStartPoint(time)} onSetLoop={(from, to) => transport.setLoop(from, to)} />
     {:else if player.loadError}
         <p class="flex-[1_1_360px] text-sm text-gray-600">

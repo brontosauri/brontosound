@@ -16,9 +16,10 @@
     /**
      * The song from start to end: click to set the start point, drag to loop a part; hovering shows where a click lands.
      * Where a waiting jump goes blinks on the beat, as a launched clip does in a DAW: the playhead's mark, and the section.
+     * While counting in, the section playback starts in flashes with the clicks.
      * Its labels sit in the 20 px above it, so it centres with what's beside it: leave them room.
      */
-    let { view, duration, position, startPoint, startLabel, loopRange, waitingFor, snap, onSetStart, onSetLoop }: {
+    let { view, duration, position, startPoint, startLabel, loopRange, waitingFor, countInClick, snap, onSetStart, onSetLoop }: {
         view: TimelineView,
         duration: number,
         position: number,
@@ -26,6 +27,7 @@
         startLabel: string,
         loopRange: [number, number] | null, // shown when looping
         waitingFor: number | null, // where a waiting jump goes
+        countInClick: boolean | null, // while counting in: a click sounds now
         snap: Snap,
         onSetStart: (time: number) => void,
         onSetLoop: (from: number, to: number) => void,
@@ -42,12 +44,16 @@
     /** `time` is in [from, to), give or take rounding */
     const isWithin = (time: number, from: number, to: number) => time > from - 1e-6 && time < to - 1e-6;
 
-    /** The section playing is highlighted; the one a jump waits for is outlined, and blinks */
+    /** The section playing is highlighted; the one a jump waits for, or a count-in leads to, is outlined, and blinks */
     function sectionLook(from: number, to: number): string {
-        const look = isWithin(position, from, to) ? 'bg-primary-200 text-gray-900' : 'bg-gray-100 text-gray-600';
+        const playing = isWithin(position, from, to);
+        const look = playing ? 'bg-primary-200 text-gray-900' : 'bg-gray-100 text-gray-600';
+        if (playing && countInClick !== null) return blinking(look, countInClick);
         if (waitingFor === null || !isWithin(waitingFor, from, to)) return look;
-        return `${look} ring-2 ring-inset ring-primary-700 ${lit ? 'motion-safe:bg-primary-700 motion-safe:text-white' : ''}`;
+        return blinking(look, lit);
     }
+
+    const blinking = (look: string, on: boolean) => `${look} ring-2 ring-inset ring-primary-700 ${on ? 'motion-safe:bg-primary-700 motion-safe:text-white' : ''}`;
 
     function timeAt(event: PointerEvent): number {
         const rect = element.getBoundingClientRect();

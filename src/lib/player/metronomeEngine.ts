@@ -8,7 +8,7 @@ import { LookaheadScheduler, MediaClock } from './mediaClock';
  */
 export class MetronomeEngine implements PlaybackEngine {
     click = true; // audible beats; without, the chart still follows along
-    countIn = true; // a bar of clicks before playback starts
+    countIn = true; // two bars of clicks before playback starts: 1---2---1-2-3-4
     readonly duration: number;
     private context = audioContext();
     private clock = new MediaClock(this.context);
@@ -16,6 +16,7 @@ export class MetronomeEngine implements PlaybackEngine {
     private beat: number; // seconds per beat at the chart's tempo
     private rate = 1;
     private clicks = new Set<OscillatorNode>(); // scheduled, to silence them on pause
+    private countInClicks: number[] = []; // when the count-in's clicks sound, in context time
 
     constructor(private timeline: ChartTimeline) {
         this.duration = timeline.bars * secondsPerBar(timeline);
@@ -28,12 +29,23 @@ export class MetronomeEngine implements PlaybackEngine {
 
     play(from: number) {
         resumeAudio();
-        const countInBeats = this.countIn ? this.timeline.beatsPerBar : 0;
+        const beatsPerBar = this.timeline.beatsPerBar;
+        const beats = this.countIn ? countInBeats(beatsPerBar) : [];
         const beat = this.beat / this.rate;
-        const now = this.context.currentTime + 0.05;
-        for (let i = 0; i < countInBeats; i++) this.playClick(now + i * beat, i == 0);
-        this.clock.start(from, this.rate, 0.05 + countInBeats * beat);
+        const start = this.context.currentTime + 0.05;
+        this.countInClicks = beats.map(i => start + i * beat);
+        beats.forEach(i => this.playClick(start + i * beat, i % beatsPerBar == 0));
+        const countInLength = this.countIn ? 2 * beatsPerBar * beat : 0;
+        this.clock.start(from, this.rate, 0.05 + countInLength);
         this.scheduler.start(from);
+    }
+
+    /** While counting in: true for half a beat from each click, false between them; null otherwise */
+    countInClick(): boolean | null {
+        if (!this.clock.countingIn) return null;
+        const now = this.context.currentTime;
+        const flash = this.beat / this.rate / 2;
+        return this.countInClicks.some(click => now >= click && now < click + flash);
     }
 
     seek(to: number) {
@@ -82,4 +94,11 @@ export class MetronomeEngine implements PlaybackEngine {
         oscillator.start(time);
         oscillator.stop(time + 0.06);
     }
+}
+
+/** The count-in's beats, from 0: the first bar's first and middle beats (just the first when it has none), then every beat of the second */
+function countInBeats(beatsPerBar: number): number[] {
+    const firstBar = beatsPerBar % 2 == 0 ? [0, beatsPerBar / 2] : [0];
+    const secondBar = Array.from({ length: beatsPerBar }, (_, i) => beatsPerBar + i);
+    return [...firstBar, ...secondBar];
 }

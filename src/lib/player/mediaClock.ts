@@ -47,6 +47,11 @@ export class MediaClock {
         return this.isRunning;
     }
 
+    /** Running, and the song hasn't started yet */
+    get countingIn() {
+        return this.isRunning && this.context.currentTime < this.segment.startedAt;
+    }
+
     /** Stay where playback is */
     stop() {
         this.segment = { from: this.position(), startedAt: 0 };

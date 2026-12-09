@@ -11,6 +11,8 @@ export interface PlaybackEngine {
     /** Jump while playing once playback reaches `at`, on time: engines that play beats */
     jumpAt?(at: number, to: number): void;
     pause(): void;
+    /** While counting in: true as a click sounds, false between clicks; null otherwise. Engines that count in */
+    countInClick?(): boolean | null;
     setSpeed(rate: number): void; // 1 = the song's own tempo
     setTranspose(semitones: number): void; // fractions of a semitone for fine pitch
     dispose(): void;

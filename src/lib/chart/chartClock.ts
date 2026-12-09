@@ -14,10 +14,11 @@ export interface ChartPlace {
 
 export type ChartFollows = 'metronome' | 'audio';
 
-/** Seconds into playback, and what they're seconds of */
+/** Seconds into playback, and what they're seconds of; while counting in, whether a click sounds now */
 export interface Playhead {
     seconds: number;
     follows: ChartFollows;
+    countInClick: boolean | null;
 }
 
 /** The place at a time; null where nothing plays */
