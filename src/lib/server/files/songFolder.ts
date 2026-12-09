@@ -24,12 +24,6 @@ export async function readSongFile(band: Band, song: number, path: string): Prom
     return notFoundAs404(storage.readFileStream(await storagePath(band, song, path)));
 }
 
-/** The file a request sends: refused by the size it announces, before it's read, when the band's storage can't take it */
-export async function uploadedFile(band: Band, request: Request): Promise<Uint8Array> {
-    await checkUpload(band, Number(request.headers.get('content-length')) || 0);
-    return new Uint8Array(await request.arrayBuffer());
-}
-
 /** Write a file of the song folder. Without `replace`, an existing file is a 409 */
 export async function writeSongFile(band: Band, song: number, path: string, data: Uint8Array, replace: boolean): Promise<void> {
     const storage = await bandStorage(band);

@@ -15,7 +15,7 @@ export const SCOPES: Record<Scope, string> = {
     'songbook.write': 'Add, change and delete songs and their files',
     'live.read': 'See venues and gigs',
     'live.write': 'Add and change venues and gigs',
-    'backline.host': "Host your bands' live sessions",
+    'backline.host': "Host your bands' live sessions, and back up Backline projects to their storage",
     'backline.join': "Join your bands' live sessions",
 };
 

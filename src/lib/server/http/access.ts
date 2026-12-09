@@ -19,7 +19,7 @@ export interface Access {
     band: Band | null;                   // the request's band, when the caller is in it: a member, or a live guest
     membership: Membership | null;       // the caller's, in `band`
     token: SignedToken | null;           // the token the person signed in with; null for a session
-    guestToken: string | null;           // the live guest token that let the caller into `band`
+    guestToken: string | null;           // the caller's live guest token for `band` (a member may hold one too)
     permissions: ReadonlySet<Permission>;
 }
 
@@ -83,6 +83,7 @@ export async function accessOf({ user, token, guestToken }: Identity, bandKey: B
     const membership = user && bandKey ? await findMembership(bandKey, user.id) : null;
     const guestOf = !membership && guestToken && bandKey ? await liveGuestBand(bandKey, guestToken) : null;
     const band = membership?.band ?? guestOf;
+    const liveGuest = !!band && !!guestToken && isLiveGuest(band.id, guestToken);
     const person = user && !user.mustAcceptTerms ? user : null; // until they accept the Terms, they may do nothing
     const active = !band?.suspendedDate;
     const granted: Permission[] = [
@@ -91,7 +92,7 @@ export async function accessOf({ user, token, guestToken }: Identity, bandKey: B
         ...(guestOf && active ? GUEST_PERMISSIONS : []),
     ];
     const permissions = token ? granted.filter(permission => token.scopes.has(permission)) : granted;
-    return { user, band, membership, token, guestToken: guestOf ? guestToken : null, permissions: new Set(permissions) };
+    return { user, band, membership, token, guestToken: liveGuest ? guestToken : null, permissions: new Set(permissions) };
 }
 
 function herdPermissionsOf(user: User): HerdPermission[] {

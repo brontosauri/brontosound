@@ -10,8 +10,8 @@ import { herdSettings } from '../../herd/herdSettings';
 const GONE_MS = 45_000; // without a pull for this long, Backline or a browser is gone
 const REPLACED_MS = 12 * 60 * 60_000; // how long a seat taken over by its person's other window stays told so
 
-/** What Backline receives: a browser took a seat (`joined`, their name), left it, or sent a message */
-type HostItem = { seat: string, joined?: string, left?: true, message?: string };
+/** What Backline receives: a browser took a seat (`joined`, their name; `member`, their id if a member), left it, or sent a message */
+type HostItem = { seat: string, joined?: string, member?: number, left?: true, message?: string };
 
 /** Who hosts: a person, and the API token their Backline signed in with (null: a session) */
 export interface HostSignIn {
@@ -24,7 +24,8 @@ interface Host extends HostSignIn {
     instance: string;  // names one run of the Backline app
     by: string;        // the name of who hosts
     since: Date;       // when it went live
-    public: boolean;   // anyone with the PIN gets in; else band members only
+    members: boolean;  // band members get in, signed in as usual
+    public: boolean;   // anyone with the PIN gets in
     pin: string;
     page: string;      // the HTML of its remote
     inbox: Mailbox<HostItem>;
@@ -35,7 +36,7 @@ interface Client {
     band: number;
     person: string; // `user:<id>` or `guest:<token>`: one seat each, across bands
     name: string;
-    guest: boolean; // not a band member: let in by PIN, and counted against the band's guest seats
+    member?: number; // the member's id, when let in as one; else a guest, let in by PIN and counted against the guest seats
     inbox: Mailbox<string>;
 }
 
@@ -76,6 +77,7 @@ export interface Announcement extends HostSignIn {
     band: number;
     instance: string;
     by: string;
+    members: boolean;
     public: boolean;
     pin: string;
     page: string;
@@ -94,6 +96,7 @@ export function announce(a: Announcement): { next: number, ice: string[] } {
             host.guests.clear(); // a new PIN lets in only who knows it
         }
         Object.assign(host, a);
+        seatOnlyWhoGetsIn(host);
     }
     return { next: host.inbox.next, ice: herdSettings().backlineStunServers };
 }
@@ -115,6 +118,14 @@ export function hostFor(band: number, instance: string, { user, token }: HostSig
         error(403, 'Announced with another sign-in');
     }
     return host;
+}
+
+/** Seats end of those Backline no longer lets in: members' when it stops letting members in, guests' when it stops sharing publicly */
+function seatOnlyWhoGetsIn(host: Host): void {
+    clients.forEach((client, id) => {
+        const allowed = client.member === undefined ? host.public : host.members;
+        if (client.band === host.band && !allowed) leave(id, client);
+    });
 }
 
 /** Messages from Backline to its band's browsers */
@@ -149,6 +160,7 @@ export function dropHostOf(band: number, user: number): void {
 export interface LiveBackline {
     by: string;
     since: Date;
+    members: boolean;
     public: boolean;
     joined: number; // browsers seated
     page: string;
@@ -162,7 +174,7 @@ export function liveBackline(band: number): LiveBackline | null {
         return null;
     }
     const joined = [...clients.values()].filter(client => client.band === band).length;
-    return { by: host.by, since: host.since, public: host.public, joined, page: host.page };
+    return { by: host.by, since: host.since, members: host.members, public: host.public, joined, page: host.page };
 }
 
 /**
@@ -193,11 +205,20 @@ function isPin(pin: string, expectedPin: string): boolean {
     return expected.length > 0 && given.length === expected.length && timingSafeEqual(given, expected);
 }
 
+/** How someone gets into the band's live session: as a member, while Backline lets members in; as a guest, with a live guest token */
+export function admission(band: number, member: boolean, guestToken: string | null): 'member' | 'guest' | null {
+    const host = hosts.get(band);
+    if (host?.members && member) return 'member';
+    if (guestToken !== null && isLiveGuest(band, guestToken)) return 'guest';
+    return null;
+}
+
 /**
- * Seats a browser and tells Backline. Returns its id, or null when all `guestSeats` are taken (null: no limit).
- * Members always get in. A person has one seat, across bands: the one they had is taken from its window
+ * Seats a browser and tells Backline, with `member`, their id when they get in as a member. Returns its id, or null
+ * when all `guestSeats` are taken (null: no limit); members don't count. A person has one seat, across bands: the one
+ * they had is taken from its window
  */
-export function join(band: number, person: string, name: string, guest: boolean, guestSeats: number | null): string | null {
+export function join(band: number, person: string, name: string, member: number | undefined, guestSeats: number | null): string | null {
     sweep();
     clients.forEach((client, id) => {
         if (client.person === person) {
@@ -205,13 +226,13 @@ export function join(band: number, person: string, name: string, guest: boolean,
             replaced.set(id, Date.now());
         }
     });
-    const guests = [...clients.values()].filter(client => client.band === band && client.guest).length;
-    if (guest && guestSeats !== null && guests >= guestSeats) {
+    const guests = [...clients.values()].filter(client => client.band === band && client.member === undefined).length;
+    if (member === undefined && guestSeats !== null && guests >= guestSeats) {
         return null;
     }
     const id = randomBytes(8).toString('hex');
-    clients.set(id, { band, person, name, guest, inbox: new Mailbox() });
-    hosts.get(band)?.inbox.push({ seat: id, joined: name });
+    clients.set(id, { band, person, name, member, inbox: new Mailbox() });
+    hosts.get(band)?.inbox.push({ seat: id, joined: name, member });
     return id;
 }
 

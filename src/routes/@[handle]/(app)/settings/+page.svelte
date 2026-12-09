@@ -100,7 +100,7 @@
                             {/each}
                         {/if}
                     </div>
-                    <p class="text-[13px] text-gray-500">Brontosound reads and writes only in the folder of this address. Songs go in its songs folder.</p>
+                    <p class="text-[13px] text-gray-500">Brontosound reads and writes only in the folder of this address. Songs go in its songs folder, Backline's backups in Backline.</p>
                 {/if}
             {/if}
             {#if owner}

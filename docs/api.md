@@ -46,7 +46,6 @@ Checks: `npm run check`, `npm run lint`, `npm run test:unit -- --run` (the route
 
 ## Not done yet
 
-- **Backline's backups**: `feat/backline-share` holds the unfinished Backline work as it was: backups (`backline/bandFiles.ts`, `/backline/host/backup/…`), song files for Backline (`/backline/host/files/…`), a one-time link code and API levels (`backline/api.ts`). Rebase it onto the API and keep only the backups, as `GET`, `PUT …/backline/backups/{project}` and `PUT`, `DELETE …/backline/backups/{project}/files/{path}` with `backline.host` (`bandFiles.ts` becoming `backups.ts`); the songs endpoints, OAuth and `/v1` cover the rest.
 - **CORS**: none, so browser apps on other sites can't call `/oauth/token` or the API yet.
 - `LiveVenueLink`: `hidden`, `customLabel` and `note` are never set; `LiveVenueLinkSource.README` is never written. `Contact` and `LiveGigInteraction.bandUser`/`venueContact` are unused. Dropping a column or value needs the care above.
 - A gig's date is set to its creation and can't be edited in the UI.

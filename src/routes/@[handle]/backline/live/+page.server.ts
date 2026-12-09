@@ -1,18 +1,19 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { formAction } from '$lib/server/http/forms';
-import { admitGuest, GUEST_COOKIE, liveBackline } from '$lib/server/bands/backline/liveSession';
+import { admission, admitGuest, GUEST_COOKIE, liveBackline } from '$lib/server/bands/backline/liveSession';
 import { findBand } from '$lib/server/bands';
 import { can } from '$lib/auth/permissions';
 import { countLoginAttempt, MAX_LOGIN_ATTEMPTS } from '$lib/server/auth/signIn';
 import type { Actions, PageServerLoad } from './$types';
 
-// The band's live session: its members get in, and visitors with the PIN while Backline shares publicly. Any handle
-// shows the same page, so it tells nobody which bands there are
+// The band's live session: its members get in while Backline lets them, and visitors with the PIN while it shares
+// publicly. Any handle shows the same page, so it tells nobody which bands there are
 export const load = (async ({ params, locals }) => {
     const band = await findBand({ handle: params.handle });
     const live = band && liveBackline(band.id);
-    const admitted = !!live && can(locals.access, 'backline.join');
+    const { membership, guestToken } = locals.access;
+    const admitted = !!live && can(locals.access, 'backline.join') && !!admission(band.id, !!membership, guestToken);
     return {
         bandId: band?.id ?? null,
         page: admitted ? live.page : null, // the remote, as the live Backline sent it

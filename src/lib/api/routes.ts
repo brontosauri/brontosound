@@ -6,7 +6,7 @@ import { Me, MeChanges, MyBand, NewPasswordCheck, PasswordCheck } from './accoun
 import { Member } from './band';
 import { NewSong, Pins, Song, SongChanges, SongFile, SongsFolder, Tags } from './songbook';
 import { Gig, GigChanges, Interaction, NewGig, NewInteraction, NewVenue, Place, Venue, VenueChanges } from './live';
-import { After, Announcement, HostInbox, HostMessages, Instance, LiveSession, Seat, SeatInbox, SeatMessages } from './backline';
+import { After, Announcement, BackupManifest, BackupPath, HostInbox, HostMessages, Instance, LiveSession, Project, ProjectBackup, Seat, SeatInbox, SeatMessages } from './backline';
 
 // The API (docs/api.md): every operation, keyed by its method and its path under API_ROOT as SvelteKit names the
 // route, with who may call it and the shape of what goes in and out. The hook authorizes by it, `endpoint()` parses
@@ -30,6 +30,8 @@ const venue = band.extend({ venue: Id.describe("The venue's id") });
 const venueLink = venue.extend({ link: Id.describe("The link's id") });
 const gig = band.extend({ gig: Id.describe("The gig's id") });
 const seat = band.extend({ seat: z.string().regex(/^[0-9a-f]{16}$/).describe("The seat's id") });
+const backup = band.extend({ project: Project });
+const backupFile = backup.extend({ path: BackupPath });
 const soundfontFile = z.object({ soundfont: z.string().min(1).max(255).describe('Its name'), file: z.string().min(1).max(255) });
 const picture = z.object({ id: z.guid().describe("The picture's id") });
 
@@ -103,6 +105,16 @@ export const routes = {
         query: z.object({ after: After }), response: SeatInbox,
     },
     'POST /bands/[band]/backline/live/seats/[seat]': { permission: 'backline.join', summary: 'Send messages to Backline', params: seat, body: HostMessages },
+    'GET /bands/[band]/backline/backups/[project]': {
+        permission: 'backline.host', summary: "Your backup of a project, in the band's storage", params: backup, response: ProjectBackup,
+    },
+    'PUT /bands/[band]/backline/backups/[project]': {
+        permission: 'backline.host', summary: 'Say what your backup holds, once its files are up', params: backup, body: BackupManifest,
+    },
+    'PUT /bands/[band]/backline/backups/[project]/files/[...path]': {
+        permission: 'backline.host', summary: 'Back up a file, replacing it (413: too large, or no room)', params: backupFile, body: 'file',
+    },
+    'DELETE /bands/[band]/backline/backups/[project]/files/[...path]': { permission: 'backline.host', summary: 'Delete a file of your backup', params: backupFile },
 } as const satisfies Record<string, Operation>;
 
 export type Routes = typeof routes;

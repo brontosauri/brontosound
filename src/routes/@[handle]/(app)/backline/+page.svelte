@@ -7,6 +7,7 @@
   import { bandBacklineUrl } from '$lib/urls';
   import LivePageSketch from './LivePageSketch.svelte';
   import LiveSession from './LiveSession.svelte';
+  import Backups from './Backups.svelte';
 
   let { data } = $props();
 
@@ -34,4 +35,8 @@
     <p class="max-w-md text-gray-600">{howToGet}</p>
     <Button href={repository} target="_blank" rel="noopener" color="light" class="mt-2 gap-2 max-sm:w-full"><GithubSolid class="h-5 w-5" />Backline on GitHub</Button>
   </section>
+{/if}
+
+{#if data.backups.length}
+  <Backups backups={data.backups} />
 {/if}

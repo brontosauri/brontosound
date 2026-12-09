@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../herd/herdSettings', () => ({ herdSettings: () => ({ backlineStunServers: ['stun:stun.example:3478'] }) }));
 
-import { admitGuest, announce, clientFor, dropHost, dropHostOf, hostFor, isLiveGuest, join, liveBackline, toClients, toHost } from './liveSession';
+import { admission, admitGuest, announce, clientFor, dropHost, dropHostOf, hostFor, isLiveGuest, join, liveBackline, toClients, toHost } from './liveSession';
 import { Mailbox } from './mailbox';
 
 const BAND = 1, OTHER_BAND = 2;
-const backline = { band: BAND, instance: 'a', token: 5, user: 1, by: 'Anna', public: true, pin: '123456', page: '<p>remote</p>' };
+const backline = { band: BAND, instance: 'a', token: 5, user: 1, by: 'Anna', members: true, public: true, pin: '123456', page: '<p>remote</p>' };
 const anna = { user: 1, token: 5 }, zoe = { user: 2, token: 6 };
-const otherBackline = { band: OTHER_BAND, instance: 'z', token: 6, user: 2, by: 'Zoe', public: true, pin: '999999', page: '<p>other</p>' };
+const otherBackline = { band: OTHER_BAND, instance: 'z', token: 6, user: 2, by: 'Zoe', members: true, public: true, pin: '999999', page: '<p>other</p>' };
 
 describe('mailbox', () => {
     it('keeps messages until a later pull confirms them', async () => {
@@ -33,7 +33,7 @@ describe('live session', () => {
     it('is live once a Backline announces, with the page it sent', () => {
         expect(liveBackline(BAND)).toBeNull();
         expect(announce(backline)).toEqual({ next: 0, ice: ['stun:stun.example:3478'] });
-        expect(liveBackline(BAND)).toMatchObject({ by: 'Anna', public: true, joined: 0, page: '<p>remote</p>' });
+        expect(liveBackline(BAND)).toMatchObject({ by: 'Anna', members: true, public: true, joined: 0, page: '<p>remote</p>' });
         expect(liveBackline(OTHER_BAND)).toBeNull();
     });
 
@@ -62,19 +62,41 @@ describe('live session', () => {
         expect(isLiveGuest(BAND, next)).toBe(false);
     });
 
+    it('lets members in while Backline lets them, and guests while it shares publicly', () => {
+        announce({ ...backline, members: false });
+        const token = admitGuest(BAND, '123456')!;
+        expect(admission(BAND, true, null)).toBeNull();
+        expect(admission(BAND, true, token)).toBe('guest');
+        announce(backline);
+        expect(admission(BAND, true, null)).toBe('member');
+        expect(admission(BAND, false, token)).toBe('guest');
+        expect(admission(OTHER_BAND, true, null)).toBeNull();
+    });
+
+    it("ends the seats of who Backline stops letting in", () => {
+        announce(backline);
+        const member = join(BAND, 'user:1', 'Anna', 1, 2)!;
+        const guest = join(BAND, 'guest:a', 'Guest', undefined, 2)!;
+        announce({ ...backline, members: false });
+        expect(() => clientFor(member)).toThrow(expect.objectContaining({ status: 410 }));
+        expect(clientFor(guest).band).toBe(BAND);
+        announce({ ...backline, members: false, public: false });
+        expect(() => clientFor(guest)).toThrow(expect.objectContaining({ status: 410 }));
+    });
+
     it('passes messages both ways', async () => {
         announce(backline);
         const host = hostFor(BAND, 'a', anna);
-        const id = join(BAND, 'user:1', 'Anna', false, 2)!;
+        const id = join(BAND, 'user:1', 'Anna', 1, 2)!;
         toHost(id, ['{"t":"hello"}']);
-        expect((await host.inbox.pull(0)).items).toEqual([{ seat: id, joined: 'Anna' }, { seat: id, message: '{"t":"hello"}' }]);
+        expect((await host.inbox.pull(0)).items).toEqual([{ seat: id, joined: 'Anna', member: 1 }, { seat: id, message: '{"t":"hello"}' }]);
         toClients(host, [{ seat: id, message: '{"t":"hi"}' }, { seat: 'nobody', message: 'lost' }]);
         expect((await clientFor(id).inbox.pull(0)).items).toEqual(['{"t":"hi"}']);
     });
 
     it('kicks out the previous Backline and its browsers when another announces', () => {
         announce(backline);
-        const id = join(BAND, 'user:1', 'Anna', false, 2)!;
+        const id = join(BAND, 'user:1', 'Anna', 1, 2)!;
         announce({ ...backline, instance: 'b' });
         expect(() => hostFor(BAND, 'a', anna)).toThrow();
         expect(() => clientFor(id)).toThrow();
@@ -89,22 +111,22 @@ describe('live session', () => {
 
     it('seats as many guests as the band may have, and members always', () => {
         announce(backline);
-        expect(join(BAND, 'guest:a', 'Guest', true, 2)).not.toBeNull();
-        expect(join(BAND, 'guest:b', 'Guest', true, 2)).not.toBeNull();
-        expect(join(BAND, 'guest:c', 'Guest', true, 2)).toBeNull();
-        expect(join(BAND, 'guest:a', 'Guest', true, 2)).not.toBeNull(); // in another window
-        expect(join(BAND, 'user:1', 'Anna', false, 2)).not.toBeNull();
+        expect(join(BAND, 'guest:a', 'Guest', undefined, 2)).not.toBeNull();
+        expect(join(BAND, 'guest:b', 'Guest', undefined, 2)).not.toBeNull();
+        expect(join(BAND, 'guest:c', 'Guest', undefined, 2)).toBeNull();
+        expect(join(BAND, 'guest:a', 'Guest', undefined, 2)).not.toBeNull(); // in another window
+        expect(join(BAND, 'user:1', 'Anna', 1, 2)).not.toBeNull();
         expect(liveBackline(BAND)?.joined).toBe(3);
     });
 
     it('gives a person one seat: the window that had it is told so, and Backline that it left', async () => {
         announce(backline);
         announce(otherBackline);
-        const first = join(BAND, 'user:1', 'Anna', false, 2)!;
-        const second = join(OTHER_BAND, 'user:1', 'Anna', false, 2)!;
+        const first = join(BAND, 'user:1', 'Anna', 1, 2)!;
+        const second = join(OTHER_BAND, 'user:1', 'Anna', 1, 2)!;
         expect(() => clientFor(first)).toThrow(expect.objectContaining({ status: 409 }));
         expect(clientFor(second).band).toBe(OTHER_BAND);
-        expect((await hostFor(BAND, 'a', anna).inbox.pull(0)).items).toEqual([{ seat: first, joined: 'Anna' }, { seat: first, left: true }]);
+        expect((await hostFor(BAND, 'a', anna).inbox.pull(0)).items).toEqual([{ seat: first, joined: 'Anna', member: 1 }, { seat: first, left: true }]);
     });
 });
 
@@ -122,7 +144,7 @@ describe("bands' live sessions", () => {
         expect(isLiveGuest(BAND, token)).toBe(false);
         expect(isLiveGuest(OTHER_BAND, token)).toBe(true);
 
-        const annasSeat = join(BAND, 'user:1', 'Anna', false, 2)!;
+        const annasSeat = join(BAND, 'user:1', 'Anna', 1, 2)!;
         toClients(hostFor(OTHER_BAND, 'z', zoe), [{ seat: annasSeat, message: 'not for Anna' }]);
         toClients(hostFor(BAND, 'a', anna), [{ seat: annasSeat, message: 'for Anna' }]);
         expect((await clientFor(annasSeat).inbox.pull(0)).items).toEqual(['for Anna']);
@@ -138,10 +160,10 @@ describe("bands' live sessions", () => {
     it('count guests per band', () => {
         announce(backline);
         announce(otherBackline);
-        join(BAND, 'guest:a', 'Guest', true, 2);
-        join(BAND, 'guest:b', 'Guest', true, 2);
-        expect(join(BAND, 'guest:c', 'Guest', true, 2)).toBeNull();
-        expect(join(OTHER_BAND, 'guest:c', 'Guest', true, 2)).not.toBeNull();
+        join(BAND, 'guest:a', 'Guest', undefined, 2);
+        join(BAND, 'guest:b', 'Guest', undefined, 2);
+        expect(join(BAND, 'guest:c', 'Guest', undefined, 2)).toBeNull();
+        expect(join(OTHER_BAND, 'guest:c', 'Guest', undefined, 2)).not.toBeNull();
     });
 
     it('end one at a time', () => {

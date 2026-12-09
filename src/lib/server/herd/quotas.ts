@@ -99,3 +99,9 @@ export async function checkUpload(band: Band, bytes: number): Promise<void> {
         error(413, `${band.name}'s herd storage is full (${formatLimit('storagePerBand', quotaFor('storagePerBand', band))}). Make room, or ask the herd's admins for more`);
     }
 }
+
+/** The file a request sends: refused by the size it announces, before it's read, when the band's storage can't take it */
+export async function uploadedFile(band: Band, request: Request): Promise<Uint8Array> {
+    await checkUpload(band, Number(request.headers.get('content-length')) || 0);
+    return new Uint8Array(await request.arrayBuffer());
+}
