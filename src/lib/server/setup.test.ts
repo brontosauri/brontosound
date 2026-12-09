@@ -5,6 +5,7 @@ import { ensureDefaultAdmin } from '$lib/server/users';
 vi.mock('$lib/server/instanceConfig', () => ({ isConfigured: vi.fn(), instanceConfig: () => ({ authSecret: 'a'.repeat(44) }) }));
 vi.mock('$lib/server/herd/herdSettings', () => ({ loadHerdSettings: vi.fn() }));
 vi.mock('$lib/server/users', () => ({ ensureDefaultAdmin: vi.fn() }));
+vi.mock('$lib/server/herd/userAdmin', () => ({ anonymiseRemovedUsers: vi.fn() }));
 
 import { isSetUp, setupPage } from './setup';
 
