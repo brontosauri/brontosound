@@ -42,7 +42,7 @@
 </script>
 
 <SongHeader song={songParams} initialTitle={song.title} initialArtist={song.artist} tags={song.tags} allTags={data.allTags}
-    {editable} syncing={page.syncingFolder} onSync={() => page.sync()} />
+    {editable} externalStorage={data.externalStorage} syncing={page.syncingFolder} onSync={() => page.sync()} />
 
 <!-- Edge to edge on phones -->
 <div class="flex flex-col gap-6 max-sm:-mx-6">

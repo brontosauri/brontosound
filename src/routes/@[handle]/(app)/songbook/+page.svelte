@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { formatDate, formatDateTime } from '$lib/ui/dates';
+    import { formatDate } from '$lib/ui/dates';
   import { onMount } from 'svelte';
-  import { Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell, Badge, Spinner, Button, Input, Alert } from 'flowbite-svelte';
-  import { faMusic, faPlus, faRotate, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
+  import { Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell, Badge, Button, Input, Alert } from 'flowbite-svelte';
+  import { faMusic, faPlus, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
   import Fa from 'svelte-fa';
   import slugify from 'slugify';
 
@@ -13,6 +13,7 @@
   import { bandAppUrl } from '$lib/urls';
   import { can } from '$lib/auth/permissions';
   import PageTitle from '$lib/components/PageTitle.svelte';
+  import SyncStorageButton from '$lib/components/SyncStorageButton.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import NewSongForm from './NewSongForm.svelte';
   import DeletedSongs from './DeletedSongs.svelte';
@@ -67,26 +68,18 @@
 
   const syncAfterSeconds = 180;
   onMount(() => {
+    if (!data.externalStorage) return;
     if ((Date.now() - new Date(songsFolder.synced ?? 0).getTime()) / 1000 > syncAfterSeconds) sync();
   });
-
-  function syncedAgo(date: string | null) {
-    if (!date) return "Never synced";
-    const minutes = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
-    if (minutes < 1) return "Synced just now";
-    if (minutes < 60) return `Synced ${minutes} minute${minutes == 1 ? '' : 's'} ago`;
-    return `Synced ${formatDateTime(date)}`;
-  }
 
   const buildSongURL = (song: Song) => bandAppUrl(data.band.handle, `/songbook/${song.id}/${slugify(song.title)}`);
 </script>
 
 <PageTitle title="Songbook">
   {#snippet actions()}
-    <span class="text-sm text-gray-500">{changes.busy ? "Syncing…" : syncedAgo(songsFolder.synced)}</span>
-    <Button color="alternative" disabled={changes.busy} onclick={sync}>
-      {#if changes.busy}<Spinner size="4" class="me-2" />{:else}<Fa icon={faRotate} class="me-2" />{/if}Sync storage
-    </Button>
+    {#if data.externalStorage}
+      <SyncStorageButton label="Sync storage" busy={changes.busy} onSync={sync} />
+    {/if}
     {#if canEdit && reconciled.existing.length > 0}
       <Button onclick={() => showNewSongForm = !showNewSongForm}><Fa icon={faPlus} class="me-2" />New song</Button>
     {/if}

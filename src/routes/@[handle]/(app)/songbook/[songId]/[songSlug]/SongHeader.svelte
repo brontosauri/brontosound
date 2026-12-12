@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { faArrowLeft, faPencil, faRotate } from '@fortawesome/free-solid-svg-icons';
+    import { faArrowLeft, faPencil } from '@fortawesome/free-solid-svg-icons';
     import { Button } from 'flowbite-svelte';
     import Fa from 'svelte-fa';
     import { invalidateAll } from '$app/navigation';
@@ -7,16 +7,18 @@
     import { bandAppUrl } from '$lib/urls';
     import { api } from '$lib/api';
     import type { SongParams } from '$lib/api/routes';
+    import SyncStorageButton from '$lib/components/SyncStorageButton.svelte';
     import SongTags from './SongTags.svelte';
 
     /** Title, artist and tags. Click the title or the artist to edit both, when `editable`. */
-    let { song, initialTitle, initialArtist, tags, allTags, editable, syncing, onSync }: {
+    let { song, initialTitle, initialArtist, tags, allTags, editable, externalStorage, syncing, onSync }: {
         song: SongParams,
         initialTitle: string,
         initialArtist: string,
         tags: string[],
         allTags: string[],
         editable: boolean,
+        externalStorage: boolean, // offers to sync the folder
         syncing: boolean,
         onSync: () => void,
     } = $props();
@@ -102,7 +104,7 @@
             {/if}
         </div>
     {/if}
-    <Button color="alternative" class="mt-1.5 whitespace-nowrap" disabled={syncing} onclick={onSync}>
-        <Fa icon={faRotate} spin={syncing} class="me-2" />Sync folder
-    </Button>
+    {#if externalStorage}
+        <div class="mt-1.5"><SyncStorageButton label="Sync folder" busy={syncing} {onSync} /></div>
+    {/if}
 </div>

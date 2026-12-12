@@ -9,5 +9,5 @@ Four variants, each labelled with the outcome it causes; one primary per area.
 - **Danger**: `danger` fill. Only the final confirm ("Delete permanently").
 - Size: `control-height` by default; `control-height-sm` (13px label) inside table rows and the header.
 - Text actions such as "Open Songbook →" or "Manage venues →" are links in `accent-text` with a trailing arrow, not buttons.
-- Icon-only buttons need an `aria-label`. Avoid them for anything but the mobile menu.
+- Icon-only buttons need an `aria-label`. Avoid them for anything but the mobile menu and Sync storage.
 - Unavailable actions are not shown as disabled buttons. Replace them with a "Coming soon" Tag and a line saying why.

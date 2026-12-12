@@ -12,6 +12,9 @@ import { assertInside, FilesystemStorage, WebdavStorage, type PersistedStorage }
 /** The band's folder of herd storage, on this server */
 export const herdFolderPath = (band: Band) => path.join(filesRoot, band.herdFolder);
 
+/** On the band's own server: files can change there behind Brontosound's back, unlike herd storage */
+export const hasExternalStorage = (band: Band) => band.storage == BandStorage.WEBDAV;
+
 /** The band's songs folder, in its folder: on WebDAV the one owners name */
 export function songsFolderOf(band: Band): string {
     return band.storage == BandStorage.WEBDAV ? band.webdavSongsFolder ?? 'Songs' : 'Songs';
