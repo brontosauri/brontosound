@@ -95,6 +95,9 @@ async function readBackups(storage: PersistedStorage): Promise<Backup[]> {
 }
 
 async function foldersIn(storage: PersistedStorage, path: string): Promise<string[]> {
-    const entries = await storage.listFolder(path).catch(() => []);
+    const entries = await storage.listFolder(path).catch(problem => {
+        if (problem instanceof FileNotFoundError) return [];
+        throw problem;
+    });
     return entries.filter(entry => entry.isFolder).map(entry => entry.name);
 }

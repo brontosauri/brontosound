@@ -29,5 +29,5 @@ export const actions = {
     report: formAction('account.write', ReportForm, async ({ access, fields, event }) => {
         await reportProfile(event.params.handle!, fields, access.user);
         return { reported: true };
-    }),
+    }, 'reportError'),
 } satisfies Actions;

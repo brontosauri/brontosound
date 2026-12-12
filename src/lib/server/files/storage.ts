@@ -57,7 +57,7 @@ export class FilesystemStorage implements PersistedStorage {
 
     async readTextFileContent(filePath: string): Promise<string> {
         const fullPath = this.full(filePath);
-        return fs.promises.readFile(fullPath, 'utf-8').catch(() => { throw new FileNotFoundError(filePath); });
+        return fs.promises.readFile(fullPath, 'utf-8').catch(fsFailure(filePath));
     }
 
     async writeTextFile(content: string, filePath: string): Promise<void> {
@@ -67,12 +67,12 @@ export class FilesystemStorage implements PersistedStorage {
     }
 
     async deleteFile(filePath: string): Promise<void> {
-        await fs.promises.rm(this.full(filePath)).catch(() => { throw new FileNotFoundError(filePath); });
+        await fs.promises.rm(this.full(filePath)).catch(fsFailure(filePath));
     }
 
     async readFileStream(filePath: string): Promise<FileStream> {
         const fullPath = this.full(filePath);
-        const stats = await fs.promises.stat(fullPath).catch(() => { throw new FileNotFoundError(filePath); });
+        const stats = await fs.promises.stat(fullPath).catch(fsFailure(filePath));
         return {
             stream: Readable.toWeb(fs.createReadStream(fullPath)) as ReadableStream<Uint8Array>,
             size: stats.size,
@@ -95,8 +95,7 @@ export class FilesystemStorage implements PersistedStorage {
 
     async listFolder(dirPath: string): Promise<StorageEntry[]> {
         const fullPath = this.full(dirPath);
-        const dirents = await fs.promises.readdir(fullPath, { withFileTypes: true })
-            .catch(() => { throw new FileNotFoundError(dirPath); });
+        const dirents = await fs.promises.readdir(fullPath, { withFileTypes: true }).catch(fsFailure(dirPath));
         return dirents
             .filter(dirent => !isHidden(dirent.name))
             .map(dirent => ({
@@ -132,7 +131,7 @@ export class WebdavStorage implements PersistedStorage {
     }
 
     async readTextFileContent(filePath: string): Promise<string> {
-        return await this.client.getFileContents(this.full(filePath), { format: "text" }).catch(webdavNotFound(filePath)) as string;
+        return await this.client.getFileContents(this.full(filePath), { format: "text" }).catch(webdavFailure(filePath)) as string;
     }
 
     async writeTextFile(content: string, filePath: string): Promise<void> {
@@ -140,12 +139,12 @@ export class WebdavStorage implements PersistedStorage {
     }
 
     async deleteFile(filePath: string): Promise<void> {
-        await this.client.deleteFile(this.full(filePath)).catch(webdavNotFound(filePath));
+        await this.client.deleteFile(this.full(filePath)).catch(webdavFailure(filePath));
     }
 
     async readFileStream(filePath: string): Promise<FileStream> {
         filePath = this.full(filePath);
-        const stats = await this.client.stat(filePath).catch(webdavNotFound(filePath)) as FileStat;
+        const stats = await this.client.stat(filePath).catch(webdavFailure(filePath)) as FileStat;
         return {
             stream: Readable.toWeb(this.client.createReadStream(filePath) as Readable) as ReadableStream<Uint8Array>,
             size: stats.size,
@@ -154,17 +153,16 @@ export class WebdavStorage implements PersistedStorage {
 
     async writeFile(filePath: string, data: Uint8Array): Promise<void> {
         filePath = this.full(filePath);
-        await this.client.createDirectory(path.dirname(filePath), { recursive: true });
-        if (!await this.client.putFileContents(filePath, Buffer.from(data)))
-            throw new FileAccessError("WebDAV 'putFileContents' call failed for path: " + filePath);
+        await this.client.createDirectory(path.dirname(filePath), { recursive: true }).catch(webdavFailure(filePath));
+        await this.client.putFileContents(filePath, Buffer.from(data)).catch(webdavFailure(filePath));
     }
 
     async fileExists(filePath: string): Promise<boolean> {
-        return this.client.exists(this.full(filePath));
+        return this.client.exists(this.full(filePath)).catch(webdavFailure(filePath));
     }
 
     async listFolder(dirPath: string): Promise<StorageEntry[]> {
-        const contents = await this.client.getDirectoryContents(this.full(dirPath)).catch(webdavNotFound(dirPath)) as FileStat[];
+        const contents = await this.client.getDirectoryContents(this.full(dirPath)).catch(webdavFailure(dirPath)) as FileStat[];
         return contents
             .filter(element => !isHidden(element.basename))
             .map(element => ({
@@ -175,18 +173,33 @@ export class WebdavStorage implements PersistedStorage {
     }
 
     async createDirectory(dirPath: string): Promise<void> {
-        await this.client.createDirectory(this.full(dirPath), {recursive: true});
+        await this.client.createDirectory(this.full(dirPath), { recursive: true }).catch(webdavFailure(dirPath));
     }
 }
 
-/** A WebDAV error handler that turns 404s into FileNotFoundError */
-function webdavNotFound(filePath: string) {
+/** A file-system call's error handler: no such file is FileNotFoundError, any other failure stays as it is */
+function fsFailure(filePath: string) {
+    return (err: NodeJS.ErrnoException): never => {
+        if (err.code == 'ENOENT' || err.code == 'ENOTDIR') throw new FileNotFoundError(filePath);
+        throw err;
+    };
+}
+
+/** A WebDAV call's error handler: a 404 is FileNotFoundError, any other failure a WebdavError */
+function webdavFailure(filePath: string) {
     return (err: { response?: { status?: number } }): never => {
-        if (err.response?.status == 404)
-            throw new FileNotFoundError(filePath);
-        throw Error("WebDAV error: " + err.toString());
+        const status = err.response?.status;
+        if (status == 404) throw new FileNotFoundError(filePath);
+        throw new WebdavError(`WebDAV error on ${filePath}: ${err}`, status);
     };
 }
 
 export class FileNotFoundError extends Error {};
 export class FileAccessError extends Error {};
+
+/** The WebDAV server failed a call: `status` is its HTTP status, none when it wasn't reached */
+export class WebdavError extends Error {
+    constructor(message: string, readonly status?: number) {
+        super(message);
+    }
+}

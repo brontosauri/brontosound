@@ -1,9 +1,9 @@
 <script lang="ts">
     import { formatDate } from '$lib/ui/dates';
     import { faUser, faUsers } from '@fortawesome/free-solid-svg-icons';
-    import { enhance } from '$app/forms';
     import { Button, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from 'flowbite-svelte';
     import StatPanel from '$lib/components/StatPanel.svelte';
+    import ActionForm from '$lib/components/controls/ActionForm.svelte';
 
     let { data } = $props();
 </script>
@@ -20,10 +20,10 @@
 {#each data.reports as report (report.id)}
     <div class="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary-300 bg-primary-50 px-5 py-4 text-sm text-gray-900">
         <span><a href="/@{report.handle}" class="font-medium text-primary-800">@{report.handle}</a> was reported{report.reporter ? ` by ${report.reporter}` : ''} on {formatDate(report.date)}: "{report.reason}"</span>
-        <span class="flex gap-2">
-            <form method="POST" action="?/dismissReport" use:enhance><input type="hidden" name="report" value={report.id} /><Button type="submit" size="xs" color="light">Dismiss</Button></form>
-            <form method="POST" action="?/hideProfile" use:enhance><input type="hidden" name="report" value={report.id} /><Button type="submit" size="xs" color="red" outline>Hide profile</Button></form>
-        </span>
+        <ActionForm action="?/dismissReport" fields={{ report: report.id }}>
+            <Button type="submit" size="xs" color="light">Dismiss</Button>
+            <Button type="submit" size="xs" color="red" outline formaction="?/hideProfile">Hide profile</Button>
+        </ActionForm>
     </div>
 {/each}
 

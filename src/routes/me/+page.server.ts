@@ -107,5 +107,5 @@ export const actions = {
     createToken: formAction('account.write', TokenForm, async ({ access, fields }) => {
         return { token: await createPersonalToken(access.user, fields) };
     }, 'tokenError'),
-    revokeToken: formAction('account.write', z.object({ id: Id }), ({ access, fields }) => revokeToken(access.user, fields.id)),
+    revokeToken: formAction('account.write', z.object({ id: Id }), ({ access, fields }) => revokeToken(access.user, fields.id), 'tokenError'),
 } satisfies Actions;

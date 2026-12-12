@@ -1,7 +1,7 @@
 <script lang="ts">
     import { verbatim } from '$lib/ui/verbatim';
-    import { enhance } from "$app/forms";
     import { Button, Input, Label, Table, TableBody, TableBodyCell, TableBodyRow } from "flowbite-svelte";
+    import ActionForm from "$lib/components/controls/ActionForm.svelte";
     import SaveForm from "$lib/components/settings/SaveForm.svelte";
     import SettingFields from "$lib/components/settings/SettingFields.svelte";
     import SettingsCard from "$lib/components/settings/SettingsCard.svelte";
@@ -38,10 +38,9 @@
                             <TableBodyCell>{soundfont.name}</TableBodyCell>
                             <TableBodyCell class="font-mono font-normal text-gray-700">{soundfont.url}</TableBodyCell>
                             <TableBodyCell class="w-px">
-                                <form method="POST" action="?/removeSoundfont" use:enhance>
-                                    <input type="hidden" name="name" value={soundfont.name} />
+                                <ActionForm action="?/removeSoundfont" fields={{ name: soundfont.name }}>
                                     <Button type="submit" size="xs" color="red" outline>Remove</Button>
-                                </form>
+                                </ActionForm>
                             </TableBodyCell>
                         </TableBodyRow>
                     {/each}

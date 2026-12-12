@@ -1,10 +1,10 @@
 <script lang="ts">
     import { verbatim } from '$lib/ui/verbatim';
     import { formatDate } from '$lib/ui/dates';
-    import { enhance } from "$app/forms";
     import { Badge, Button, Input, Label, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell } from "flowbite-svelte";
     import { formatLimit, QUOTA_KEYS, QUOTAS } from "$lib/herd/quotas";
     import LimitField from "./LimitField.svelte";
+    import ActionForm from "$lib/components/controls/ActionForm.svelte";
     import SaveForm from "$lib/components/settings/SaveForm.svelte";
     import SettingsCard from "$lib/components/settings/SettingsCard.svelte";
 
@@ -54,12 +54,9 @@
                             <TableBodyCell class="font-normal">{row.override.reason}</TableBodyCell>
                             <TableBodyCell class="font-normal">{row.override.setBy}, {formatDate(row.override.date)}</TableBodyCell>
                             <TableBodyCell>
-                                <form method="POST" action="?/removeOverride" use:enhance>
-                                    <input type="hidden" name="kind" value={row.kind} />
-                                    <input type="hidden" name="id" value={row.id} />
-                                    <input type="hidden" name="key" value={row.key} />
+                                <ActionForm action="?/removeOverride" fields={{ kind: row.kind, id: row.id, key: row.key }}>
                                     <Button type="submit" size="xs" color="red" outline>Remove</Button>
-                                </form>
+                                </ActionForm>
                             </TableBodyCell>
                         </TableBodyRow>
                     {/each}

@@ -24,6 +24,12 @@ describe('filesystem storage', () => {
         await expect(storage.readFileStream('Songs/Autumn Leaves/nothing.txt')).rejects.toThrow(FileNotFoundError);
     });
 
+    it("doesn't take other failures for a missing file", async () => {
+        const reading = storage.readTextFileContent('Songs/Autumn Leaves'); // a folder
+        await expect(reading).rejects.toThrow();
+        await expect(reading).rejects.not.toThrow(FileNotFoundError);
+    });
+
     it("refuses paths outside the band's folder", async () => {
         for (const outside of ['../bandSettings.json', 'Songs/../../bandSettings.json', '../../etc/passwd', 'Songs/x\0']) {
             await expect(storage.readTextFileContent(outside)).rejects.toThrow("Outside the band's folder");

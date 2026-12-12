@@ -9,7 +9,7 @@ import { forgetStorageUsed } from '../herd/quotas';
 import { herdSettings } from '../herd/herdSettings';
 import { checkServerAddress } from '../http/publicAddress';
 import { savePicture } from '../users/pictures';
-import { FileNotFoundError, isFolderName, WebdavStorage } from '../files/storage';
+import { FileNotFoundError, isFolderName, WebdavError, WebdavStorage } from '../files/storage';
 
 // What owners change of their band (Band › Settings): its name, profile and logo, and where its files are
 
@@ -114,12 +114,13 @@ export async function testWebdav(band: Band, webdav: WebdavSettings): Promise<St
     };
 }
 
-/** What went wrong, for the owner: never the server's own reply, which may come from anywhere the address points */
+/** What the WebDAV server got wrong, for the owner: never its own reply, which may come from anywhere the address
+ *  points. Any other error is Brontosound's, and is thrown on */
 function problemOf(e: unknown): string {
     if (e instanceof FileNotFoundError) return "There's no such songs folder on the server";
-    const status = String((e as Error)?.message).match(/\b(401|403|404|405|507)\b/)?.[1];
-    return status == '401' || status == '403' ? 'The server refused the username or password'
-        : status == '404' ? "There's no such folder on the server"
-        : status == '507' ? 'The server is full'
-        : "Couldn't reach a WebDAV server at this address";
+    if (!(e instanceof WebdavError)) throw e;
+    if (e.status == 401 || e.status == 403) return 'The server refused the username or password';
+    if (e.status == 404) return "There's no such folder on the server";
+    if (e.status == 507) return 'The server is full';
+    return "Couldn't reach a WebDAV server at this address";
 }

@@ -50,7 +50,9 @@ export const actions = {
         await saveBandStorage(access.band, fields);
         return { saved: 'storage' };
     }),
-    testStorage: formAction('band.manage', WebdavForm, async ({ access, fields }) => ({ test: await testWebdav(access.band, fields) })),
+    testStorage: formAction('band.manage', WebdavForm, async ({ access, fields }) => {
+        return { test: await testWebdav(access.band, fields) };
+    }, 'testError'),
     delete: formAction('band.manage', z.object({ confirmation: z.string() }), async ({ access, fields }) => {
         await deleteBand(access.band.id, fields.confirmation);
         redirect(303, '/home');

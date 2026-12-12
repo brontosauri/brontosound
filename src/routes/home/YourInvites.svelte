@@ -4,9 +4,9 @@
 
 <script lang="ts">
     import { formatDate } from '$lib/ui/dates';
-    import { enhance } from "$app/forms";
     import { Button } from "flowbite-svelte";
     import BandLogo from "$lib/components/BandLogo.svelte";
+    import ActionForm from "$lib/components/controls/ActionForm.svelte";
 
     let { invites }: { invites: PendingInvite[] } = $props();
 </script>
@@ -20,15 +20,9 @@
                 <p class="text-[13px] text-gray-500">{invite.by ? `From ${invite.by} · ` : ''}expires on {formatDate(invite.expiresDate)}</p>
             </div>
         </div>
-        <div class="flex gap-2">
-            <form method="POST" action="?/declineInvite" use:enhance>
-                <input type="hidden" name="invite" value={invite.id} />
-                <Button type="submit" size="sm" color="light">Decline</Button>
-            </form>
-            <form method="POST" action="?/acceptInvite" use:enhance>
-                <input type="hidden" name="invite" value={invite.id} />
-                <Button type="submit" size="sm">Join {invite.bandName}</Button>
-            </form>
-        </div>
+        <ActionForm action="?/acceptInvite" fields={{ invite: invite.id }}>
+            <Button type="submit" size="sm" color="light" formaction="?/declineInvite">Decline</Button>
+            <Button type="submit" size="sm">Join {invite.bandName}</Button>
+        </ActionForm>
     </div>
 {/each}
