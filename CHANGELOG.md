@@ -2,6 +2,49 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.4.0](https://github.com/brontosauri/brontosound/compare/v0.3.0...v0.4.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **backline:** Backline links are gone; Backline signs in again with OAuth.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+* **charts:** OnSong and chords-over-lyrics charts no longer play in
+the player; only a .bronto chart in Bars does.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### Features
+
+* **api:** the public API, /api/v1, with its route table, OpenAPI spec and docs page ([901687d](https://github.com/brontosauri/brontosound/commit/901687dddd0b1cec7dabef4206bb358c17eaf86f))
+* **auth:** API tokens: personal ones with scopes, and OAuth 2.1 for apps ([8fea862](https://github.com/brontosauri/brontosound/commit/8fea86229396bf38a7750e1b96429eb6e9de9657))
+* **auth:** gentler sign-up, Google sign-in in herd settings ([f096ef5](https://github.com/brontosauri/brontosound/commit/f096ef5baac9f703450694ea87e4753fc792637b))
+* **backline:** back up projects to the band's storage; Backline decides whether members get in ([3ca275b](https://github.com/brontosauri/brontosound/commit/3ca275b09551fb1fd8e44b5b4868b68627b2c10e))
+* **backline:** Backline signs in with OAuth and hosts its live session on /api/v1 ([aa9af15](https://github.com/brontosauri/brontosound/commit/aa9af150f4859a2acb5d296fcdbb9b5215120d44))
+* **charts:** one view for every chord format, and a .bronto chart editor ([cd5bc5f](https://github.com/brontosauri/brontosound/commit/cd5bc5f70c514340e1c4be28c75656da8eb0fa8c))
+* **charts:** sync charts with audio files ([91d6c7d](https://github.com/brontosauri/brontosound/commit/91d6c7d61beb6b6cb5e33b5bc007d0672615b693))
+* **footer:** GitHub icon replaces the source code link, version beside the credit, no herd link ([f2d813a](https://github.com/brontosauri/brontosound/commit/f2d813a4090696c89a3de928257cc2f2949171fe))
+* **player:** metronome icon for charts, 1---2---1-2-3-4 count-in that flashes the section and bar ([2e5cfa8](https://github.com/brontosauri/brontosound/commit/2e5cfa821e9dc01794eb8b60fcb77c126f38e17e))
+* **songbook:** icon-only sync button, only on external storage ([35312a2](https://github.com/brontosauri/brontosound/commit/35312a2546649c4391ea1130e6ef3be8468fc9d3))
+* **upgrades:** TypeORM migrations, run at startup, replace synchronize ([f1ce0d8](https://github.com/brontosauri/brontosound/commit/f1ce0d87aa11508a6a34f1d7b75a6f8f984ec7d7))
+* **upgrades:** upgrade steps bring an instance's data to the new release ([ede8561](https://github.com/brontosauri/brontosound/commit/ede8561c39d89cb5e237565bff1bc698eecfc1f8))
+
+
+### Bug Fixes
+
+* **player:** phone sheet shows every control, no Options step ([970bebc](https://github.com/brontosauri/brontosound/commit/970bebcec9549123270fd61076a7e0c09949c47d))
+* **player:** Play while a file loads plays it once loaded ([75c7b5f](https://github.com/brontosauri/brontosound/commit/75c7b5f96fa876faa19ef4c91e32057695ee7e0d))
+* **player:** steady layout at every width, waveform centred on the buttons ([9d1b9bb](https://github.com/brontosauri/brontosound/commit/9d1b9bbaa25a808d5a76f182722cf06e7911bc82))
+* **songbook:** keep tags the band already has when tagging a song ([22377a4](https://github.com/brontosauri/brontosound/commit/22377a440831a4a0e441120bec062bbed7aeff6b))
+* storage and form errors are told apart and shown, not taken for a missing file or lost ([536d732](https://github.com/brontosauri/brontosound/commit/536d732f8b47bbf0e81f5a1cd2af09783cbcd9ed))
+* **storage:** a band's folder holds its songs folder, on herd storage as on WebDAV ([57d9c28](https://github.com/brontosauri/brontosound/commit/57d9c28b4e1fa487dabeaf391ddb428d7982e38c))
+
+
+### Refactors
+
+* group src/lib and src/lib/server into domain folders ([68c02b9](https://github.com/brontosauri/brontosound/commit/68c02b996a62c135bf9ce9643f69e326e3db85eb))
+
 ## [0.3.0](https://github.com/brontosauri/brontosound/compare/v0.2.0...v0.3.0) (2026-11-28)
 
 
